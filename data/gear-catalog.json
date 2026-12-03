@@ -1,0 +1,1104 @@
+{
+  "version": "1.0.0",
+  "updatedAt": "2026-11-25",
+  "disclaimer": "本装备库录入全球及国内主流滑雪真实品牌与经典型号参数，用于个人原型与技术架构验证。正式商业化发布前需取得相关品牌商标与外观设计授权，或切换为原创联名模型资产。",
+  "items": [
+    {
+      "id": "jk-arcteryx-rush",
+      "brand": "Arc'teryx",
+      "brandCountry": "加拿大",
+      "model": "Rush Jacket GORE-TEX PRO",
+      "season": "2025/26",
+      "category": "jacket",
+      "discipline": "both",
+      "referencePriceCny": 6800,
+      "description": "始祖鸟旗舰野雪硬壳，标志性撞色拼块与极简始祖鸟骨骼标，高山防风防水标杆。",
+      "visual": {
+        "colorwayName": "Boxcar / Dynasty（明黄拼橘红）",
+        "primaryColor": "#E8B923",
+        "secondaryColor": "#D94E2A",
+        "accentColor": "#1C1F24",
+        "finish": "goretex_shell",
+        "pattern": "colorblock",
+        "assets": {
+          "modelGlb": "/assets/models/jackets/arcteryx_rush.glb",
+          "albedoMap": "/assets/textures/jackets/arcteryx_rush_albedo.png"
+        }
+      },
+      "specs": {
+        "availableSizes": ["XS", "S", "M", "L", "XL"],
+        "waterproofRating": "28,000mm GORE-TEX PRO Most Rugged",
+        "terrainStyle": ["freeride", "all_mountain"]
+      }
+    },
+    {
+      "id": "jk-burton-ak-cyclic",
+      "brand": "Burton [ak]",
+      "brandCountry": "美国",
+      "model": "[ak] Cyclic GORE-TEX 2L Jacket",
+      "season": "2025/26",
+      "category": "jacket",
+      "discipline": "both",
+      "referencePriceCny": 3980,
+      "description": "崇礼出镜率最高的单板神衣，剪裁宽松利落，全压胶 2L GORE-TEX 兼顾透气与防雪。",
+      "visual": {
+        "colorwayName": "Summit Taupe / True Black（沙灰黑拼色）",
+        "primaryColor": "#B8ADA0",
+        "secondaryColor": "#1E2022",
+        "accentColor": "#E5532D",
+        "finish": "goretex_shell",
+        "pattern": "colorblock",
+        "assets": {
+          "modelGlb": "/assets/models/jackets/burton_ak_cyclic.glb",
+          "albedoMap": "/assets/textures/jackets/burton_ak_cyclic_albedo.png"
+        }
+      },
+      "specs": {
+        "availableSizes": ["XS", "S", "M", "L", "XL", "XXL"],
+        "waterproofRating": "28,000mm GORE-TEX 2L",
+        "terrainStyle": ["all_mountain", "freestyle"]
+      }
+    },
+    {
+      "id": "jk-tnf-brigandine",
+      "brand": "The North Face",
+      "brandCountry": "美国",
+      "model": "Summit Verbier FUTURELIGHT Jacket",
+      "season": "2025/26",
+      "category": "jacket",
+      "discipline": "both",
+      "referencePriceCny": 5698,
+      "description": "北面巅峰高山系列，高饱和度信号蓝配深海军蓝，在白雪背景中辨识度拉满。",
+      "visual": {
+        "colorwayName": "Summit Navy / Hero Blue",
+        "primaryColor": "#1B5299",
+        "secondaryColor": "#0E1D33",
+        "accentColor": "#F4F6F8",
+        "finish": "goretex_shell",
+        "pattern": "colorblock",
+        "assets": {
+          "modelGlb": "/assets/models/jackets/tnf_summit_verbier.glb"
+        }
+      },
+      "specs": {
+        "availableSizes": ["S", "M", "L", "XL"],
+        "waterproofRating": "FUTURELIGHT 3L 纳米透气膜",
+        "terrainStyle": ["freeride", "all_mountain"]
+      }
+    },
+    {
+      "id": "jk-nobaday-pro",
+      "brand": "NOBADAY",
+      "brandCountry": "中国",
+      "model": "Pro Series 3L Anorak 潮酷套头雪服",
+      "season": "2025/26",
+      "category": "jacket",
+      "discipline": "both",
+      "referencePriceCny": 2299,
+      "description": "年轻雪友喜爱的街头宽松版型套头雪服，冰川白配荧光薄荷绿细节，平花公园出片利器。",
+      "visual": {
+        "colorwayName": "Glacier White / Cyber Mint",
+        "primaryColor": "#F2F4F7",
+        "secondaryColor": "#2C353D",
+        "accentColor": "#3CE3B4",
+        "finish": "matte",
+        "pattern": "geometric_art",
+        "assets": {
+          "modelGlb": "/assets/models/jackets/nobaday_anorak.glb"
+        }
+      },
+      "specs": {
+        "availableSizes": ["XS", "S", "M", "L", "XL"],
+        "waterproofRating": "20,000mm / 20,000g 3L",
+        "terrainStyle": ["park", "freestyle"]
+      }
+    },
+
+    {
+      "id": "pt-burton-ak-bib",
+      "brand": "Burton [ak]",
+      "brandCountry": "美国",
+      "model": "[ak] Freebird GORE-TEX 3L Stretch Bib",
+      "season": "2025/26",
+      "category": "pants",
+      "discipline": "both",
+      "referencePriceCny": 4680,
+      "description": "百搭纯黑三层弹力背带雪裤，坐雪不透湿，适配几乎所有配色上衣。",
+      "visual": {
+        "colorwayName": "True Black（曜石黑）",
+        "primaryColor": "#1A1C1F",
+        "secondaryColor": "#2B2F36",
+        "accentColor": "#D1D5DB",
+        "finish": "goretex_shell",
+        "pattern": "solid",
+        "assets": {
+          "modelGlb": "/assets/models/pants/burton_ak_bib.glb"
+        }
+      },
+      "specs": {
+        "availableSizes": ["XS", "S", "M", "L", "XL"],
+        "waterproofRating": "28,000mm GORE-TEX 3L"
+      }
+    },
+    {
+      "id": "pt-arcteryx-sabre",
+      "brand": "Arc'teryx",
+      "brandCountry": "加拿大",
+      "model": "Sabre Pant GORE-TEX",
+      "season": "2025/26",
+      "category": "pants",
+      "discipline": "both",
+      "referencePriceCny": 4800,
+      "description": "内衬微绒暖感硬壳雪裤，膝部立体剪裁配 Keprotec 耐磨护脚片，单双板通吃。",
+      "visual": {
+        "colorwayName": "Forage（荒野橄榄绿）",
+        "primaryColor": "#4D5744",
+        "secondaryColor": "#282D24",
+        "accentColor": "#C2A868",
+        "finish": "goretex_shell",
+        "pattern": "solid",
+        "assets": {
+          "modelGlb": "/assets/models/pants/arcteryx_sabre_pant.glb"
+        }
+      },
+      "specs": {
+        "availableSizes": ["XS", "S", "M", "L", "XL"],
+        "waterproofRating": "28,000mm N80p-X GORE-TEX 3L"
+      }
+    },
+    {
+      "id": "pt-volcom-gore",
+      "brand": "Volcom",
+      "brandCountry": "美国",
+      "model": "L GORE-TEX Snow Pant",
+      "season": "2025/26",
+      "category": "pants",
+      "discipline": "both",
+      "referencePriceCny": 2490,
+      "description": "经典美式滑手版型，大地卡其色调自带复古工装氛围。",
+      "visual": {
+        "colorwayName": "Caramel / Sand（焦糖卡其）",
+        "primaryColor": "#B5844C",
+        "secondaryColor": "#232323",
+        "accentColor": "#FFFFFF",
+        "finish": "matte",
+        "pattern": "solid",
+        "assets": {
+          "modelGlb": "/assets/models/pants/volcom_l_gore_pant.glb"
+        }
+      },
+      "specs": {
+        "availableSizes": ["S", "M", "L", "XL"],
+        "waterproofRating": "GORE-TEX 2L"
+      }
+    },
+    {
+      "id": "pt-nobaday-baggy",
+      "brand": "NOBADAY",
+      "brandCountry": "中国",
+      "model": "Loose Fit Baggy Snow Pant",
+      "season": "2025/26",
+      "category": "pants",
+      "discipline": "both",
+      "referencePriceCny": 1299,
+      "description": "超宽松堆叠裤脚廓形，冰霜浅灰配色，专为单板平花与公园造型打造。",
+      "visual": {
+        "colorwayName": "Mist Grey（雾霾浅灰）",
+        "primaryColor": "#CBD2D9",
+        "secondaryColor": "#7B8794",
+        "accentColor": "#1F2933",
+        "finish": "matte",
+        "pattern": "solid",
+        "assets": {
+          "modelGlb": "/assets/models/pants/nobaday_baggy_pant.glb"
+        }
+      },
+      "specs": {
+        "availableSizes": ["XS", "S", "M", "L", "XL"],
+        "waterproofRating": "15,000mm / 15,000g"
+      }
+    },
+
+    {
+      "id": "hm-smith-vantage",
+      "brand": "Smith",
+      "brandCountry": "美国",
+      "model": "Vantage MIPS",
+      "season": "2025/26",
+      "category": "helmet",
+      "discipline": "both",
+      "referencePriceCny": 2299,
+      "description": "蜂窝 Koroyd 吸能结构 + MIPS 防脑震荡保护 + BOA 360° 旋钮调节，雪圈常青旗舰盔。",
+      "visual": {
+        "colorwayName": "Matte Black（哑光黑）",
+        "primaryColor": "#1B1D20",
+        "secondaryColor": "#2F343A",
+        "accentColor": "#E04F26",
+        "finish": "matte",
+        "pattern": "solid",
+        "assets": {
+          "modelGlb": "/assets/models/helmets/smith_vantage_mips.glb"
+        }
+      },
+      "specs": {
+        "availableSizes": ["S (51-55cm)", "M (55-59cm)", "L (59-63cm)"]
+      }
+    },
+    {
+      "id": "hm-oakley-mod5",
+      "brand": "Oakley",
+      "brandCountry": "美国",
+      "model": "MOD5 MIPS",
+      "season": "2025/26",
+      "category": "helmet",
+      "discipline": "both",
+      "referencePriceCny": 1990,
+      "description": "模块化可替换帽檐（MBS），与 Oakley 雪镜实现无缝贴合，纯白哑光颜值出众。",
+      "visual": {
+        "colorwayName": "Matte White（哑光雪白）",
+        "primaryColor": "#F4F5F7",
+        "secondaryColor": "#D5D9E0",
+        "accentColor": "#18191B",
+        "finish": "matte",
+        "pattern": "solid",
+        "assets": {
+          "modelGlb": "/assets/models/helmets/oakley_mod5_mips.glb"
+        }
+      },
+      "specs": {
+        "availableSizes": ["S (51-55cm)", "M (55-59cm)", "L (59-63cm)"]
+      }
+    },
+    {
+      "id": "hm-poc-obex",
+      "brand": "POC",
+      "brandCountry": "瑞典",
+      "model": "Obex BC MIPS",
+      "season": "2025/26",
+      "category": "helmet",
+      "discipline": "both",
+      "referencePriceCny": 2180,
+      "description": "北欧极简圆润工业设计，内置 RECCO 雪崩定位芯片与 NFC 医疗信息芯片。",
+      "visual": {
+        "colorwayName": "Uranium Black / Fluorescent Orange",
+        "primaryColor": "#22252A",
+        "secondaryColor": "#FF5C00",
+        "accentColor": "#FFFFFF",
+        "finish": "satin",
+        "pattern": "colorblock",
+        "assets": {
+          "modelGlb": "/assets/models/helmets/poc_obex_bc.glb"
+        }
+      },
+      "specs": {
+        "availableSizes": ["XS-S", "M-L", "XL-XXL"]
+      }
+    },
+    {
+      "id": "hm-anon-merak",
+      "brand": "Anon",
+      "brandCountry": "美国",
+      "model": "Merak WaveCel",
+      "season": "2025/26",
+      "category": "helmet",
+      "discipline": "both",
+      "referencePriceCny": 2690,
+      "description": "Burton 旗下品牌旗舰盔，采用 WaveCel 蜂窝折叠缓冲科技 + Fidlock 磁吸卡扣。",
+      "visual": {
+        "colorwayName": "Sandstone Matte（砂岩暖灰）",
+        "primaryColor": "#C9BEB0",
+        "secondaryColor": "#3A3632",
+        "accentColor": "#1C1C1C",
+        "finish": "matte",
+        "pattern": "solid",
+        "assets": {
+          "modelGlb": "/assets/models/helmets/anon_merak_wavecel.glb"
+        }
+      },
+      "specs": {
+        "availableSizes": ["S", "M", "L", "XL"]
+      }
+    },
+
+    {
+      "id": "gg-oakley-flightdeck",
+      "brand": "Oakley",
+      "brandCountry": "美国",
+      "model": "Flight Deck L (Prizm Torch Iridium)",
+      "season": "2025/26",
+      "category": "goggles",
+      "discipline": "both",
+      "referencePriceCny": 1780,
+      "description": "灵感源自战斗机飞行员面罩的无框大球面镜，Prizm 火炬红镀膜对比度极佳。",
+      "visual": {
+        "colorwayName": "Matte Black / Prizm Snow Torch Iridium",
+        "primaryColor": "#181A1D",
+        "secondaryColor": "#FF4500",
+        "accentColor": "#FFA726",
+        "finish": "mirror_iridium",
+        "lensSpec": {
+          "tintName": "Prizm Snow Torch Iridium",
+          "mirrorColor": "#FF5722",
+          "vltPercent": 17,
+          "lensShape": "spherical"
+        },
+        "assets": {
+          "modelGlb": "/assets/models/goggles/oakley_flight_deck_l.glb"
+        }
+      },
+      "specs": {
+        "availableSizes": ["Large (Asia Fit)"]
+      }
+    },
+    {
+      "id": "gg-smith-4dmag",
+      "brand": "Smith",
+      "brandCountry": "美国",
+      "model": "4D MAG (ChromaPop Sun Platinum)",
+      "season": "2025/26",
+      "category": "goggles",
+      "discipline": "both",
+      "referencePriceCny": 2499,
+      "description": "标志性 BirdsEye Vision 曲面下沿视野扩大 25%，磁吸快换双镜片。",
+      "visual": {
+        "colorwayName": "Black / Sun Platinum Mirror",
+        "primaryColor": "#141619",
+        "secondaryColor": "#D0D7E2",
+        "accentColor": "#38BDF8",
+        "finish": "mirror_iridium",
+        "lensSpec": {
+          "tintName": "ChromaPop Sun Platinum Mirror",
+          "mirrorColor": "#CBD5E1",
+          "vltPercent": 13,
+          "lensShape": "spherical"
+        },
+        "assets": {
+          "modelGlb": "/assets/models/goggles/smith_4d_mag.glb"
+        }
+      },
+      "specs": {
+        "availableSizes": ["Medium-Large (Low Bridge Fit)"]
+      }
+    },
+    {
+      "id": "gg-anon-m4",
+      "brand": "Anon",
+      "brandCountry": "美国",
+      "model": "M4 Toric MFI (Perceive Sunny Red)",
+      "season": "2025/26",
+      "category": "goggles",
+      "discipline": "both",
+      "referencePriceCny": 2590,
+      "description": "独创 MFI 磁吸护脸无缝对接系统，环面镜片兼顾颜值与抗畸变。",
+      "visual": {
+        "colorwayName": "White / Perceive Sunny Red",
+        "primaryColor": "#F5F7FA",
+        "secondaryColor": "#E11D48",
+        "accentColor": "#FB7185",
+        "finish": "mirror_iridium",
+        "lensSpec": {
+          "tintName": "Perceive Sunny Red",
+          "mirrorColor": "#F43F5E",
+          "vltPercent": 14,
+          "lensShape": "toric"
+        },
+        "assets": {
+          "modelGlb": "/assets/models/goggles/anon_m4_toric.glb"
+        }
+      },
+      "specs": {
+        "availableSizes": ["One Size (Bonus Lens + MFI Mask)"]
+      }
+    },
+    {
+      "id": "gg-dragon-pxv",
+      "brand": "Dragon",
+      "brandCountry": "美国",
+      "model": "PXV Panotech (Lumalens Midnight)",
+      "season": "2025/26",
+      "category": "goggles",
+      "discipline": "both",
+      "referencePriceCny": 1590,
+      "description": "硬核街头柱面大视野雪镜，炫彩深蓝紫镀膜极具未来感。",
+      "visual": {
+        "colorwayName": "Split / Lumalens Midnight",
+        "primaryColor": "#1E293B",
+        "secondaryColor": "#4F46E5",
+        "accentColor": "#38BDF8",
+        "finish": "mirror_iridium",
+        "lensSpec": {
+          "tintName": "Lumalens Midnight",
+          "mirrorColor": "#3B82F6",
+          "vltPercent": 6,
+          "lensShape": "cylindrical"
+        },
+        "assets": {
+          "modelGlb": "/assets/models/goggles/dragon_pxv.glb"
+        }
+      },
+      "specs": {
+        "availableSizes": ["Large (Asia Fit)"]
+      }
+    },
+
+    {
+      "id": "sb-burton-custom",
+      "brand": "Burton",
+      "brandCountry": "美国",
+      "model": "Custom Camber",
+      "season": "2025/26",
+      "category": "snowboard",
+      "discipline": "snowboard",
+      "referencePriceCny": 5698,
+      "description": "单板历史上最负盛名的全地域图腾级雪板，传统正拱 Camber 赋予超强弹性与精准刻滑。",
+      "visual": {
+        "colorwayName": "Iconic Graphic White / Blue / Orange",
+        "primaryColor": "#F8FAFC",
+        "secondaryColor": "#1D4ED8",
+        "accentColor": "#F97316",
+        "finish": "glossy",
+        "pattern": "geometric_art",
+        "assets": {
+          "modelGlb": "/assets/models/snowboards/burton_custom_camber.glb",
+          "albedoMap": "/assets/textures/snowboards/burton_custom_topsheet.png"
+        }
+      },
+      "specs": {
+        "flexRating": 6,
+        "terrainStyle": ["all_mountain", "freestyle", "carving"],
+        "availableSizes": ["150", "154", "156", "158", "162", "158W"],
+        "gameplayModifiers": {
+          "edgeGrip": 1.04,
+          "stability": 1.03,
+          "popAgility": 1.04
+        }
+      }
+    },
+    {
+      "id": "sb-capita-doa",
+      "brand": "CAPiTA",
+      "brandCountry": "奥地利",
+      "model": "Defenders of Awesome (D.O.A.)",
+      "season": "2025/26",
+      "category": "snowboard",
+      "discipline": "snowboard",
+      "referencePriceCny": 4590,
+      "description": "奥地利母舰工厂制造的公园全能神板，混合拱形加街头插画涂装，平花飞包两开花。",
+      "visual": {
+        "colorwayName": "Mothership Graphic Black / Neon Cyan / Magenta",
+        "primaryColor": "#18181B",
+        "secondaryColor": "#06B6D4",
+        "accentColor": "#EC4899",
+        "finish": "glossy",
+        "pattern": "geometric_art",
+        "assets": {
+          "modelGlb": "/assets/models/snowboards/capita_doa.glb"
+        }
+      },
+      "specs": {
+        "flexRating": 5.5,
+        "terrainStyle": ["park", "freestyle", "all_mountain"],
+        "availableSizes": ["148", "152", "154", "156", "158", "160"],
+        "gameplayModifiers": {
+          "edgeGrip": 1.0,
+          "stability": 1.0,
+          "popAgility": 1.08
+        }
+      }
+    },
+    {
+      "id": "sb-jones-flagship",
+      "brand": "Jones",
+      "brandCountry": "美国",
+      "model": "Flagship",
+      "season": "2025/26",
+      "category": "snowboard",
+      "discipline": "snowboard",
+      "referencePriceCny": 5490,
+      "description": "天然胡桃木纹板面配 3D 勺型板头，专为万龙粉雪树林与高速大山刻滑而生。",
+      "visual": {
+        "colorwayName": "Natural Ash Woodgrain / Deep Charcoal",
+        "primaryColor": "#6B4F3B",
+        "secondaryColor": "#272320",
+        "accentColor": "#D97706",
+        "finish": "satin",
+        "pattern": "woodgrain",
+        "assets": {
+          "modelGlb": "/assets/models/snowboards/jones_flagship.glb"
+        }
+      },
+      "specs": {
+        "flexRating": 8,
+        "terrainStyle": ["freeride", "carving"],
+        "availableSizes": ["154", "158", "161", "164", "159W"],
+        "gameplayModifiers": {
+          "edgeGrip": 1.08,
+          "stability": 1.08,
+          "popAgility": 0.96
+        }
+      }
+    },
+    {
+      "id": "sb-nitro-teampro",
+      "brand": "Nitro",
+      "brandCountry": "美国",
+      "model": "Team Pro",
+      "season": "2025/26",
+      "category": "snowboard",
+      "discipline": "snowboard",
+      "referencePriceCny": 5290,
+      "description": "冬奥领奖台常客，强劲响应与高速烧结板底，助你在崇礼冬奥大跳台稳稳落地。",
+      "visual": {
+        "colorwayName": "Stealth Matte Black / Crimson Red",
+        "primaryColor": "#141416",
+        "secondaryColor": "#DC2626",
+        "accentColor": "#FFFFFF",
+        "finish": "matte",
+        "pattern": "racing_stripe",
+        "assets": {
+          "modelGlb": "/assets/models/snowboards/nitro_team_pro.glb"
+        }
+      },
+      "specs": {
+        "flexRating": 7.5,
+        "terrainStyle": ["park", "all_mountain", "carving"],
+        "availableSizes": ["152", "155", "157", "159", "162"],
+        "gameplayModifiers": {
+          "edgeGrip": 1.05,
+          "stability": 1.06,
+          "popAgility": 1.05
+        }
+      }
+    },
+
+    {
+      "id": "bn-burton-stepon-genesis",
+      "brand": "Burton",
+      "brandCountry": "美国",
+      "model": "Step On Genesis",
+      "season": "2025/26",
+      "category": "snowboard_bindings",
+      "discipline": "snowboard",
+      "referencePriceCny": 3498,
+      "description": "单板快穿界顶配！标志性 Kickback Hammock 悬浮背板，下缆车一踩即滑无需坐地穿绑带。",
+      "visual": {
+        "colorwayName": "Black / Metallic Slate",
+        "primaryColor": "#1A1B1E",
+        "secondaryColor": "#475569",
+        "accentColor": "#F8FAFC",
+        "finish": "matte",
+        "assets": {
+          "modelGlb": "/assets/models/bindings/burton_stepon_genesis.glb"
+        }
+      },
+      "specs": {
+        "flexRating": 7,
+        "availableSizes": ["S", "M", "L"]
+      }
+    },
+    {
+      "id": "bn-union-force",
+      "brand": "Union",
+      "brandCountry": "意大利",
+      "model": "Force Classic",
+      "season": "2025/26",
+      "category": "snowboard_bindings",
+      "discipline": "snowboard",
+      "referencePriceCny": 2499,
+      "description": "单板固定器界的“万金油”传奇，硬朗耐造、发力直接，深受全山与公园滑手喜爱。",
+      "visual": {
+        "colorwayName": "Team White（纯白战神）",
+        "primaryColor": "#F1F5F9",
+        "secondaryColor": "#1E293B",
+        "accentColor": "#EF4444",
+        "finish": "satin",
+        "assets": {
+          "modelGlb": "/assets/models/bindings/union_force.glb"
+        }
+      },
+      "specs": {
+        "flexRating": 7,
+        "availableSizes": ["S", "M", "L"]
+      }
+    },
+    {
+      "id": "bn-burton-cartelx",
+      "brand": "Burton",
+      "brandCountry": "美国",
+      "model": "Cartel X EST",
+      "season": "2025/26",
+      "category": "snowboard_bindings",
+      "discipline": "snowboard",
+      "referencePriceCny": 2998,
+      "description": "经典双绑带硬核刻滑固定器，极速传力与稳固脚踝锁止感。",
+      "visual": {
+        "colorwayName": "Nightfall / Volt Yellow",
+        "primaryColor": "#1F2937",
+        "secondaryColor": "#EAB308",
+        "accentColor": "#111827",
+        "finish": "matte",
+        "assets": {
+          "modelGlb": "/assets/models/bindings/burton_cartel_x.glb"
+        }
+      },
+      "specs": {
+        "flexRating": 8,
+        "availableSizes": ["S", "M", "L"]
+      }
+    },
+    {
+      "id": "bn-flux-xf",
+      "brand": "FLUX",
+      "brandCountry": "日本",
+      "model": "XF",
+      "season": "2025/26",
+      "category": "snowboard_bindings",
+      "discipline": "snowboard",
+      "referencePriceCny": 2880,
+      "description": "日系刻滑代表作，人体工学高背与精准换刃响应，亚洲雪友刻滑热门之选。",
+      "visual": {
+        "colorwayName": "Neon Orange / Black",
+        "primaryColor": "#F97316",
+        "secondaryColor": "#18181B",
+        "accentColor": "#FFFFFF",
+        "finish": "glossy",
+        "assets": {
+          "modelGlb": "/assets/models/bindings/flux_xf.glb"
+        }
+      },
+      "specs": {
+        "flexRating": 8,
+        "availableSizes": ["S", "M", "L"]
+      }
+    },
+
+    {
+      "id": "sbt-burton-photon",
+      "brand": "Burton",
+      "brandCountry": "美国",
+      "model": "Photon Step On Wide",
+      "season": "2025/26",
+      "category": "snowboard_boots",
+      "discipline": "snowboard",
+      "referencePriceCny": 3598,
+      "description": "亚洲宽楦快穿黄金搭档，双区 BOA 搭配脚踝稳固束带，支撑与舒适完美平衡。",
+      "visual": {
+        "colorwayName": "Black / Gum Sole",
+        "primaryColor": "#1A1C1F",
+        "secondaryColor": "#333840",
+        "accentColor": "#A87C4F",
+        "finish": "matte",
+        "assets": {
+          "modelGlb": "/assets/models/boots/burton_photon_stepon.glb"
+        }
+      },
+      "specs": {
+        "flexRating": 7,
+        "availableSizes": ["38", "39", "40", "41", "42", "43", "44", "45"]
+      }
+    },
+    {
+      "id": "sbt-thirtytwo-tm2",
+      "brand": "ThirtyTwo",
+      "brandCountry": "美国",
+      "model": "TM-2 Double BOA",
+      "season": "2025/26",
+      "category": "snowboard_boots",
+      "discipline": "snowboard",
+      "referencePriceCny": 3190,
+      "description": "Scotty Stevens 等传奇滑手挚爱，热塑内胆极度贴脚，米白拼棕复古质感绝佳。",
+      "visual": {
+        "colorwayName": "Bone / Tan（骨白拼沙棕）",
+        "primaryColor": "#EAE3D2",
+        "secondaryColor": "#A67B5B",
+        "accentColor": "#1C1917",
+        "finish": "matte",
+        "assets": {
+          "modelGlb": "/assets/models/boots/thirtytwo_tm2.glb"
+        }
+      },
+      "specs": {
+        "flexRating": 7,
+        "availableSizes": ["38", "39", "40", "41", "42", "43", "44"]
+      }
+    },
+    {
+      "id": "sbt-vans-infuse",
+      "brand": "Vans",
+      "brandCountry": "美国",
+      "model": "Infuse Snow Boot",
+      "season": "2025/26",
+      "category": "snowboard_boots",
+      "discipline": "snowboard",
+      "referencePriceCny": 3490,
+      "description": "经典滑板鞋血统配传统鞋带+侧边 BOA 混合锁紧，侧边标志性 Sidestripe 帅气十足。",
+      "visual": {
+        "colorwayName": "Black / Racing Red",
+        "primaryColor": "#1C1C1E",
+        "secondaryColor": "#F8FAFC",
+        "accentColor": "#DC2626",
+        "finish": "matte",
+        "assets": {
+          "modelGlb": "/assets/models/boots/vans_infuse.glb"
+        }
+      },
+      "specs": {
+        "flexRating": 7.5,
+        "availableSizes": ["39", "40", "41", "42", "43", "44", "45"]
+      }
+    },
+    {
+      "id": "sbt-deeluxe-empire",
+      "brand": "DEELUXE",
+      "brandCountry": "奥地利",
+      "model": "Empire",
+      "season": "2025/26",
+      "category": "snowboard_boots",
+      "discipline": "snowboard",
+      "referencePriceCny": 3690,
+      "description": "奥地利发烧级刻滑雪鞋，独有 L3 双区抽绳拉紧系统，强力抗弯折回弹。",
+      "visual": {
+        "colorwayName": "Charcoal / Amber",
+        "primaryColor": "#2D3136",
+        "secondaryColor": "#D97706",
+        "accentColor": "#9CA3AF",
+        "finish": "matte",
+        "assets": {
+          "modelGlb": "/assets/models/boots/deeluxe_empire.glb"
+        }
+      },
+      "specs": {
+        "flexRating": 8,
+        "availableSizes": ["38", "39", "40", "41", "42", "43", "44"]
+      }
+    },
+
+    {
+      "id": "sk-atomic-redster-g9",
+      "brand": "Atomic",
+      "brandCountry": "奥地利",
+      "model": "Redster G9 Revoshock S",
+      "season": "2025/26",
+      "category": "skis",
+      "discipline": "ski",
+      "referencePriceCny": 9800,
+      "description": "阿托米克标志性“小红板”大回转王者！Revoshock 弹簧钢片减震系统，在万龙金龙道如贴地飞行。",
+      "visual": {
+        "colorwayName": "Atomic Racing Red / Black",
+        "primaryColor": "#D91E2A",
+        "secondaryColor": "#141416",
+        "accentColor": "#FFFFFF",
+        "finish": "glossy",
+        "pattern": "racing_stripe",
+        "assets": {
+          "modelGlb": "/assets/models/skis/atomic_redster_g9.glb"
+        }
+      },
+      "specs": {
+        "flexRating": 9,
+        "terrainStyle": ["racing", "carving"],
+        "availableSizes": ["167", "172", "177", "182"],
+        "gameplayModifiers": {
+          "edgeGrip": 1.1,
+          "stability": 1.09,
+          "popAgility": 0.96
+        }
+      }
+    },
+    {
+      "id": "sk-salomon-qst98",
+      "brand": "Salomon",
+      "brandCountry": "法国",
+      "model": "QST 98",
+      "season": "2025/26",
+      "category": "skis",
+      "discipline": "ski",
+      "referencePriceCny": 6298,
+      "description": "萨洛蒙全地域大山自由式双板，98mm 板腰兼顾压雪道切刃与树林粉雪浮力。",
+      "visual": {
+        "colorwayName": "Deep Teal / Solar Orange",
+        "primaryColor": "#0F766E",
+        "secondaryColor": "#1E293B",
+        "accentColor": "#FB923C",
+        "finish": "satin",
+        "pattern": "topographic",
+        "assets": {
+          "modelGlb": "/assets/models/skis/salomon_qst98.glb"
+        }
+      },
+      "specs": {
+        "flexRating": 7,
+        "terrainStyle": ["all_mountain", "freeride"],
+        "availableSizes": ["162", "169", "176", "183"],
+        "gameplayModifiers": {
+          "edgeGrip": 1.02,
+          "stability": 1.04,
+          "popAgility": 1.05
+        }
+      }
+    },
+    {
+      "id": "sk-head-supershape",
+      "brand": "HEAD",
+      "brandCountry": "奥地利",
+      "model": "Supershape e-Speed",
+      "season": "2025/26",
+      "category": "skis",
+      "discipline": "ski",
+      "referencePriceCny": 8600,
+      "description": "EMC 电子主动减震技术 + 石墨烯轻量化板芯，荧光黄黑战涂，道内高速回转神器。",
+      "visual": {
+        "colorwayName": "Matte Black / Neon Yellow",
+        "primaryColor": "#18181B",
+        "secondaryColor": "#FACC15",
+        "accentColor": "#FFFFFF",
+        "finish": "glossy",
+        "pattern": "racing_stripe",
+        "assets": {
+          "modelGlb": "/assets/models/skis/head_supershape_espeed.glb"
+        }
+      },
+      "specs": {
+        "flexRating": 8.5,
+        "terrainStyle": ["carving", "racing"],
+        "availableSizes": ["156", "163", "170", "177"],
+        "gameplayModifiers": {
+          "edgeGrip": 1.08,
+          "stability": 1.07,
+          "popAgility": 1.0
+        }
+      }
+    },
+    {
+      "id": "sk-faction-prodigy2",
+      "brand": "Faction",
+      "brandCountry": "瑞士",
+      "model": "Prodigy 2 (谷爱凌同品牌自由式)",
+      "season": "2025/26",
+      "category": "skis",
+      "discipline": "ski",
+      "referencePriceCny": 5890,
+      "description": "瑞士自由式双翘潮牌雪板，极富艺术感的渐变插画涂装，云顶公园与全山飞包首选。",
+      "visual": {
+        "colorwayName": "Alpine Sunset Gradient",
+        "primaryColor": "#F472B6",
+        "secondaryColor": "#3B82F6",
+        "accentColor": "#FDE047",
+        "finish": "glossy",
+        "pattern": "geometric_art",
+        "assets": {
+          "modelGlb": "/assets/models/skis/faction_prodigy2.glb"
+        }
+      },
+      "specs": {
+        "flexRating": 6.5,
+        "terrainStyle": ["park", "freestyle", "all_mountain"],
+        "availableSizes": ["159", "165", "171", "177", "183"],
+        "gameplayModifiers": {
+          "edgeGrip": 0.99,
+          "stability": 1.0,
+          "popAgility": 1.09
+        }
+      }
+    },
+
+    {
+      "id": "skbt-lange-rs130",
+      "brand": "Lange",
+      "brandCountry": "法国",
+      "model": "RS 130 LV",
+      "season": "2025/26",
+      "category": "ski_boots",
+      "discipline": "ski",
+      "referencePriceCny": 5690,
+      "description": "标志性“朗格蓝”竞技双板鞋，130 硬度 Dual Core 双注塑外壳，爆发级雪板传力。",
+      "visual": {
+        "colorwayName": "Legend Blue / Racing Orange",
+        "primaryColor": "#0055A4",
+        "secondaryColor": "#FF5500",
+        "accentColor": "#FFFFFF",
+        "finish": "glossy",
+        "assets": {
+          "modelGlb": "/assets/models/boots/lange_rs130.glb"
+        }
+      },
+      "specs": {
+        "flexRating": 9,
+        "availableSizes": ["24.5", "25.5", "26.5", "27.5", "28.5"]
+      }
+    },
+    {
+      "id": "skbt-atomic-hawx120",
+      "brand": "Atomic",
+      "brandCountry": "奥地利",
+      "model": "Hawx Prime 120 S BOA GW",
+      "season": "2025/26",
+      "category": "ski_boots",
+      "discipline": "ski",
+      "referencePriceCny": 4990,
+      "description": "搭载新一代下壳 BOA 旋钮的轻量中宽楦双板鞋，舒适度与支撑力口碑双丰收。",
+      "visual": {
+        "colorwayName": "Black / Red Metallic",
+        "primaryColor": "#1C1E21",
+        "secondaryColor": "#DC2626",
+        "accentColor": "#94A3B8",
+        "finish": "satin",
+        "assets": {
+          "modelGlb": "/assets/models/boots/atomic_hawx_prime120.glb"
+        }
+      },
+      "specs": {
+        "flexRating": 8,
+        "availableSizes": ["24.5", "25.5", "26.5", "27.5", "28.5", "29.5"]
+      }
+    },
+    {
+      "id": "skbt-tecnica-mach1",
+      "brand": "Tecnica",
+      "brandCountry": "意大利",
+      "model": "Mach1 MV 120 TD",
+      "season": "2025/26",
+      "category": "ski_boots",
+      "discipline": "ski",
+      "referencePriceCny": 4780,
+      "description": "意式 C.A.S. 精准塑形双板鞋，T-Drive 碳纤脊柱提供全天候稳定支撑。",
+      "visual": {
+        "colorwayName": "Ink Blue / Flame Orange",
+        "primaryColor": "#1E293B",
+        "secondaryColor": "#EA580C",
+        "accentColor": "#E2E8F0",
+        "finish": "matte",
+        "assets": {
+          "modelGlb": "/assets/models/boots/tecnica_mach1_120.glb"
+        }
+      },
+      "specs": {
+        "flexRating": 8,
+        "availableSizes": ["24.5", "25.5", "26.5", "27.5", "28.5"]
+      }
+    },
+    {
+      "id": "skbt-dalbello-panterra",
+      "brand": "Dalbello",
+      "brandCountry": "意大利",
+      "model": "Panterra 120 ID GW",
+      "season": "2025/26",
+      "category": "ski_boots",
+      "discipline": "ski",
+      "referencePriceCny": 4280,
+      "description": "标志性三片式 Cabrio 结构双板鞋，缓冲渐进、穿脱轻松，适合自由式与全山滑行。",
+      "visual": {
+        "colorwayName": "Moss Green / Black",
+        "primaryColor": "#3F6212",
+        "secondaryColor": "#18181B",
+        "accentColor": "#FACC15",
+        "finish": "matte",
+        "assets": {
+          "modelGlb": "/assets/models/boots/dalbello_panterra120.glb"
+        }
+      },
+      "specs": {
+        "flexRating": 7.5,
+        "availableSizes": ["25.5", "26.5", "27.5", "28.5"]
+      }
+    },
+
+    {
+      "id": "pl-leki-venom",
+      "brand": "LEKI",
+      "brandCountry": "德国",
+      "model": "Venom Vario 3D",
+      "season": "2025/26",
+      "category": "ski_poles",
+      "discipline": "ski",
+      "referencePriceCny": 1690,
+      "description": "德国雪杖王者！标志性荧光红黄配色 + Trigger 3D 快拆防脱腕带系统，碳铝复合极轻耐用。",
+      "visual": {
+        "colorwayName": "Bright Red / Neon Yellow / Carbon",
+        "primaryColor": "#EF4444",
+        "secondaryColor": "#18181B",
+        "accentColor": "#FDE047",
+        "finish": "metallic",
+        "pattern": "racing_stripe",
+        "assets": {
+          "modelGlb": "/assets/models/poles/leki_venom_vario3d.glb"
+        }
+      },
+      "specs": {
+        "availableSizes": ["100-125cm 可调", "115cm", "120cm", "125cm"]
+      }
+    },
+    {
+      "id": "pl-bd-traverse",
+      "brand": "Black Diamond",
+      "brandCountry": "美国",
+      "model": "Traverse Pro Ski Poles",
+      "season": "2025/26",
+      "category": "ski_poles",
+      "discipline": "ski",
+      "referencePriceCny": 980,
+      "description": "硬核大山野雪必备伸缩铝合金雪杖，配备大雪篮与 FlickLock Pro 锁扣。",
+      "visual": {
+        "colorwayName": "Octane Alloy / Slate",
+        "primaryColor": "#64748B",
+        "secondaryColor": "#1E293B",
+        "accentColor": "#F97316",
+        "finish": "metallic",
+        "assets": {
+          "modelGlb": "/assets/models/poles/bd_traverse_pro.glb"
+        }
+      },
+      "specs": {
+        "availableSizes": ["95-145cm 可调"]
+      }
+    },
+    {
+      "id": "pl-swix-techlite",
+      "brand": "SWIX",
+      "brandCountry": "挪威",
+      "model": "Techlite Pro Alpine",
+      "season": "2025/26",
+      "category": "ski_poles",
+      "discipline": "ski",
+      "referencePriceCny": 690,
+      "description": "挪威百年雪具品牌，极简黑白金属拉丝杆身，配人体工学防滑握把。",
+      "visual": {
+        "colorwayName": "Nordic White / Matte Black",
+        "primaryColor": "#F8FAFC",
+        "secondaryColor": "#18181B",
+        "accentColor": "#DC2626",
+        "finish": "satin",
+        "assets": {
+          "modelGlb": "/assets/models/poles/swix_techlite_pro.glb"
+        }
+      },
+      "specs": {
+        "availableSizes": ["110cm", "115cm", "120cm", "125cm", "130cm"]
+      }
+    },
+    {
+      "id": "pl-atomic-carbon",
+      "brand": "Atomic",
+      "brandCountry": "奥地利",
+      "model": "Redster Carbon SQS",
+      "season": "2025/26",
+      "category": "ski_poles",
+      "discipline": "ski",
+      "referencePriceCny": 1180,
+      "description": "小红板绝配！超轻全碳纤维杆身 + SQS 安全防拉伤腕带，点杖干脆轻盈。",
+      "visual": {
+        "colorwayName": "Carbon Black / Atomic Red",
+        "primaryColor": "#18181B",
+        "secondaryColor": "#D91E2A",
+        "accentColor": "#FFFFFF",
+        "finish": "glossy",
+        "assets": {
+          "modelGlb": "/assets/models/poles/atomic_redster_carbon.glb"
+        }
+      },
+      "specs": {
+        "availableSizes": ["110cm", "115cm", "120cm", "125cm"]
+      }
+    }
+  ]
+}
