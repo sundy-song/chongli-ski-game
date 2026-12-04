@@ -59,9 +59,20 @@ export const App: React.FC = () => {
           })}
         </nav>
 
-        <div className="hidden xl:flex items-center gap-2 text-[11px] text-slate-400">
-          <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse" />
-          <span>40 款真实品牌装备 · 72 条崇礼雪道就绪</span>
+        <div className="flex items-center gap-3">
+          <div className="hidden xl:flex items-center gap-2 text-[11px] text-slate-400">
+            <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse" />
+            <span>40 款真实品牌装备 · 72 条崇礼雪道就绪</span>
+          </div>
+          <a
+            href="https://sundysong.com/"
+            target="_blank"
+            rel="noopener noreferrer"
+            className="text-[11px] font-medium px-2.5 py-1.5 rounded-lg bg-slate-900 hover:bg-slate-800 border border-slate-700/80 text-slate-300 hover:text-white transition shrink-0"
+            title="访问宋迪 Sundy Song 个人主页"
+          >
+            🪐 sundysong.com
+          </a>
         </div>
       </header>
 
