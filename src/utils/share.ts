@@ -5,6 +5,7 @@ import type {
   ShowcasePose,
 } from '../types';
 import { gearById } from '../data/catalog';
+import { characterById, DEFAULT_CHARACTER_ID } from '../data/characters';
 
 function toBase64Url(json: string): string {
   const bytes = new TextEncoder().encode(json);
@@ -16,7 +17,8 @@ function toBase64Url(json: string): string {
 }
 
 function fromBase64Url(encoded: string): string {
-  const padded = encoded.replace(/-/g, '+').replace(/_/g, '/') + '==='.slice((encoded.length + 3) % 4);
+  const padded =
+    encoded.replace(/-/g, '+').replace(/_/g, '/') + '==='.slice((encoded.length + 3) % 4);
   const binary = atob(padded);
   const bytes = new Uint8Array(binary.length);
   for (let i = 0; i < binary.length; i++) {
@@ -26,15 +28,18 @@ function fromBase64Url(encoded: string): string {
 }
 
 /**
- * 将当前穿搭状态编码为可永久分享的 URL
+ * 将当前盲盒 Q 版角色与真实穿搭状态编码为可永久分享的 URL
  */
 export function buildShareUrl(profile: RiderProfile): string {
   const payload: ShareableLoadoutPayload = {
-    v: 1,
+    v: 2,
+    ch: profile.characterId,
     g: profile.gender === 'female' ? 'f' : 'm',
     h: profile.heightCm,
     d: profile.discipline === 'ski' ? 'sk' : 'sb',
     st: profile.discipline === 'snowboard' ? (profile.stance === 'goofy' ? 'g' : 'r') : undefined,
+    hw: profile.headwearMode === 'helmet' ? 'hm' : 'bn',
+    gp: profile.gogglePosition === 'eyes' ? 'ey' : 'fh',
     eq: {
       jk: profile.loadout.jacketId,
       pt: profile.loadout.pantsId,
@@ -52,10 +57,7 @@ export function buildShareUrl(profile: RiderProfile): string {
         (profile.discipline === 'snowboard'
           ? profile.loadout.snowboardBootsId
           : profile.loadout.skiBootsId) ?? '',
-      pl:
-        profile.discipline === 'ski'
-          ? profile.loadout.skiPolesId
-          : undefined,
+      pl: profile.discipline === 'ski' ? profile.loadout.skiPolesId : undefined,
     },
     bg: profile.showcaseBackdrop,
     ps: profile.showcasePose,
@@ -67,7 +69,13 @@ export function buildShareUrl(profile: RiderProfile): string {
   return url.toString();
 }
 
-const VALID_BACKDROPS: ShowcaseBackdrop[] = ['chongli_summit', 'lodge_deck', 'studio_clean'];
+const VALID_BACKDROPS: ShowcaseBackdrop[] = [
+  'blindbox_pastel',
+  'chongli_summit',
+  'lodge_deck',
+  'studio_clean',
+];
+
 const VALID_POSES: ShowcasePose[] = [
   'idle_holding_gear',
   'strapped_in_ready',
@@ -76,7 +84,7 @@ const VALID_POSES: ShowcasePose[] = [
 ];
 
 /**
- * 从当前浏览器 URL 解析 ?ootd=... 分享参数并安全校验装备 ID
+ * 从当前浏览器 URL 解析 ?ootd=... 分享参数（兼容 v1 与 v2）
  */
 export function parseShareUrlFromLocation(
   fallback: RiderProfile
@@ -88,22 +96,27 @@ export function parseShareUrlFromLocation(
       return { profile: fallback, fromShareLink: false };
     }
     const raw = JSON.parse(fromBase64Url(token)) as Partial<ShareableLoadoutPayload>;
-    if (raw.v !== 1 || !raw.eq) {
+    if ((raw.v !== 1 && raw.v !== 2) || !raw.eq) {
       return { profile: fallback, fromShareLink: false };
     }
 
     const safeGear = (id: string | undefined, fb: string | undefined): string =>
       id && gearById[id] ? id : (fb ?? '');
 
+    const characterId =
+      raw.ch && characterById[raw.ch] ? raw.ch : DEFAULT_CHARACTER_ID;
     const discipline = raw.d === 'sk' ? 'ski' : 'snowboard';
-    const heightCm = Math.max(150, Math.min(200, Number(raw.h) || fallback.heightCm));
+    const heightCm = Math.max(125, Math.min(200, Number(raw.h) || fallback.heightCm));
 
     const profile: RiderProfile = {
+      characterId,
       nickname: '好友分享穿搭',
       gender: raw.g === 'f' ? 'female' : 'male',
       heightCm,
       discipline,
       stance: raw.st === 'g' ? 'goofy' : 'regular',
+      headwearMode: raw.hw === 'hm' ? 'helmet' : 'beanie',
+      gogglePosition: raw.gp === 'ey' ? 'eyes' : 'forehead',
       showcaseBackdrop: VALID_BACKDROPS.includes(raw.bg as ShowcaseBackdrop)
         ? (raw.bg as ShowcaseBackdrop)
         : fallback.showcaseBackdrop,

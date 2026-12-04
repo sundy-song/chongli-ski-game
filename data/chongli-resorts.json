@@ -9,7 +9,10 @@
       "name": "万龙滑雪场",
       "englishName": "Wanlong Ski Resort",
       "location": "张家口市崇礼区红花梁",
-      "coordinates": { "lat": 40.9675, "lng": 115.3948 },
+      "coordinates": {
+        "lat": 40.9675,
+        "lng": 115.3948
+      },
       "maxAltitudeM": 2110,
       "baseAltitudeM": 1560,
       "verticalDropM": 550,
@@ -36,7 +39,10 @@
           "maxSlopeDeg": 12,
           "verticalDropM": 76,
           "topAltitudeM": 1680,
-          "features": ["groomed", "wide_cruiser"],
+          "features": [
+            "groomed",
+            "wide_cruiser"
+          ],
           "fisCertified": false,
           "description": "万龙山脚核心初级道，坡度温和开阔，适合新手建立平衡与热身。",
           "proceduralProfile": {
@@ -60,7 +66,9 @@
           "maxSlopeDeg": 18,
           "verticalDropM": 183,
           "topAltitudeM": 1820,
-          "features": ["groomed"],
+          "features": [
+            "groomed"
+          ],
           "fisCertified": false,
           "description": "初级向中级过渡的热门练活雪道，节奏明快。",
           "proceduralProfile": {
@@ -84,7 +92,10 @@
           "maxSlopeDeg": 20,
           "verticalDropM": 510,
           "topAltitudeM": 2110,
-          "features": ["groomed", "wide_cruiser"],
+          "features": [
+            "groomed",
+            "wide_cruiser"
+          ],
           "fisCertified": false,
           "description": "从 2110 米山顶一路俯冲的超长中级雪道，视野壮阔，进阶卡宾必打卡。",
           "proceduralProfile": {
@@ -108,7 +119,11 @@
           "maxSlopeDeg": 26.4,
           "verticalDropM": 520,
           "topAltitudeM": 2110,
-          "features": ["groomed", "steep_pitch", "fis_racing"],
+          "features": [
+            "groomed",
+            "steep_pitch",
+            "fis_racing"
+          ],
           "fisCertified": true,
           "description": "万龙王牌雪道之一，上段宽阔流畅，末端衔接闻名雪圈的“大奔头”陡坡。",
           "proceduralProfile": {
@@ -132,7 +147,10 @@
           "maxSlopeDeg": 22,
           "verticalDropM": 540,
           "topAltitudeM": 2110,
-          "features": ["groomed", "trees_glade"],
+          "features": [
+            "groomed",
+            "trees_glade"
+          ],
           "fisCertified": false,
           "description": "长达 3.5 公里的蜿蜒长龙雪道，穿梭于崇礼白桦林之间，续航体验拉满。",
           "proceduralProfile": {
@@ -156,7 +174,11 @@
           "maxSlopeDeg": 26,
           "verticalDropM": 530,
           "topAltitudeM": 2109,
-          "features": ["groomed", "wide_cruiser", "fis_racing"],
+          "features": [
+            "groomed",
+            "wide_cruiser",
+            "fis_racing"
+          ],
           "fisCertified": true,
           "description": "万龙招牌 FIS 大回转雪道，雪面宽阔、坡度利落，清晨“面条雪”刻滑天花板。",
           "proceduralProfile": {
@@ -180,7 +202,11 @@
           "maxSlopeDeg": 26,
           "verticalDropM": 510,
           "topAltitudeM": 2100,
-          "features": ["groomed", "steep_pitch", "fis_racing"],
+          "features": [
+            "groomed",
+            "steep_pitch",
+            "fis_racing"
+          ],
           "fisCertified": true,
           "description": "视野极佳的高级主干线，中段连续滚坡起伏带来极强失重感与高速回转快感。",
           "proceduralProfile": {
@@ -204,7 +230,11 @@
           "maxSlopeDeg": 28,
           "verticalDropM": 520,
           "topAltitudeM": 2105,
-          "features": ["groomed", "steep_pitch", "fis_racing"],
+          "features": [
+            "groomed",
+            "steep_pitch",
+            "fis_racing"
+          ],
           "fisCertified": true,
           "description": "通过 FIS 认证的高速陡坡雪道，最大坡度达 28°，对控速和立刃支撑要求较高。",
           "proceduralProfile": {
@@ -228,7 +258,11 @@
           "maxSlopeDeg": 26,
           "verticalDropM": 545,
           "topAltitudeM": 2110,
-          "features": ["groomed", "steep_pitch", "fis_racing"],
+          "features": [
+            "groomed",
+            "steep_pitch",
+            "fis_racing"
+          ],
           "fisCertified": true,
           "description": "长达 3 公里的长距离高级线，串联多种坡度变化，极具耐力与技术考验。",
           "proceduralProfile": {
@@ -252,7 +286,11 @@
           "maxSlopeDeg": 30,
           "verticalDropM": 490,
           "topAltitudeM": 2080,
-          "features": ["steep_pitch", "moguls", "fis_racing"],
+          "features": [
+            "steep_pitch",
+            "moguls",
+            "fis_racing"
+          ],
           "fisCertified": true,
           "description": "万龙最具挑战性的陡峭雪道之一，最大坡度达 30°，常保留自然雪包蘑菇地形。",
           "proceduralProfile": {
@@ -276,7 +314,10 @@
           "maxSlopeDeg": 25,
           "verticalDropM": 395,
           "topAltitudeM": 2100,
-          "features": ["steep_pitch", "trees_glade"],
+          "features": [
+            "steep_pitch",
+            "trees_glade"
+          ],
           "fisCertified": false,
           "description": "大梯度短促猛坡，毗邻万龙核心树林区，适合进阶高手冲击极限节奏。",
           "proceduralProfile": {
@@ -300,7 +341,10 @@
           "maxSlopeDeg": 24,
           "verticalDropM": 210,
           "topAltitudeM": 1960,
-          "features": ["groomed", "trees_glade"],
+          "features": [
+            "groomed",
+            "trees_glade"
+          ],
           "fisCertified": false,
           "description": "小众精炼的高级联络线，人少雪好，适合快速刷趟。",
           "proceduralProfile": {
@@ -319,7 +363,10 @@
       "name": "云顶滑雪公园（密苑云顶乐园）",
       "englishName": "Genting Resort Secret Garden",
       "location": "张家口市崇礼区太子城村",
-      "coordinates": { "lat": 40.9589, "lng": 115.4241 },
+      "coordinates": {
+        "lat": 40.9589,
+        "lng": 115.4241
+      },
       "maxAltitudeM": 2100,
       "baseAltitudeM": 1590,
       "verticalDropM": 510,
@@ -346,7 +393,10 @@
           "maxSlopeDeg": 12,
           "verticalDropM": 120,
           "topAltitudeM": 1760,
-          "features": ["groomed", "wide_cruiser"],
+          "features": [
+            "groomed",
+            "wide_cruiser"
+          ],
           "description": "云顶友好初级道，坡度均匀开阔，适合新手建立自信。",
           "proceduralProfile": {
             "curviness": 0.2,
@@ -369,7 +419,9 @@
           "maxSlopeDeg": 14,
           "verticalDropM": 120,
           "topAltitudeM": 1780,
-          "features": ["groomed"],
+          "features": [
+            "groomed"
+          ],
           "description": "适合初学进阶与单板换刃练习的经典教学衔接道。",
           "proceduralProfile": {
             "curviness": 0.25,
@@ -392,7 +444,9 @@
           "maxSlopeDeg": 14,
           "verticalDropM": 55,
           "topAltitudeM": 1750,
-          "features": ["groomed"],
+          "features": [
+            "groomed"
+          ],
           "description": "轻松短距中级联络道，适合快速衔接各索道片区。",
           "proceduralProfile": {
             "curviness": 0.2,
@@ -415,7 +469,10 @@
           "maxSlopeDeg": 17,
           "verticalDropM": 435,
           "topAltitudeM": 2090,
-          "features": ["groomed", "wide_cruiser"],
+          "features": [
+            "groomed",
+            "wide_cruiser"
+          ],
           "description": "近 2 公里的云顶明星中级大长道，坡度匀称宽敞，非常适合练习连续平行转弯。",
           "proceduralProfile": {
             "curviness": 0.45,
@@ -438,7 +495,10 @@
           "maxSlopeDeg": 19,
           "verticalDropM": 470,
           "topAltitudeM": 2085,
-          "features": ["groomed", "wide_cruiser"],
+          "features": [
+            "groomed",
+            "wide_cruiser"
+          ],
           "description": "2 公里超长畅滑中级道，风景极佳，单双板刻滑均十分舒适。",
           "proceduralProfile": {
             "curviness": 0.5,
@@ -461,7 +521,9 @@
           "maxSlopeDeg": 21,
           "verticalDropM": 445,
           "topAltitudeM": 2070,
-          "features": ["groomed"],
+          "features": [
+            "groomed"
+          ],
           "description": "云顶高人气中级进阶道，节奏明快流畅。",
           "proceduralProfile": {
             "curviness": 0.4,
@@ -484,7 +546,10 @@
           "maxSlopeDeg": 23,
           "verticalDropM": 500,
           "topAltitudeM": 2100,
-          "features": ["groomed", "steep_pitch"],
+          "features": [
+            "groomed",
+            "steep_pitch"
+          ],
           "description": "云顶主峰直落超长中高级过渡线，全长逾 2 公里，坡度带劲。",
           "proceduralProfile": {
             "curviness": 0.45,
@@ -507,7 +572,10 @@
           "maxSlopeDeg": 25,
           "verticalDropM": 270,
           "topAltitudeM": 1980,
-          "features": ["groomed", "steep_pitch"],
+          "features": [
+            "groomed",
+            "steep_pitch"
+          ],
           "description": "坡度干脆利落的进阶刷道线，适合练习高速小回转。",
           "proceduralProfile": {
             "curviness": 0.3,
@@ -530,7 +598,10 @@
           "maxSlopeDeg": 24,
           "verticalDropM": 480,
           "topAltitudeM": 2095,
-          "features": ["groomed", "steep_pitch"],
+          "features": [
+            "groomed",
+            "steep_pitch"
+          ],
           "description": "陡坡集中在约 500 米精华区间，配有天然弧线缓冲，爽感十足。",
           "proceduralProfile": {
             "curviness": 0.5,
@@ -553,7 +624,10 @@
           "maxSlopeDeg": 37,
           "verticalDropM": 245,
           "topAltitudeM": 2090,
-          "features": ["steep_pitch", "moguls"],
+          "features": [
+            "steep_pitch",
+            "moguls"
+          ],
           "description": "云顶闻名雪圈的极陡黑道，局部陡度逼近 37°，硬核玩家证明实力的试金石。",
           "proceduralProfile": {
             "curviness": 0.15,
@@ -576,7 +650,11 @@
           "maxSlopeDeg": 22,
           "verticalDropM": 185,
           "topAltitudeM": 1950,
-          "features": ["terrain_park", "halfpipe", "fis_racing"],
+          "features": [
+            "terrain_park",
+            "halfpipe",
+            "fis_racing"
+          ],
           "fisCertified": true,
           "description": "复刻 2022 冬奥荣耀！包含连续跳台、道具轨道与奥运标准 U 型池，适合自由式飞包玩家。",
           "proceduralProfile": {
@@ -595,7 +673,10 @@
       "name": "太舞滑雪小镇",
       "englishName": "Thaiwoo Ski Resort",
       "location": "张家口市崇礼区营岔村玉石梁",
-      "coordinates": { "lat": 40.9168, "lng": 115.4487 },
+      "coordinates": {
+        "lat": 40.880695,
+        "lng": 115.440825
+      },
       "maxAltitudeM": 2160,
       "baseAltitudeM": 1650,
       "verticalDropM": 510,
@@ -611,74 +692,32 @@
       "summary": "极具北美风情的综合度假滑雪小镇，坐拥崇礼最高点玉石梁与极富韵律感的舞蹈主题雪道。",
       "trails": [
         {
-          "id": "tw-3-hubu",
-          "code": "3",
-          "name": "狐步",
-          "englishName": "Foxtrot",
-          "difficulty": "beginner",
-          "lengthM": 553,
-          "avgWidthM": 55,
-          "avgSlopeDeg": 5.2,
-          "maxSlopeDeg": 5.2,
-          "verticalDropM": 50,
-          "topAltitudeM": 1752,
-          "features": ["groomed", "wide_cruiser", "night_lit"],
-          "nightOpen": true,
-          "description": "极其平缓舒适的初级道，非常适合零基础新手建立滑行节奏。",
-          "proceduralProfile": {
-            "curviness": 0.15,
-            "undulation": 0.1,
-            "treeDensity": 0.3,
-            "biome": "town_resort",
-            "defaultAtmosphere": "sunny_bluebird",
-            "seed": 3001
-          }
-        },
-        {
-          "id": "tw-8-yebu",
-          "code": "8",
-          "name": "曳步",
-          "englishName": "Shuffle",
-          "difficulty": "beginner",
-          "lengthM": 510,
-          "avgWidthM": 50,
-          "avgSlopeDeg": 6.8,
-          "maxSlopeDeg": 6.8,
-          "verticalDropM": 60,
-          "topAltitudeM": 1834,
-          "features": ["groomed", "wide_cruiser"],
-          "description": "视野开阔的山腰初级进阶道，非常适合单双板基础换刃练习。",
-          "proceduralProfile": {
-            "curviness": 0.2,
-            "undulation": 0.15,
-            "treeDensity": 0.35,
-            "biome": "town_resort",
-            "defaultAtmosphere": "sunny_bluebird",
-            "seed": 3002
-          }
-        },
-        {
           "id": "tw-4c-huaerzi",
           "code": "4C",
           "name": "华尔兹",
           "englishName": "Waltz",
           "difficulty": "intermediate",
           "lengthM": 1392,
-          "avgWidthM": 52,
+          "avgWidthM": 54,
           "avgSlopeDeg": 14.6,
           "maxSlopeDeg": 20.3,
-          "verticalDropM": 348,
+          "verticalDropM": 338,
           "topAltitudeM": 1998,
-          "features": ["groomed", "wide_cruiser", "fis_racing"],
+          "features": [
+            "groomed",
+            "wide_cruiser",
+            "fis_racing"
+          ],
           "fisCertified": true,
-          "description": "太舞人气最高的中级明星雪道，如跳华尔兹般宽阔舒展、节奏流畅。",
+          "nightOpen": false,
+          "description": "以4索中站为界分为上、下段；下段为国际雪联高山滑雪大回转(Giant Slalom)认证场地，适合高水平卡宾与竞速刻滑进阶。",
           "proceduralProfile": {
-            "curviness": 0.4,
-            "undulation": 0.3,
-            "treeDensity": 0.4,
-            "biome": "alpine_ridge",
+            "curviness": 0.35,
+            "undulation": 0.4,
+            "treeDensity": 0.42,
+            "biome": "birch_pine",
             "defaultAtmosphere": "sunny_bluebird",
-            "seed": 3003
+            "seed": 3001
           }
         },
         {
@@ -688,20 +727,26 @@
           "englishName": "Salsa",
           "difficulty": "intermediate",
           "lengthM": 2086,
-          "avgWidthM": 46,
+          "avgWidthM": 45,
           "avgSlopeDeg": 12.4,
           "maxSlopeDeg": 20.8,
-          "verticalDropM": 445,
+          "verticalDropM": 447,
           "topAltitudeM": 2157,
-          "features": ["groomed", "wide_cruiser"],
-          "description": "从 2160 玉石梁山顶出发的超长景观中级道，全长逾 2 公里，一路俯瞰小镇全景。",
+          "features": [
+            "groomed",
+            "wide_cruiser",
+            "trees_glade"
+          ],
+          "fisCertified": false,
+          "nightOpen": false,
+          "description": "上段坡度相对大，下段悠长平缓，适合双板卡宾入门、双板Freestyle基础练习、单板平花与软鞋刻滑入门。",
           "proceduralProfile": {
-            "curviness": 0.65,
-            "undulation": 0.3,
-            "treeDensity": 0.45,
+            "curviness": 0.35,
+            "undulation": 0.4,
+            "treeDensity": 0.72,
             "biome": "alpine_ridge",
-            "defaultAtmosphere": "golden_sunset",
-            "seed": 3004
+            "defaultAtmosphere": "sunny_bluebird",
+            "seed": 3002
           }
         },
         {
@@ -709,22 +754,112 @@
           "code": "4B",
           "name": "波尔卡",
           "englishName": "Polka",
-          "difficulty": "intermediate",
+          "difficulty": "advanced",
           "lengthM": 510,
-          "avgWidthM": 42,
+          "avgWidthM": 44,
           "avgSlopeDeg": 20.8,
           "maxSlopeDeg": 23.7,
-          "verticalDropM": 180,
+          "verticalDropM": 201,
           "topAltitudeM": 1864,
-          "features": ["groomed", "steep_pitch"],
-          "description": "短小精悍的中高级过渡道，坡度比一般蓝道更刺激。",
+          "features": [
+            "groomed",
+            "steep_pitch",
+            "fis_racing"
+          ],
+          "fisCertified": true,
+          "nightOpen": false,
+          "description": "国际雪联高山滑雪回转(Slalom)项目比赛认证场地，适合高水平双板卡宾与单板硬鞋竞速/软鞋刻滑进阶。",
           "proceduralProfile": {
-            "curviness": 0.25,
+            "curviness": 0.35,
             "undulation": 0.4,
-            "treeDensity": 0.45,
+            "treeDensity": 0.42,
             "biome": "birch_pine",
             "defaultAtmosphere": "sunny_bluebird",
+            "seed": 3003
+          }
+        },
+        {
+          "id": "tw-4d-kangkang",
+          "code": "4D",
+          "name": "康康",
+          "englishName": "Can Can",
+          "difficulty": "intermediate",
+          "lengthM": 407,
+          "avgWidthM": 42,
+          "avgSlopeDeg": 17.2,
+          "maxSlopeDeg": 23.7,
+          "verticalDropM": 163,
+          "topAltitudeM": 1863,
+          "features": [
+            "groomed",
+            "steep_pitch"
+          ],
+          "fisCertified": false,
+          "nightOpen": false,
+          "description": "由4索中站出发，是坡度较大的蓝道，旁临极限野雪区与一步公园。",
+          "proceduralProfile": {
+            "curviness": 0.35,
+            "undulation": 0.4,
+            "treeDensity": 0.42,
+            "biome": "birch_pine",
+            "defaultAtmosphere": "sunny_bluebird",
+            "seed": 3004
+          }
+        },
+        {
+          "id": "tw-4e-ziyou",
+          "code": "4E",
+          "name": "自由",
+          "englishName": "Freestyle",
+          "difficulty": "intermediate",
+          "lengthM": 939,
+          "avgWidthM": 46,
+          "avgSlopeDeg": 18.3,
+          "maxSlopeDeg": 21.3,
+          "verticalDropM": 271,
+          "topAltitudeM": 2003,
+          "features": [
+            "groomed",
+            "terrain_park"
+          ],
+          "fisCertified": false,
+          "nightOpen": false,
+          "description": "由4索中站出发，是坡度较大的蓝道，下行衔接一步公园，适合中高级双板卡宾/单板刻滑进阶。",
+          "proceduralProfile": {
+            "curviness": 0.35,
+            "undulation": 0.4,
+            "treeDensity": 0.42,
+            "biome": "alpine_ridge",
+            "defaultAtmosphere": "sunny_bluebird",
             "seed": 3005
+          }
+        },
+        {
+          "id": "tw-4f-jiteba",
+          "code": "4F",
+          "name": "吉特巴",
+          "englishName": "Jitterbug",
+          "difficulty": "intermediate",
+          "lengthM": 512,
+          "avgWidthM": 42,
+          "avgSlopeDeg": 20.8,
+          "maxSlopeDeg": 24.2,
+          "verticalDropM": 165,
+          "topAltitudeM": 1923,
+          "features": [
+            "groomed",
+            "steep_pitch"
+          ],
+          "fisCertified": false,
+          "nightOpen": false,
+          "description": "由4索中站出发，是坡度较大的蓝道，适合中高级水平滑雪者双板卡宾进阶、单板硬鞋竞速进阶、单板软鞋刻滑进阶。",
+          "proceduralProfile": {
+            "curviness": 0.35,
+            "undulation": 0.4,
+            "treeDensity": 0.42,
+            "biome": "birch_pine",
+            "defaultAtmosphere": "sunny_bluebird",
+            "seed": 3006
           }
         },
         {
@@ -735,19 +870,24 @@
           "difficulty": "advanced",
           "lengthM": 966,
           "avgWidthM": 44,
-          "avgSlopeDeg": 16,
+          "avgSlopeDeg": 11.3,
           "maxSlopeDeg": 27.9,
-          "verticalDropM": 240,
+          "verticalDropM": 212,
           "topAltitudeM": 1890,
-          "features": ["groomed", "steep_pitch"],
-          "description": "缓急交替的韵律型高级道，中后段最大坡度逼近 28°。",
+          "features": [
+            "groomed",
+            "steep_pitch"
+          ],
+          "fisCertified": false,
+          "nightOpen": false,
+          "description": "适合高水平滑雪者双板卡宾进阶、单板硬鞋竞速进阶、单板软鞋刻滑进阶。",
           "proceduralProfile": {
             "curviness": 0.35,
-            "undulation": 0.6,
-            "treeDensity": 0.4,
+            "undulation": 0.4,
+            "treeDensity": 0.42,
             "biome": "birch_pine",
             "defaultAtmosphere": "sunny_bluebird",
-            "seed": 3006
+            "seed": 3007
           }
         },
         {
@@ -755,22 +895,140 @@
           "code": "4G",
           "name": "兰巴达",
           "englishName": "Lambada",
-          "difficulty": "advanced",
+          "difficulty": "expert",
           "lengthM": 519,
-          "avgWidthM": 40,
+          "avgWidthM": 38,
           "avgSlopeDeg": 22.3,
           "maxSlopeDeg": 27,
-          "verticalDropM": 195,
+          "verticalDropM": 166,
           "topAltitudeM": 1993,
-          "features": ["groomed", "steep_pitch"],
-          "description": "全程保持高坡度的热血高级道，适合老手高速拉弧。",
+          "features": [
+            "ice_track",
+            "steep_pitch",
+            "fis_racing"
+          ],
+          "fisCertified": true,
+          "nightOpen": false,
+          "description": "国内首条建成的高山速降冰状雪赛道（曾为冬奥延庆小海坨山验证）。适合专业教练与职业训练，中高级滑手单刃滑走需注意控速。",
           "proceduralProfile": {
-            "curviness": 0.2,
-            "undulation": 0.5,
-            "treeDensity": 0.35,
+            "curviness": 0.35,
+            "undulation": 0.4,
+            "treeDensity": 0.42,
+            "biome": "birch_pine",
+            "defaultAtmosphere": "sunny_bluebird",
+            "seed": 3008
+          }
+        },
+        {
+          "id": "tw-4i-disike",
+          "code": "4I",
+          "name": "迪斯科",
+          "englishName": "Disco",
+          "difficulty": "expert",
+          "lengthM": 392,
+          "avgWidthM": 38,
+          "avgSlopeDeg": 20.8,
+          "maxSlopeDeg": 24.2,
+          "verticalDropM": 129,
+          "topAltitudeM": 2107,
+          "features": [
+            "steep_pitch",
+            "trees_glade"
+          ],
+          "fisCertified": false,
+          "nightOpen": false,
+          "description": "高水平双板卡宾/单板硬鞋竞速/软鞋刻滑进阶；野雪道外爱好者亦可由此进入野雪区畅滑。",
+          "proceduralProfile": {
+            "curviness": 0.35,
+            "undulation": 0.4,
+            "treeDensity": 0.72,
             "biome": "alpine_ridge",
             "defaultAtmosphere": "sunny_bluebird",
-            "seed": 3007
+            "seed": 3009
+          }
+        },
+        {
+          "id": "tw-10a-baluoke",
+          "code": "10A",
+          "name": "巴洛克",
+          "englishName": "Baroque",
+          "difficulty": "advanced",
+          "lengthM": 550,
+          "avgWidthM": 42,
+          "avgSlopeDeg": 22.8,
+          "maxSlopeDeg": 26.6,
+          "verticalDropM": 221,
+          "topAltitudeM": 2157,
+          "features": [
+            "groomed",
+            "steep_pitch"
+          ],
+          "fisCertified": false,
+          "nightOpen": false,
+          "description": "高水平滑雪者双板卡宾进阶、单板硬鞋竞速进阶、单板软鞋刻滑进阶。",
+          "proceduralProfile": {
+            "curviness": 0.35,
+            "undulation": 0.4,
+            "treeDensity": 0.42,
+            "biome": "alpine_ridge",
+            "defaultAtmosphere": "sunny_bluebird",
+            "seed": 3010
+          }
+        },
+        {
+          "id": "tw-10b-sangba",
+          "code": "10B",
+          "name": "桑巴",
+          "englishName": "Samba",
+          "difficulty": "advanced",
+          "lengthM": 684,
+          "avgWidthM": 42,
+          "avgSlopeDeg": 20.8,
+          "maxSlopeDeg": 22.8,
+          "verticalDropM": 222,
+          "topAltitudeM": 2158,
+          "features": [
+            "groomed",
+            "steep_pitch"
+          ],
+          "fisCertified": false,
+          "nightOpen": false,
+          "description": "高水平滑雪者双板卡宾进阶、单板硬鞋竞速进阶、单板软鞋刻滑进阶。",
+          "proceduralProfile": {
+            "curviness": 0.35,
+            "undulation": 0.4,
+            "treeDensity": 0.42,
+            "biome": "alpine_ridge",
+            "defaultAtmosphere": "sunny_bluebird",
+            "seed": 3011
+          }
+        },
+        {
+          "id": "tw-10c-manbo",
+          "code": "10C",
+          "name": "曼波",
+          "englishName": "Mambo",
+          "difficulty": "advanced",
+          "lengthM": 618,
+          "avgWidthM": 40,
+          "avgSlopeDeg": 20.3,
+          "maxSlopeDeg": 23.7,
+          "verticalDropM": 197,
+          "topAltitudeM": 2024,
+          "features": [
+            "groomed",
+            "steep_pitch"
+          ],
+          "fisCertified": false,
+          "nightOpen": false,
+          "description": "10B桑巴的分叉下行道，汇入4J莎萨，适合高水平双板卡宾进阶与单板硬鞋竞速进阶。",
+          "proceduralProfile": {
+            "curviness": 0.35,
+            "undulation": 0.4,
+            "treeDensity": 0.42,
+            "biome": "alpine_ridge",
+            "defaultAtmosphere": "sunny_bluebird",
+            "seed": 3012
           }
         },
         {
@@ -782,18 +1040,277 @@
           "lengthM": 716,
           "avgWidthM": 38,
           "avgSlopeDeg": 21.3,
-          "maxSlopeDeg": 27.5,
-          "verticalDropM": 260,
+          "maxSlopeDeg": 27,
+          "verticalDropM": 249,
           "topAltitudeM": 2100,
-          "features": ["steep_pitch", "moguls"],
-          "description": "山顶高难度挑战雪道，局部陡坡坡率超 50%，极具压迫感。",
+          "features": [
+            "steep_pitch",
+            "moguls"
+          ],
+          "fisCertified": false,
+          "nightOpen": false,
+          "description": "难度低于兰巴达的双黑道，除专业滑雪教练及职业训练使用外，中高级滑雪者也可进行连刃滑走练习。",
           "proceduralProfile": {
-            "curviness": 0.3,
-            "undulation": 0.75,
-            "treeDensity": 0.3,
+            "curviness": 0.35,
+            "undulation": 0.4,
+            "treeDensity": 0.42,
             "biome": "alpine_ridge",
-            "defaultAtmosphere": "light_snow",
-            "seed": 3008
+            "defaultAtmosphere": "sunny_bluebird",
+            "seed": 3013
+          }
+        },
+        {
+          "id": "tw-9d-qiaqia",
+          "code": "9D",
+          "name": "恰恰",
+          "englishName": "Cha Cha",
+          "difficulty": "beginner",
+          "lengthM": 347,
+          "avgWidthM": 48,
+          "avgSlopeDeg": 9.6,
+          "maxSlopeDeg": 9.6,
+          "verticalDropM": 52,
+          "topAltitudeM": 1768,
+          "features": [
+            "groomed",
+            "wide_cruiser"
+          ],
+          "fisCertified": false,
+          "nightOpen": false,
+          "description": "9E啪啦啪啦的下段分岔雪道。",
+          "proceduralProfile": {
+            "curviness": 0.35,
+            "undulation": 0.4,
+            "treeDensity": 0.42,
+            "biome": "town_resort",
+            "defaultAtmosphere": "sunny_bluebird",
+            "seed": 3014
+          }
+        },
+        {
+          "id": "tw-9e-palapala",
+          "code": "9E",
+          "name": "啪啦啪啦",
+          "englishName": "Para Para",
+          "difficulty": "beginner",
+          "lengthM": 975,
+          "avgWidthM": 46,
+          "avgSlopeDeg": 9.1,
+          "maxSlopeDeg": 12.4,
+          "verticalDropM": 118,
+          "topAltitudeM": 1851,
+          "features": [
+            "groomed",
+            "trees_glade"
+          ],
+          "fisCertified": false,
+          "nightOpen": false,
+          "description": "初级道，非常适合脱离魔毯区的新手在此练习提高（旁临林间雪道）。",
+          "proceduralProfile": {
+            "curviness": 0.35,
+            "undulation": 0.4,
+            "treeDensity": 0.72,
+            "biome": "town_resort",
+            "defaultAtmosphere": "sunny_bluebird",
+            "seed": 3015
+          }
+        },
+        {
+          "id": "tw-9a-yaobai",
+          "code": "9A",
+          "name": "摇摆",
+          "englishName": "Swing",
+          "difficulty": "intermediate",
+          "lengthM": 810,
+          "avgWidthM": 46,
+          "avgSlopeDeg": 9.1,
+          "maxSlopeDeg": 15.1,
+          "verticalDropM": 141,
+          "topAltitudeM": 1851,
+          "features": [
+            "groomed",
+            "wide_cruiser",
+            "terrain_park"
+          ],
+          "fisCertified": false,
+          "nightOpen": false,
+          "description": "9索中级主干道，紧邻道趣公园与第二雪滩（官方数据斜坡与坡度暂缺，保留实地测绘基准）。",
+          "proceduralProfile": {
+            "curviness": 0.35,
+            "undulation": 0.4,
+            "treeDensity": 0.42,
+            "biome": "birch_pine",
+            "defaultAtmosphere": "sunny_bluebird",
+            "seed": 3016
+          }
+        },
+        {
+          "id": "tw-9b-kunbiya",
+          "code": "9B",
+          "name": "坤比亚",
+          "englishName": "Cumbia",
+          "difficulty": "intermediate",
+          "lengthM": 203,
+          "avgWidthM": 40,
+          "avgSlopeDeg": 15.1,
+          "maxSlopeDeg": 17.7,
+          "verticalDropM": 38,
+          "topAltitudeM": 1797,
+          "features": [
+            "groomed"
+          ],
+          "fisCertified": false,
+          "nightOpen": false,
+          "description": "由9C芭蕾出发，最终汇入9A摇摆，是9索区域坡度较大的雪道。",
+          "proceduralProfile": {
+            "curviness": 0.35,
+            "undulation": 0.4,
+            "treeDensity": 0.42,
+            "biome": "birch_pine",
+            "defaultAtmosphere": "sunny_bluebird",
+            "seed": 3017
+          }
+        },
+        {
+          "id": "tw-9c-balei",
+          "code": "9C",
+          "name": "芭蕾",
+          "englishName": "Ballet",
+          "difficulty": "intermediate",
+          "lengthM": 975,
+          "avgWidthM": 50,
+          "avgSlopeDeg": 9.6,
+          "maxSlopeDeg": 14,
+          "verticalDropM": 138,
+          "topAltitudeM": 1851,
+          "features": [
+            "groomed",
+            "wide_cruiser",
+            "trees_glade"
+          ],
+          "fisCertified": false,
+          "nightOpen": false,
+          "description": "双板Freestyle基础练习、单板平花、单板软鞋刻滑入门以及单双板新手入门后提高的绝佳选择。",
+          "proceduralProfile": {
+            "curviness": 0.35,
+            "undulation": 0.4,
+            "treeDensity": 0.72,
+            "biome": "birch_pine",
+            "defaultAtmosphere": "sunny_bluebird",
+            "seed": 3018
+          }
+        },
+        {
+          "id": "tw-3-hubu",
+          "code": "3",
+          "name": "狐步",
+          "englishName": "Foxtrot",
+          "difficulty": "beginner",
+          "lengthM": 553,
+          "avgWidthM": 58,
+          "avgSlopeDeg": 5.2,
+          "maxSlopeDeg": 5.2,
+          "verticalDropM": 67,
+          "topAltitudeM": 1752,
+          "features": [
+            "groomed",
+            "wide_cruiser",
+            "night_lit"
+          ],
+          "fisCertified": false,
+          "nightOpen": true,
+          "description": "连接第二雪滩与第一雪滩的宽阔初级道，开放夜场。",
+          "proceduralProfile": {
+            "curviness": 0.35,
+            "undulation": 0.4,
+            "treeDensity": 0.42,
+            "biome": "town_resort",
+            "defaultAtmosphere": "night_floodlight",
+            "seed": 3019
+          }
+        },
+        {
+          "id": "tw-8-yebu",
+          "code": "8",
+          "name": "曳步",
+          "englishName": "Shuffle",
+          "difficulty": "beginner",
+          "lengthM": 510,
+          "avgWidthM": 52,
+          "avgSlopeDeg": 6.8,
+          "maxSlopeDeg": 6.8,
+          "verticalDropM": 23,
+          "topAltitudeM": 1834,
+          "features": [
+            "groomed",
+            "trees_glade"
+          ],
+          "fisCertified": false,
+          "nightOpen": false,
+          "description": "由9索区域通往4J莎萨的连接道，雪道两侧是树林场景。",
+          "proceduralProfile": {
+            "curviness": 0.35,
+            "undulation": 0.4,
+            "treeDensity": 0.72,
+            "biome": "town_resort",
+            "defaultAtmosphere": "sunny_bluebird",
+            "seed": 3020
+          }
+        },
+        {
+          "id": "tw-8a-lianjie",
+          "code": "8A",
+          "name": "直达雪滩",
+          "englishName": "8A Connector",
+          "difficulty": "beginner",
+          "lengthM": 648,
+          "avgWidthM": 40,
+          "avgSlopeDeg": 5.2,
+          "maxSlopeDeg": 5.7,
+          "verticalDropM": 35,
+          "topAltitudeM": 1705,
+          "features": [
+            "groomed",
+            "wide_cruiser"
+          ],
+          "fisCertified": false,
+          "nightOpen": false,
+          "description": "由9索区域返回第一雪滩的连接道。",
+          "proceduralProfile": {
+            "curviness": 0.35,
+            "undulation": 0.4,
+            "treeDensity": 0.42,
+            "biome": "town_resort",
+            "defaultAtmosphere": "sunny_bluebird",
+            "seed": 3021
+          }
+        },
+        {
+          "id": "tw-7-connect",
+          "code": "7",
+          "name": "7号连接道",
+          "englishName": "Run 7 Link",
+          "difficulty": "intermediate",
+          "lengthM": 526,
+          "avgWidthM": 38,
+          "avgSlopeDeg": 5.7,
+          "maxSlopeDeg": 10.2,
+          "verticalDropM": 74,
+          "topAltitudeM": 1775,
+          "features": [
+            "groomed",
+            "trees_glade"
+          ],
+          "fisCertified": false,
+          "nightOpen": false,
+          "description": "衔接一步公园、8索区域与第一雪滩的林间连接道。",
+          "proceduralProfile": {
+            "curviness": 0.35,
+            "undulation": 0.4,
+            "treeDensity": 0.72,
+            "biome": "birch_pine",
+            "defaultAtmosphere": "sunny_bluebird",
+            "seed": 3022
           }
         }
       ]
@@ -803,7 +1320,10 @@
       "name": "富龙滑雪场",
       "englishName": "Fulong Ski Resort",
       "location": "张家口市崇礼区东侧城区旁",
-      "coordinates": { "lat": 40.9635, "lng": 115.2912 },
+      "coordinates": {
+        "lat": 40.9635,
+        "lng": 115.2912
+      },
       "maxAltitudeM": 1753,
       "baseAltitudeM": 1270,
       "verticalDropM": 483,
@@ -830,7 +1350,10 @@
           "maxSlopeDeg": 9,
           "verticalDropM": 22,
           "topAltitudeM": 1309,
-          "features": ["groomed", "night_lit"],
+          "features": [
+            "groomed",
+            "night_lit"
+          ],
           "nightOpen": true,
           "description": "新手启蒙微坡道，坡度仅 7°，夜场同样开放，零压力迈出滑雪第一步。",
           "proceduralProfile": {
@@ -854,7 +1377,10 @@
           "maxSlopeDeg": 9,
           "verticalDropM": 22,
           "topAltitudeM": 1309,
-          "features": ["groomed", "night_lit"],
+          "features": [
+            "groomed",
+            "night_lit"
+          ],
           "nightOpen": true,
           "description": "毗邻蓝调道的教学练习道，平整细腻，适合练习推坡与基础刹车。",
           "proceduralProfile": {
@@ -878,7 +1404,11 @@
           "maxSlopeDeg": 10,
           "verticalDropM": 26,
           "topAltitudeM": 1315,
-          "features": ["groomed", "wide_cruiser", "night_lit"],
+          "features": [
+            "groomed",
+            "wide_cruiser",
+            "night_lit"
+          ],
           "nightOpen": true,
           "description": "50 米超宽新手练活道，空间充裕，单板平花入门首选。",
           "proceduralProfile": {
@@ -902,7 +1432,11 @@
           "maxSlopeDeg": 19,
           "verticalDropM": 360,
           "topAltitudeM": 1640,
-          "features": ["groomed", "wide_cruiser", "night_lit"],
+          "features": [
+            "groomed",
+            "wide_cruiser",
+            "night_lit"
+          ],
           "nightOpen": true,
           "description": "长达 1.8 公里的富龙中级主力道，灯光夜场从山顶一路畅滑回小镇极具氛围。",
           "proceduralProfile": {
@@ -926,7 +1460,10 @@
           "maxSlopeDeg": 23,
           "verticalDropM": 165,
           "topAltitudeM": 1670,
-          "features": ["groomed", "steep_pitch"],
+          "features": [
+            "groomed",
+            "steep_pitch"
+          ],
           "description": "富有律动感的中高级短道，适合练习高频小回转与反脚滑行。",
           "proceduralProfile": {
             "curviness": 0.35,
@@ -949,7 +1486,10 @@
           "maxSlopeDeg": 28,
           "verticalDropM": 255,
           "topAltitudeM": 1753,
-          "features": ["steep_pitch", "groomed"],
+          "features": [
+            "steep_pitch",
+            "groomed"
+          ],
           "description": "富龙制高点陡坡道，最大坡度达 28°，如朋克摇滚般直接硬核。",
           "proceduralProfile": {
             "curviness": 0.2,
@@ -972,7 +1512,11 @@
           "maxSlopeDeg": 22,
           "verticalDropM": 410,
           "topAltitudeM": 1720,
-          "features": ["groomed", "steep_pitch", "night_lit"],
+          "features": [
+            "groomed",
+            "steep_pitch",
+            "night_lit"
+          ],
           "nightOpen": true,
           "description": "1.5 公里长距离高级主干道，视野直面崇礼县城夜景，极具速度和畅快感。",
           "proceduralProfile": {
@@ -996,7 +1540,11 @@
           "maxSlopeDeg": 23,
           "verticalDropM": 385,
           "topAltitudeM": 1700,
-          "features": ["terrain_park", "trees_glade", "night_lit"],
+          "features": [
+            "terrain_park",
+            "trees_glade",
+            "night_lit"
+          ],
           "nightOpen": true,
           "description": "兼具野趣与公园道具的高人气路线，单板飞包、铁杆与平花玩家的打卡胜地。",
           "proceduralProfile": {
@@ -1015,7 +1563,10 @@
       "name": "翠云山银河滑雪场",
       "englishName": "Cuiyunshan Galaxy Ski Resort",
       "location": "张家口市崇礼区大夹道沟村",
-      "coordinates": { "lat": 40.9852, "lng": 115.2764 },
+      "coordinates": {
+        "lat": 40.9852,
+        "lng": 115.2764
+      },
       "maxAltitudeM": 1820,
       "baseAltitudeM": 1500,
       "verticalDropM": 320,
@@ -1042,7 +1593,10 @@
           "maxSlopeDeg": 9.3,
           "verticalDropM": 295,
           "topAltitudeM": 1810,
-          "features": ["groomed", "overpass"],
+          "features": [
+            "groomed",
+            "overpass"
+          ],
           "description": "翠云山明星初级道！近 1.9 公里平缓顺滑，穿过标志性雪道立交桥，新手也能从山顶一路滑到底。",
           "proceduralProfile": {
             "curviness": 0.6,
@@ -1065,7 +1619,10 @@
           "maxSlopeDeg": 8,
           "verticalDropM": 33,
           "topAltitudeM": 1540,
-          "features": ["groomed", "wide_cruiser"],
+          "features": [
+            "groomed",
+            "wide_cruiser"
+          ],
           "description": "百米超宽新手教学广场道，坡度恒定 8°，极具安全感。",
           "proceduralProfile": {
             "curviness": 0.05,
@@ -1088,7 +1645,10 @@
           "maxSlopeDeg": 8,
           "verticalDropM": 33,
           "topAltitudeM": 1540,
-          "features": ["groomed", "wide_cruiser"],
+          "features": [
+            "groomed",
+            "wide_cruiser"
+          ],
           "description": "与双子座相邻的百米宽均衡初级道，适合练习换刃平衡。",
           "proceduralProfile": {
             "curviness": 0.05,
@@ -1111,7 +1671,10 @@
           "maxSlopeDeg": 8,
           "verticalDropM": 33,
           "topAltitudeM": 1540,
-          "features": ["groomed", "wide_cruiser"],
+          "features": [
+            "groomed",
+            "wide_cruiser"
+          ],
           "description": "自由宽松的初级大平坡，儿童与初学者热身专区。",
           "proceduralProfile": {
             "curviness": 0.08,
@@ -1134,7 +1697,9 @@
           "maxSlopeDeg": 16.2,
           "verticalDropM": 288,
           "topAltitudeM": 1805,
-          "features": ["groomed"],
+          "features": [
+            "groomed"
+          ],
           "description": "向阳面超长中级道，雪道平直连贯，非常适合练习中高速卡宾刻滑。",
           "proceduralProfile": {
             "curviness": 0.3,
@@ -1157,7 +1722,9 @@
           "maxSlopeDeg": 19.8,
           "verticalDropM": 75,
           "topAltitudeM": 1690,
-          "features": ["groomed"],
+          "features": [
+            "groomed"
+          ],
           "description": "短促顺滑的中级衔接道，适合连续回转练习。",
           "proceduralProfile": {
             "curviness": 0.3,
@@ -1180,7 +1747,10 @@
           "maxSlopeDeg": 24.7,
           "verticalDropM": 116,
           "topAltitudeM": 1730,
-          "features": ["groomed", "steep_pitch"],
+          "features": [
+            "groomed",
+            "steep_pitch"
+          ],
           "description": "中段藏有近 25° 小陡坡的进阶中级道，惊喜感十足。",
           "proceduralProfile": {
             "curviness": 0.35,
@@ -1203,7 +1773,10 @@
           "maxSlopeDeg": 20.8,
           "verticalDropM": 248,
           "topAltitudeM": 1790,
-          "features": ["groomed", "overpass"],
+          "features": [
+            "groomed",
+            "overpass"
+          ],
           "description": "与处女座形成立体雪道立交桥的特色中级道，线路收窄考验精准走刃。",
           "proceduralProfile": {
             "curviness": 0.45,
@@ -1226,7 +1799,11 @@
           "maxSlopeDeg": 25.6,
           "verticalDropM": 179,
           "topAltitudeM": 1780,
-          "features": ["groomed", "wide_cruiser", "steep_pitch"],
+          "features": [
+            "groomed",
+            "wide_cruiser",
+            "steep_pitch"
+          ],
           "description": "宽达 51 米、爆发力十足的中高级热身道，最大坡度达 25.6°。",
           "proceduralProfile": {
             "curviness": 0.25,
@@ -1249,7 +1826,10 @@
           "maxSlopeDeg": 22.3,
           "verticalDropM": 84,
           "topAltitudeM": 1720,
-          "features": ["groomed", "steep_pitch"],
+          "features": [
+            "groomed",
+            "steep_pitch"
+          ],
           "description": "干脆直接的恒定 22.3° 陡坡高级道，适合反复专项练习陡坡控速。",
           "proceduralProfile": {
             "curviness": 0.15,
@@ -1272,7 +1852,10 @@
           "maxSlopeDeg": 26.2,
           "verticalDropM": 68,
           "topAltitudeM": 1795,
-          "features": ["steep_pitch", "groomed"],
+          "features": [
+            "steep_pitch",
+            "groomed"
+          ],
           "description": "翠云山最大坡度之最，26.2° 极速俯冲短道，如离弦之箭。",
           "proceduralProfile": {
             "curviness": 0.1,
@@ -1295,7 +1878,10 @@
           "maxSlopeDeg": 25,
           "verticalDropM": 208,
           "topAltitudeM": 1820,
-          "features": ["groomed", "steep_pitch"],
+          "features": [
+            "groomed",
+            "steep_pitch"
+          ],
           "description": "迎阳面王者高级道，光照视野俱佳，是翠云山高手最爱的主打高级线。",
           "proceduralProfile": {
             "curviness": 0.3,
@@ -1313,7 +1899,10 @@
       "name": "多乐美地滑雪场",
       "englishName": "Dolomiti Mountain Resort",
       "location": "张家口市崇礼区四台嘴乡喜鹊梁",
-      "coordinates": { "lat": 40.8924, "lng": 115.3718 },
+      "coordinates": {
+        "lat": 40.8924,
+        "lng": 115.3718
+      },
       "maxAltitudeM": 1850,
       "baseAltitudeM": 1500,
       "verticalDropM": 350,
@@ -1340,7 +1929,10 @@
           "maxSlopeDeg": 7,
           "verticalDropM": 40,
           "topAltitudeM": 1545,
-          "features": ["groomed", "wide_cruiser"],
+          "features": [
+            "groomed",
+            "wide_cruiser"
+          ],
           "description": "宽达 100 米的温柔 5° 初级大道，零基础小白的天堂。",
           "proceduralProfile": {
             "curviness": 0.1,
@@ -1363,7 +1955,10 @@
           "maxSlopeDeg": 16,
           "verticalDropM": 350,
           "topAltitudeM": 1850,
-          "features": ["groomed", "wide_cruiser"],
+          "features": [
+            "groomed",
+            "wide_cruiser"
+          ],
           "description": "多乐美地主力 1.5 公里中级道，坡度标准流畅，适合大弯畅滑。",
           "proceduralProfile": {
             "curviness": 0.35,
@@ -1386,7 +1981,10 @@
           "maxSlopeDeg": 15,
           "verticalDropM": 350,
           "topAltitudeM": 1850,
-          "features": ["groomed", "wide_cruiser"],
+          "features": [
+            "groomed",
+            "wide_cruiser"
+          ],
           "description": "高达 80 米的超宽中级卡宾大道！放飞自我画大弧线毫无压迫感。",
           "proceduralProfile": {
             "curviness": 0.25,
@@ -1409,7 +2007,9 @@
           "maxSlopeDeg": 17,
           "verticalDropM": 300,
           "topAltitudeM": 1800,
-          "features": ["groomed"],
+          "features": [
+            "groomed"
+          ],
           "description": "紧凑流畅的山间中级线，转弯节奏感出色。",
           "proceduralProfile": {
             "curviness": 0.45,
@@ -1432,7 +2032,9 @@
           "maxSlopeDeg": 18,
           "verticalDropM": 300,
           "topAltitudeM": 1800,
-          "features": ["groomed"],
+          "features": [
+            "groomed"
+          ],
           "description": "坡度略增的中级进阶道，适合向高级道冲刺热身。",
           "proceduralProfile": {
             "curviness": 0.4,
@@ -1455,7 +2057,9 @@
           "maxSlopeDeg": 15,
           "verticalDropM": 300,
           "topAltitudeM": 1800,
-          "features": ["groomed"],
+          "features": [
+            "groomed"
+          ],
           "description": "温和绵长的风景中级道，适合初级转中级长距离练习。",
           "proceduralProfile": {
             "curviness": 0.5,
@@ -1478,7 +2082,10 @@
           "maxSlopeDeg": 25,
           "verticalDropM": 300,
           "topAltitudeM": 1820,
-          "features": ["groomed", "steep_pitch"],
+          "features": [
+            "groomed",
+            "steep_pitch"
+          ],
           "description": "多乐美地王牌高级道，局地陡坡极具挑战性，深受老玩家青睐。",
           "proceduralProfile": {
             "curviness": 0.3,
@@ -1501,7 +2108,9 @@
           "maxSlopeDeg": 16,
           "verticalDropM": 65,
           "topAltitudeM": 1610,
-          "features": ["terrain_park"],
+          "features": [
+            "terrain_park"
+          ],
           "description": "集中了波浪道、铁杆与中小跳台的自由式地形公园。",
           "proceduralProfile": {
             "curviness": 0.1,
@@ -1524,7 +2133,9 @@
           "maxSlopeDeg": 20,
           "verticalDropM": 125,
           "topAltitudeM": 1720,
-          "features": ["trees_glade"],
+          "features": [
+            "trees_glade"
+          ],
           "description": "穿梭于崇礼白桦树阵中的野雪树林体验道，考验灵活闪避与走线意识。",
           "proceduralProfile": {
             "curviness": 0.75,
@@ -1542,7 +2153,10 @@
       "name": "雪如意滑雪场",
       "englishName": "Snow Ruyi Ski Resort",
       "location": "张家口市崇礼奥林匹克公园内",
-      "coordinates": { "lat": 40.9085, "lng": 115.4682 },
+      "coordinates": {
+        "lat": 40.9085,
+        "lng": 115.4682
+      },
       "maxAltitudeM": 2060,
       "baseAltitudeM": 1608,
       "verticalDropM": 452,
@@ -1569,7 +2183,10 @@
           "maxSlopeDeg": 11,
           "verticalDropM": 452,
           "topAltitudeM": 2060,
-          "features": ["groomed", "wide_cruiser"],
+          "features": [
+            "groomed",
+            "wide_cruiser"
+          ],
           "description": "长达 3.5 公里的全落差初中级景观大道，一路远眺国家跳台“雪如意”，体验感无敌。",
           "proceduralProfile": {
             "curviness": 0.7,
@@ -1592,7 +2209,10 @@
           "maxSlopeDeg": 12.5,
           "verticalDropM": 235,
           "topAltitudeM": 1860,
-          "features": ["groomed", "wide_cruiser"],
+          "features": [
+            "groomed",
+            "wide_cruiser"
+          ],
           "description": "1.5 公里平缓进阶长道，极其适合新手摆脱魔毯后开启长距离刷道。",
           "proceduralProfile": {
             "curviness": 0.45,
@@ -1615,7 +2235,9 @@
           "maxSlopeDeg": 17,
           "verticalDropM": 253,
           "topAltitudeM": 1890,
-          "features": ["groomed"],
+          "features": [
+            "groomed"
+          ],
           "description": "雪面宽阔、视野通透的现代中级主干道，适合刻滑练习。",
           "proceduralProfile": {
             "curviness": 0.35,
@@ -1638,7 +2260,10 @@
           "maxSlopeDeg": 26,
           "verticalDropM": 290,
           "topAltitudeM": 2020,
-          "features": ["terrain_park", "steep_pitch"],
+          "features": [
+            "terrain_park",
+            "steep_pitch"
+          ],
           "description": "融合自由式跳台道具与大坡度高级段的新晋网红炫技区域。",
           "proceduralProfile": {
             "curviness": 0.25,
@@ -1656,7 +2281,10 @@
       "name": "阿那亚·崇礼拾雪川滑雪场",
       "englishName": "Aranya Shixuechuan Ski Resort",
       "location": "张家口市崇礼区阿那亚崇礼社区",
-      "coordinates": { "lat": 40.9281, "lng": 115.3245 },
+      "coordinates": {
+        "lat": 40.9281,
+        "lng": 115.3245
+      },
       "maxAltitudeM": 1680,
       "baseAltitudeM": 1540,
       "verticalDropM": 140,
@@ -1683,7 +2311,10 @@
           "maxSlopeDeg": 8,
           "verticalDropM": 135,
           "topAltitudeM": 1680,
-          "features": ["groomed", "wide_cruiser"],
+          "features": [
+            "groomed",
+            "wide_cruiser"
+          ],
           "description": "1.2 公里超温柔低密度景观初级道，蓝天雪景与极简建筑尽收眼底。",
           "proceduralProfile": {
             "curviness": 0.4,
@@ -1706,7 +2337,9 @@
           "maxSlopeDeg": 9.6,
           "verticalDropM": 32,
           "topAltitudeM": 1580,
-          "features": ["groomed"],
+          "features": [
+            "groomed"
+          ],
           "description": "清新舒适的新手练习道，适合打磨单板基础推坡与双板犁式。",
           "proceduralProfile": {
             "curviness": 0.15,
@@ -1729,7 +2362,9 @@
           "maxSlopeDeg": 15.6,
           "verticalDropM": 51,
           "topAltitudeM": 1615,
-          "features": ["groomed"],
+          "features": [
+            "groomed"
+          ],
           "description": "短而精致的微进阶中级道，非常适合练习单板平花动作。",
           "proceduralProfile": {
             "curviness": 0.2,
@@ -1752,7 +2387,10 @@
           "maxSlopeDeg": 11.3,
           "verticalDropM": 93,
           "topAltitudeM": 1645,
-          "features": ["groomed", "wide_cruiser"],
+          "features": [
+            "groomed",
+            "wide_cruiser"
+          ],
           "description": "坡度舒缓顺滑的中级练习线，人少面条雪保持时间极长。",
           "proceduralProfile": {
             "curviness": 0.3,
@@ -1775,7 +2413,9 @@
           "maxSlopeDeg": 18,
           "verticalDropM": 128,
           "topAltitudeM": 1675,
-          "features": ["groomed"],
+          "features": [
+            "groomed"
+          ],
           "description": "拾雪川最具速度感的中级主滑道，午后夕阳洒在雪面光影迷人。",
           "proceduralProfile": {
             "curviness": 0.25,
@@ -1798,7 +2438,9 @@
           "maxSlopeDeg": 11,
           "verticalDropM": 92,
           "topAltitudeM": 1640,
-          "features": ["groomed"],
+          "features": [
+            "groomed"
+          ],
           "description": "顺应浅谷地形自然延伸的初中级道，体验自然起伏滑行。",
           "proceduralProfile": {
             "curviness": 0.45,
@@ -1821,7 +2463,9 @@
           "maxSlopeDeg": 14.5,
           "verticalDropM": 115,
           "topAltitudeM": 1660,
-          "features": ["groomed"],
+          "features": [
+            "groomed"
+          ],
           "description": "带有轻快节奏感的中级滑道，适合练习小波浪起跳与轻松走刃。",
           "proceduralProfile": {
             "curviness": 0.35,
@@ -1844,7 +2488,10 @@
           "maxSlopeDeg": 15.5,
           "verticalDropM": 134,
           "topAltitudeM": 1678,
-          "features": ["groomed", "wide_cruiser"],
+          "features": [
+            "groomed",
+            "wide_cruiser"
+          ],
           "description": "呈优美新月弧线走向的招牌中级道，极适合练习大回转卡宾弧线。",
           "proceduralProfile": {
             "curviness": 0.65,

@@ -1,4 +1,5 @@
 import type { GearItem, RiderProfile } from '../types';
+import { getCharacterById, MBTI_META_BY_TYPE } from '../data/characters';
 import { calculateBoardRecommendation, formatPriceCny } from './sizing';
 
 const CATEGORY_LABELS: Record<string, string> = {
@@ -32,7 +33,7 @@ function roundRect(
 }
 
 /**
- * 将实时 3D WebGL 画面与真实品牌装备清单合成为 1200×1600 高清小红书/朋友圈风格穿搭海报
+ * 将实时 3D 盲盒潮玩画面与角色 MBTI 名片、真实装备清单合成为 1200×1600 高清穿搭海报
  */
 export function generateOotdPosterDataUrl(
   webglCanvas: HTMLCanvasElement,
@@ -47,16 +48,19 @@ export function generateOotdPosterDataUrl(
   out.height = H;
   const ctx = out.getContext('2d')!;
 
-  // Background gradient
+  const character = getCharacterById(profile.characterId);
+  const mbtiMeta = MBTI_META_BY_TYPE[character.mbti];
+
+  // Soft glacier blind-box gradient background
   const bg = ctx.createLinearGradient(0, 0, 0, H);
-  bg.addColorStop(0, '#0b1930');
-  bg.addColorStop(0.6, '#0f172a');
-  bg.addColorStop(1, '#020617');
+  bg.addColorStop(0, '#E8F3FF');
+  bg.addColorStop(0.58, '#F5F7FF');
+  bg.addColorStop(1, '#E2ECFA');
   ctx.fillStyle = bg;
   ctx.fillRect(0, 0, W, H);
 
-  // Draw 3D snapshot (cover-fit into top 1040px hero area)
-  const heroH = 1040;
+  // 3D hero viewport snapshot
+  const heroH = 1010;
   const srcRatio = webglCanvas.width / webglCanvas.height;
   const dstRatio = W / heroH;
   let sx = 0;
@@ -72,111 +76,115 @@ export function generateOotdPosterDataUrl(
   }
   ctx.drawImage(webglCanvas, sx, sy, sw, sh, 0, 0, W, heroH);
 
-  // Soft bottom fade from 3D hero to gear card
-  const fade = ctx.createLinearGradient(0, heroH - 220, 0, heroH + 20);
-  fade.addColorStop(0, 'rgba(2, 6, 23, 0)');
-  fade.addColorStop(1, 'rgba(2, 6, 23, 1)');
+  // Soft bottom transition fade into card area
+  const fade = ctx.createLinearGradient(0, heroH - 180, 0, heroH + 30);
+  fade.addColorStop(0, 'rgba(241, 245, 255, 0)');
+  fade.addColorStop(1, 'rgba(241, 245, 255, 1)');
   ctx.fillStyle = fade;
-  ctx.fillRect(0, heroH - 220, W, 240);
+  ctx.fillRect(0, heroH - 180, W, 210);
 
-  // Top Header Bar
-  ctx.fillStyle = 'rgba(2, 6, 23, 0.52)';
-  roundRect(ctx, 48, 44, W - 96, 110, 22);
+  // Top Frosted Character Collector Header
+  ctx.fillStyle = 'rgba(255, 255, 255, 0.84)';
+  roundRect(ctx, 44, 40, W - 88, 128, 28);
   ctx.fill();
-  ctx.strokeStyle = 'rgba(255, 255, 255, 0.16)';
-  ctx.lineWidth = 1.5;
+  ctx.strokeStyle = 'rgba(255, 255, 255, 0.95)';
+  ctx.lineWidth = 2;
   ctx.stroke();
 
-  ctx.fillStyle = '#38bdf8';
-  ctx.font = '700 22px Inter, "PingFang SC", "Microsoft YaHei", sans-serif';
-  ctx.fillText('CHONGLI SKI 3D // 崇礼雪季穿搭档案', 82, 92);
+  // MBTI Pill Badge
+  ctx.fillStyle = mbtiMeta.color;
+  roundRect(ctx, 74, 66, 124, 44, 22);
+  ctx.fill();
+  ctx.fillStyle = '#FFFFFF';
+  ctx.font = '800 24px Inter, "PingFang SC", "Microsoft YaHei", sans-serif';
+  ctx.textAlign = 'center';
+  ctx.fillText(character.mbti, 136, 97);
+  ctx.textAlign = 'left';
+
+  ctx.fillStyle = '#0F172A';
+  ctx.font = '800 36px Inter, "PingFang SC", "Microsoft YaHei", sans-serif';
+  ctx.fillText(`${character.name} · ${character.mbtiLabel}`, 214, 99);
 
   const discLabel = profile.discipline === 'snowboard' ? '单板 SNOWBOARD' : '双板 ALPINE SKI';
   const genderLabel = profile.gender === 'female' ? '女' : '男';
   const rec = calculateBoardRecommendation(profile.heightCm, profile.discipline);
-  ctx.fillStyle = '#f8fafc';
-  ctx.font = '700 30px Inter, "PingFang SC", "Microsoft YaHei", sans-serif';
+  ctx.fillStyle = '#475569';
+  ctx.font = '600 23px Inter, "PingFang SC", "Microsoft YaHei", sans-serif';
   ctx.fillText(
-    `${genderLabel} · ${profile.heightCm}cm · ${discLabel} · 推荐板长 ${rec.idealCm}cm`,
-    82,
-    134
+    `${character.ageBadge} · ${genderLabel} · ${profile.heightCm}cm · ${discLabel} · 推荐板长 ${rec.idealCm}cm`,
+    74,
+    144
   );
 
-  // Gear Manifest Card
-  const cardX = 48;
-  const cardY = 985;
-  const cardW = W - 96;
-  const cardH = 560;
+  // Gear Manifest Frosted Card
+  const cardX = 44;
+  const cardY = 965;
+  const cardW = W - 88;
+  const cardH = 588;
 
-  ctx.fillStyle = 'rgba(15, 23, 42, 0.92)';
-  roundRect(ctx, cardX, cardY, cardW, cardH, 28);
+  ctx.fillStyle = 'rgba(255, 255, 255, 0.94)';
+  roundRect(ctx, cardX, cardY, cardW, cardH, 32);
   ctx.fill();
-  ctx.strokeStyle = 'rgba(56, 189, 248, 0.35)';
+  ctx.strokeStyle = 'rgba(148, 163, 184, 0.25)';
   ctx.lineWidth = 2;
   ctx.stroke();
 
-  // Card Title + Total Price
-  ctx.fillStyle = '#f8fafc';
-  ctx.font = '800 32px Inter, "PingFang SC", "Microsoft YaHei", sans-serif';
-  ctx.fillText('真实品牌装备清单 (OOTD SPEC)', cardX + 38, cardY + 62);
+  ctx.fillStyle = '#0F172A';
+  ctx.font = '800 30px Inter, "PingFang SC", "Microsoft YaHei", sans-serif';
+  ctx.fillText('太舞雪季 OOTD // 真实品牌装备清单', cardX + 38, cardY + 60);
 
   ctx.textAlign = 'right';
-  ctx.fillStyle = '#fbbf24';
-  ctx.font = '800 32px Inter, "PingFang SC", "Microsoft YaHei", sans-serif';
-  ctx.fillText(`参考总价 ${formatPriceCny(totalPriceCny)}`, cardX + cardW - 38, cardY + 62);
+  ctx.fillStyle = '#0284C7';
+  ctx.font = '800 30px Inter, "PingFang SC", "Microsoft YaHei", sans-serif';
+  ctx.fillText(`参考总价 ${formatPriceCny(totalPriceCny)}`, cardX + cardW - 38, cardY + 60);
   ctx.textAlign = 'left';
 
-  // Divider
-  ctx.strokeStyle = 'rgba(148, 163, 184, 0.2)';
+  ctx.strokeStyle = 'rgba(148, 163, 184, 0.22)';
   ctx.lineWidth = 1.5;
   ctx.beginPath();
-  ctx.moveTo(cardX + 36, cardY + 86);
-  ctx.lineTo(cardX + cardW - 36, cardY + 86);
+  ctx.moveTo(cardX + 36, cardY + 84);
+  ctx.lineTo(cardX + cardW - 36, cardY + 84);
   ctx.stroke();
 
-  // 2-column gear list
   const colW = (cardW - 104) / 2;
   equippedItems.forEach((item, idx) => {
     const col = idx % 2;
     const row = Math.floor(idx / 2);
     const ix = cardX + 38 + col * (colW + 28);
-    const iy = cardY + 114 + row * 102;
+    const iy = cardY + 110 + row * 102;
 
-    // Item row box
-    ctx.fillStyle = 'rgba(30, 41, 59, 0.65)';
-    roundRect(ctx, ix, iy, colW, 86, 14);
+    ctx.fillStyle = '#F8FAFC';
+    roundRect(ctx, ix, iy, colW, 86, 16);
     ctx.fill();
+    ctx.strokeStyle = '#E2E8F0';
+    ctx.lineWidth = 1.5;
+    ctx.stroke();
 
-    // Swatch circle
     ctx.fillStyle = item.visual.primaryColor;
     ctx.beginPath();
     ctx.arc(ix + 30, iy + 43, 15, 0, Math.PI * 2);
     ctx.fill();
-    ctx.strokeStyle = 'rgba(255,255,255,0.45)';
+    ctx.strokeStyle = 'rgba(15, 23, 42, 0.2)';
     ctx.lineWidth = 2;
     ctx.stroke();
 
-    // Category + Brand
     const catLabel = CATEGORY_LABELS[item.category] ?? item.category;
-    ctx.fillStyle = '#38bdf8';
+    ctx.fillStyle = '#0284C7';
     ctx.font = '700 18px Inter, "PingFang SC", "Microsoft YaHei", sans-serif';
     ctx.fillText(`${catLabel} · ${item.brand}`, ix + 60, iy + 34);
 
-    // Model
-    ctx.fillStyle = '#f1f5f9';
+    ctx.fillStyle = '#0F172A';
     ctx.font = '600 20px Inter, "PingFang SC", "Microsoft YaHei", sans-serif';
-    const modelStr =
-      item.model.length > 26 ? `${item.model.slice(0, 25)}…` : item.model;
+    const modelStr = item.model.length > 26 ? `${item.model.slice(0, 25)}…` : item.model;
     ctx.fillText(modelStr, ix + 60, iy + 64);
   });
 
-  // Footer
-  ctx.fillStyle = '#94a3b8';
-  ctx.font = '500 20px Inter, "PingFang SC", "Microsoft YaHei", sans-serif';
+  ctx.fillStyle = '#64748B';
+  ctx.font = '600 20px Inter, "PingFang SC", "Microsoft YaHei", sans-serif';
   ctx.fillText(
-    '张家口·崇礼八大雪场 3D 穿搭与实景滑行原型  |  打开分享链接即可 360° 试穿同款',
+    'ski.sundysong.com · 太舞 3D 实景山图 × 64 位 MBTI 盲盒穿搭',
     cardX + 38,
-    cardY + cardH - 24
+    cardY + cardH - 26
   );
 
   return out.toDataURL('image/png');

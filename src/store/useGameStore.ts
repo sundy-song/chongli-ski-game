@@ -10,6 +10,7 @@ import type {
   SnowboardStance,
 } from '../types';
 import { gearById, getGearByCategory } from '../data/catalog';
+import { CHARACTERS_64, DEFAULT_CHARACTER_ID, getCharacterById } from '../data/characters';
 import { parseShareUrlFromLocation } from '../utils/share';
 
 export type AppView = 'outfit' | 'resorts' | 'play';
@@ -27,26 +28,20 @@ export interface RunResult {
   tricksLanded: number;
 }
 
+const DEFAULT_CHAR = getCharacterById(DEFAULT_CHARACTER_ID);
+
 const DEFAULT_PROFILE: RiderProfile = {
-  nickname: '崇礼雪友',
-  gender: 'male',
-  heightCm: 176,
-  discipline: 'snowboard',
+  characterId: DEFAULT_CHAR.id,
+  nickname: DEFAULT_CHAR.name,
+  gender: DEFAULT_CHAR.gender,
+  heightCm: DEFAULT_CHAR.defaultHeightCm,
+  discipline: DEFAULT_CHAR.defaultDiscipline,
   stance: 'regular',
-  showcasePose: 'strapped_in_ready',
-  showcaseBackdrop: 'chongli_summit',
-  loadout: {
-    jacketId: 'jk-arcteryx-rush',
-    pantsId: 'pt-burton-ak-bib',
-    helmetId: 'hm-smith-vantage',
-    gogglesId: 'gg-oakley-flightdeck',
-    snowboardId: 'sb-burton-custom',
-    snowboardBindingsId: 'bn-burton-stepon-genesis',
-    snowboardBootsId: 'sbt-burton-photon',
-    skisId: 'sk-atomic-redster-g9',
-    skiBootsId: 'skbt-lange-rs130',
-    skiPolesId: 'pl-leki-venom',
-  },
+  headwearMode: 'beanie',
+  gogglePosition: 'forehead',
+  showcasePose: 'victory_chill',
+  showcaseBackdrop: 'blindbox_pastel',
+  loadout: { ...DEFAULT_CHAR.recommendedLoadout },
 };
 
 const initialParsed = parseShareUrlFromLocation(DEFAULT_PROFILE);
@@ -63,10 +58,14 @@ interface GameState {
 
   setView: (view: AppView) => void;
   dismissShareBanner: () => void;
+  selectCharacter: (characterId: string, applyRecommendedGear?: boolean) => void;
+  randomizeCharacter: (applyRecommendedGear?: boolean) => void;
   setGender: (gender: Gender) => void;
   setHeightCm: (heightCm: number) => void;
   setDiscipline: (discipline: SkiDiscipline) => void;
   setStance: (stance: SnowboardStance) => void;
+  setHeadwearMode: (mode: 'beanie' | 'helmet') => void;
+  setGogglePosition: (pos: 'forehead' | 'eyes') => void;
   setShowcasePose: (pose: ShowcasePose) => void;
   setShowcaseBackdrop: (backdrop: ShowcaseBackdrop) => void;
   selectGear: (category: GearCategory, itemId: string) => void;
@@ -101,12 +100,33 @@ export const useGameStore = create<GameState>((set, get) => ({
   fromShareLink: initialParsed.fromShareLink,
   cameraPreset: 'full',
   cameraPresetNonce: 0,
-  selectedResortId: 'wanlong',
-  selectedTrailId: 'wl-jinlong',
+  selectedResortId: 'thaiwoo',
+  selectedTrailId: 'tw-4c-huaerzi',
   lastRunResult: null,
 
   setView: (view) => set({ view }),
   dismissShareBanner: () => set({ fromShareLink: false }),
+
+  selectCharacter: (characterId, applyRecommendedGear = true) =>
+    set((state) => {
+      const char = getCharacterById(characterId);
+      return {
+        profile: {
+          ...state.profile,
+          characterId: char.id,
+          nickname: char.name,
+          gender: char.gender,
+          heightCm: char.defaultHeightCm,
+          discipline: applyRecommendedGear ? char.defaultDiscipline : state.profile.discipline,
+          loadout: applyRecommendedGear ? { ...char.recommendedLoadout } : state.profile.loadout,
+        },
+      };
+    }),
+
+  randomizeCharacter: (applyRecommendedGear = true) => {
+    const picked = pickRandom(CHARACTERS_64);
+    get().selectCharacter(picked.id, applyRecommendedGear);
+  },
 
   setGender: (gender) =>
     set((state) => ({ profile: { ...state.profile, gender } })),
@@ -115,7 +135,7 @@ export const useGameStore = create<GameState>((set, get) => ({
     set((state) => ({
       profile: {
         ...state.profile,
-        heightCm: Math.max(150, Math.min(200, Math.round(heightCm))),
+        heightCm: Math.max(125, Math.min(200, Math.round(heightCm))),
       },
     })),
 
@@ -124,6 +144,12 @@ export const useGameStore = create<GameState>((set, get) => ({
 
   setStance: (stance) =>
     set((state) => ({ profile: { ...state.profile, stance } })),
+
+  setHeadwearMode: (headwearMode) =>
+    set((state) => ({ profile: { ...state.profile, headwearMode } })),
+
+  setGogglePosition: (gogglePosition) =>
+    set((state) => ({ profile: { ...state.profile, gogglePosition } })),
 
   setShowcasePose: (showcasePose) =>
     set((state) => ({ profile: { ...state.profile, showcasePose } })),
@@ -134,9 +160,11 @@ export const useGameStore = create<GameState>((set, get) => ({
   selectGear: (category, itemId) =>
     set((state) => {
       const key = CATEGORY_TO_LOADOUT_KEY[category];
+      const autoHelmet = category === 'helmet' ? { headwearMode: 'helmet' as const } : {};
       return {
         profile: {
           ...state.profile,
+          ...autoHelmet,
           loadout: {
             ...state.profile.loadout,
             [key]: itemId,

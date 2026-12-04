@@ -1,14 +1,14 @@
 import React from 'react';
-import { Mountain, Play, Shirt, Snowflake } from 'lucide-react';
+import { Mountain, Play, Sparkles, Snowflake } from 'lucide-react';
 import { useGameStore, type AppView } from './store/useGameStore';
 import { OutfitterWorkspace } from './components/ui/OutfitterWorkspace';
 import { ResortSelector } from './components/ui/ResortSelector';
 import { PlayOverlay } from './components/ui/PlayOverlay';
 
-const NAV_STEPS: { id: AppView; label: string; icon: React.ReactNode }[] = [
-  { id: 'outfit', label: '1. 真实装备 3D 穿搭与分享', icon: <Shirt className="w-3.5 h-3.5" /> },
-  { id: 'resorts', label: '2. 崇礼八大雪场选道', icon: <Mountain className="w-3.5 h-3.5" /> },
-  { id: 'play', label: '3. 3D 实景开滑', icon: <Play className="w-3.5 h-3.5" /> },
+const NAV_STEPS: { id: AppView; shortLabel: string; label: string; icon: React.ReactNode }[] = [
+  { id: 'outfit', shortLabel: '穿搭', label: '1. 盲盒人物与装备', icon: <Sparkles className="w-3.5 h-3.5" /> },
+  { id: 'resorts', shortLabel: '山图', label: '2. 太舞3D山图选道', icon: <Mountain className="w-3.5 h-3.5" /> },
+  { id: 'play', shortLabel: '开滑', label: '3. 实景开滑', icon: <Play className="w-3.5 h-3.5" /> },
 ];
 
 export const App: React.FC = () => {
@@ -17,25 +17,25 @@ export const App: React.FC = () => {
   const setLastRunResult = useGameStore((s) => s.setLastRunResult);
 
   return (
-    <div className="w-screen h-screen flex flex-col bg-slate-950 text-slate-100 overflow-hidden">
-      {/* Global Top Navigation Bar */}
-      <header className="h-14 px-4 lg:px-6 border-b border-slate-800/90 bg-slate-950/95 flex items-center justify-between gap-4 shrink-0 z-30">
-        <div className="flex items-center gap-2.5">
-          <div className="w-8 h-8 rounded-lg bg-gradient-to-br from-sky-400 to-blue-600 flex items-center justify-center shadow-lg shadow-sky-500/20">
-            <Snowflake className="w-4 h-4 text-slate-950" />
+    <div className="w-screen h-[100dvh] flex flex-col bg-[#eef4fc] text-slate-900 overflow-hidden">
+      {/* Global Compact Glacier Frosted Top Bar */}
+      <header className="h-13 sm:h-14 px-3 sm:px-5 border-b border-slate-200/80 bg-white/80 backdrop-blur-xl flex items-center justify-between gap-2 shrink-0 z-30 shadow-sm shadow-slate-900/5">
+        <div className="flex items-center gap-2 min-w-0">
+          <div className="w-8 h-8 rounded-xl bg-gradient-to-br from-sky-400 via-blue-500 to-indigo-500 flex items-center justify-center shadow-md shadow-sky-500/20 shrink-0">
+            <Snowflake className="w-4 h-4 text-white" />
           </div>
-          <div>
-            <div className="font-extrabold text-sm tracking-tight text-white leading-none">
+          <div className="min-w-0 hidden sm:block">
+            <div className="font-extrabold text-sm tracking-tight text-slate-900 leading-none truncate">
               崇礼雪季 3D
             </div>
-            <div className="text-[10px] text-slate-400 mt-0.5 hidden sm:block">
-              REAL GEAR OOTD × CHONGLI 8 RESORTS
+            <div className="text-[10px] text-slate-500 font-medium mt-0.5">
+              64 MBTI 潮玩 × 太舞真实 DEM 山图
             </div>
           </div>
         </div>
 
         {/* Stepper Navigation */}
-        <nav className="flex items-center gap-1 bg-slate-900 p-1 rounded-xl border border-slate-800">
+        <nav className="flex items-center gap-1 bg-slate-100/90 p-1 rounded-2xl border border-slate-200/80 shrink-0">
           {NAV_STEPS.map((step) => {
             const active = view === step.id;
             return (
@@ -45,35 +45,30 @@ export const App: React.FC = () => {
                   if (step.id === 'play') setLastRunResult(null);
                   setView(step.id);
                 }}
-                className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold transition ${
+                className={`flex items-center gap-1.5 px-2.5 sm:px-3.5 py-1.5 rounded-xl text-xs font-bold transition-all ${
                   active
-                    ? 'bg-sky-500 text-slate-950 shadow'
-                    : 'text-slate-400 hover:text-slate-100 hover:bg-slate-800/70'
+                    ? 'bg-gradient-to-r from-sky-500 to-blue-600 text-white shadow-sm'
+                    : 'text-slate-600 hover:text-slate-900 hover:bg-white/70'
                 }`}
               >
                 {step.icon}
                 <span className="hidden md:inline">{step.label}</span>
-                <span className="md:hidden">{step.label.slice(0, 4)}</span>
+                <span className="md:hidden">{step.shortLabel}</span>
               </button>
             );
           })}
         </nav>
 
-        <div className="flex items-center gap-3">
-          <div className="hidden xl:flex items-center gap-2 text-[11px] text-slate-400">
-            <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse" />
-            <span>40 款真实品牌装备 · 72 条崇礼雪道就绪</span>
-          </div>
-          <a
-            href="https://sundysong.com/"
-            target="_blank"
-            rel="noopener noreferrer"
-            className="text-[11px] font-medium px-2.5 py-1.5 rounded-lg bg-slate-900 hover:bg-slate-800 border border-slate-700/80 text-slate-300 hover:text-white transition shrink-0"
-            title="访问宋迪 Sundy Song 个人主页"
-          >
-            🪐 sundysong.com
-          </a>
-        </div>
+        <a
+          href="https://sundysong.com/"
+          target="_blank"
+          rel="noopener noreferrer"
+          className="text-[11px] font-semibold px-2.5 py-1.5 rounded-xl bg-slate-100 hover:bg-white border border-slate-200/80 text-slate-700 hover:text-sky-600 transition shrink-0 shadow-xs"
+          title="访问宋迪 Sundy Song 个人主页"
+        >
+          <span className="hidden sm:inline">🪐 sundysong.com</span>
+          <span className="sm:hidden">🪐 主页</span>
+        </a>
       </header>
 
       {/* Main Content Stage */}

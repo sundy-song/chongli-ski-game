@@ -18,6 +18,7 @@ export type TerrainFeature =
   | 'terrain_park'  // 公园跳台与道具
   | 'halfpipe'      // U型池
   | 'fis_racing'    // 国际雪联 FIS 认证赛道
+  | 'ice_track'     // 冰状雪速降赛道
   | 'overpass'      // 雪道立交桥
   | 'night_lit';    // 灯光夜场
 

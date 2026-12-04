@@ -2,7 +2,7 @@ import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Canvas, useFrame, useThree } from '@react-three/fiber';
 import { Sparkles } from '@react-three/drei';
 import * as THREE from 'three';
-import { RiderModel } from './RiderModel';
+import { ChibiRiderModel } from './ChibiRiderModel';
 import { useGameStore, type RunResult } from '../../store/useGameStore';
 import { getGearById, getResortAndTrail } from '../../data/catalog';
 import type { SkiResort, SkiTrail } from '../../types';
@@ -17,6 +17,9 @@ export interface LiveHudState {
   tricksLanded: number;
   airborne: boolean;
   noticeText: string;
+  currentTrailName?: string;
+  mapU?: number;
+  mapV?: number;
 }
 
 /** 可复现伪随机数生成器（确保每条崇礼雪道地形一致） */
@@ -206,6 +209,7 @@ interface SlopeGameLoopProps {
   controlInputRef: React.MutableRefObject<{
     left: boolean;
     right: boolean;
+    steerAxis?: number;
     tuck: boolean;
     brake: boolean;
     jumpQueued: boolean;
@@ -303,7 +307,8 @@ const SlopeGameLoop: React.FC<SlopeGameLoopProps> = ({
       const tuckBoost = inp.tuck ? 1.32 : 1.0;
       const brakeDrag = inp.brake ? 0.88 : 0.992;
 
-      const steerDir = (inp.left ? 1 : 0) - (inp.right ? 1 : 0);
+      const keySteer = (inp.left ? 1 : 0) - (inp.right ? 1 : 0);
+      const steerDir = Math.max(-1, Math.min(1, keySteer + (inp.steerAxis ?? 0)));
       p.lean = THREE.MathUtils.lerp(p.lean, steerDir, dt * 8);
 
       // Forward acceleration & carving speed bleed
@@ -626,9 +631,9 @@ const SlopeGameLoop: React.FC<SlopeGameLoopProps> = ({
         color="#ffffff"
       />
 
-      {/* Playable Rider wearing user's exact 3D real-brand outfit */}
+      {/* Playable Chibi Rider wearing user's exact 3D real-brand outfit */}
       <group ref={riderGroupRef} visible={!firstPerson}>
-        <RiderModel
+        <ChibiRiderModel
           profile={profile}
           inGameMode
           carveLean={carveLeanState}
@@ -645,6 +650,7 @@ interface ChongliRunSceneProps {
   controlInputRef: React.MutableRefObject<{
     left: boolean;
     right: boolean;
+    steerAxis?: number;
     tuck: boolean;
     brake: boolean;
     jumpQueued: boolean;
