@@ -6,6 +6,18 @@ import { ChibiRiderModel } from './ChibiRiderModel';
 import { useGameStore, type RunResult } from '../../store/useGameStore';
 import { getGearById, getResortAndTrail } from '../../data/catalog';
 import type { SkiResort, SkiTrail } from '../../types';
+import {
+  buildTreeIndex,
+  dampYaw,
+  gravityFromSlopeDrop,
+  queryTreeHit,
+  separateFromTrunk,
+  stepSkiMotion,
+  SURFACE_LABEL,
+  techniqueInfo,
+  type AlpineTechnique,
+  type SurfaceKind,
+} from '../../three/alpineSki';
 
 export interface LiveHudState {
   speedKmh: number;
@@ -20,6 +32,10 @@ export interface LiveHudState {
   currentTrailName?: string;
   mapU?: number;
   mapV?: number;
+  techniqueId?: AlpineTechnique;
+  techniqueLabel?: string;
+  surfaceLabel?: string;
+  downed?: boolean;
 }
 
 /** 可复现伪随机数生成器（确保每条崇礼雪道地形一致） */
@@ -39,7 +55,7 @@ interface TrailGeometryData {
   halfWidth: number;
   slopeTan: number;
   getCenterX: (z: number) => number;
-  getGroundY: (z: number) => number;
+  getGroundY: (z: number, x?: number) => number;
   gates: { id: number; x: number; z: number; passed: boolean; color: string }[];
   jumps: { id: number; x: number; z: number; triggered: boolean }[];
   trees: { x: number; y: number; z: number; scale: number; isBirch: boolean }[];
@@ -71,10 +87,20 @@ function buildTrailWorld(trail: SkiTrail): TrailGeometryData {
   };
 
   const undulation = trail.proceduralProfile.undulation;
-  const getGroundY = (z: number) => {
+  const isMogul = trail.features.includes('moguls');
+  const getGroundY = (z: number, x?: number) => {
     const baseDrop = -z * slopeTan;
     const roller = Math.sin(z * 0.045) * (0.4 + undulation * 1.4);
-    return baseDrop + roller;
+    let y = baseDrop + roller;
+    if (isMogul && x !== undefined) {
+      const t = z / runLength;
+      if (t > 0.2 && t < 0.8) {
+        const env = Math.sin(((t - 0.2) / 0.6) * Math.PI);
+        const center = getCenterX(z);
+        y += Math.sin(z * 0.7) * Math.cos((x - center) * 0.5) * 0.62 * env;
+      }
+    }
+    return y;
   };
 
   // Slalom gates (for carving flow & score)
@@ -113,7 +139,7 @@ function buildTrailWorld(trail: SkiTrail): TrailGeometryData {
     const cx = getCenterX(z);
     const y = getGroundY(z);
     for (const side of [-1, 1]) {
-      const dist = halfWidth + 3.5 + rand() * 14;
+      const dist = halfWidth + 2.6 + rand() * 11;
       trees.push({
         x: cx + side * dist,
         y,
@@ -150,8 +176,8 @@ function buildTrailWorld(trail: SkiTrail): TrailGeometryData {
 /** 根据雪道参数生成连续 3D 雪道带状网格 */
 function createSlopeRibbonGeometry(world: TrailGeometryData): THREE.BufferGeometry {
   const segZ = Math.floor(world.runLength / 4);
-  const segX = 6;
-  const totalWidth = world.halfWidth * 2 + 28; // Include outer snow banks
+  const segX = 16;
+  const totalWidth = world.halfWidth * 2 + 44; // Piste plus grass shoulders
 
   const positions: number[] = [];
   const colors: number[] = [];
@@ -160,23 +186,27 @@ function createSlopeRibbonGeometry(world: TrailGeometryData): THREE.BufferGeomet
   for (let iz = 0; iz <= segZ; iz++) {
     const z = (iz / segZ) * (world.runLength + 40) - 10;
     const cx = world.getCenterX(z);
-    const gy = world.getGroundY(z);
+    const baseY = world.getGroundY(z);
 
     for (let ix = 0; ix <= segX; ix++) {
       const u = ix / segX - 0.5; // -0.5 ~ 0.5
       const localX = u * totalWidth;
+      const worldX = cx + localX;
       const distFromEdge = Math.max(0, Math.abs(localX) - world.halfWidth);
-      // Slight raised snowbanks outside the groomed piste
-      const bankLift = distFromEdge * 0.18;
+      const ground = world.getGroundY(z, worldX);
+      const bankLift = distFromEdge > 0.2 ? Math.min(1.4, distFromEdge * 0.08) : 0;
 
-      positions.push(cx + localX, gy + bankLift, z);
+      positions.push(worldX, ground + bankLift, z);
 
-      // Subtle groomed corduroy stripe vs darker outer snowbank tint
-      if (distFromEdge > 0.5) {
-        colors.push(0.76, 0.83, 0.92);
+      if (distFromEdge > 1.15) {
+        const tuft = ((iz * 5 + ix * 3) % 7) / 18;
+        colors.push(0.28 + tuft, 0.45 + tuft * 0.35, 0.2);
+      } else if (distFromEdge > 0.2) {
+        colors.push(0.78, 0.86, 0.93);
       } else {
-        const stripe = iz % 2 === 0 ? 0.96 : 0.92;
-        colors.push(stripe, stripe + 0.02, 0.99);
+        const cord = Math.sin(z * 0.85) > 0 ? 0.97 : 0.9;
+        const mogulShade = Math.abs(ground - baseY) > 0.16 ? 0.07 : 0;
+        colors.push(cord - mogulShade, cord + 0.02 - mogulShade, 0.99);
       }
     }
   }
@@ -213,6 +243,7 @@ interface SlopeGameLoopProps {
     tuck: boolean;
     brake: boolean;
     jumpQueued: boolean;
+    technique?: AlpineTechnique;
   }>;
   onHudUpdate: (hud: LiveHudState) => void;
   onFinish: (result: RunResult) => void;
@@ -231,8 +262,16 @@ const SlopeGameLoop: React.FC<SlopeGameLoopProps> = ({
   const { camera } = useThree();
 
   const riderGroupRef = useRef<THREE.Group>(null);
+  const keyLightRef = useRef<THREE.PointLight>(null);
   const [carveLeanState, setCarveLeanState] = useState(0);
   const [crouchState, setCrouchState] = useState(0);
+  const [techniqueVis, setTechniqueVis] = useState<AlpineTechnique>('parallel');
+  const [downed, setDowned] = useState(false);
+  const [mogulPump, setMogulPump] = useState(0);
+  const treeIndex = useMemo(
+    () => buildTreeIndex(world.trees.map((tree) => ({ x: tree.x, z: tree.z, scale: tree.scale }))),
+    [world]
+  );
 
   // Read optional gear performance modifiers
   const activeBoard = getGearById(
@@ -250,7 +289,9 @@ const SlopeGameLoop: React.FC<SlopeGameLoopProps> = ({
     z: 0,
     vx: 0,
     vy: 0,
-    vz: 9, // initial push-off m/s
+    vz: 2.2,
+    yaw: 0,
+    camYaw: 0,
     airborne: false,
     spinAngle: 0,
     airTrickAwarded: false,
@@ -263,6 +304,9 @@ const SlopeGameLoop: React.FC<SlopeGameLoopProps> = ({
     noticeTimer: 2.8,
     hudTimer: 0,
     lean: 0,
+    crashTimer: 0,
+    mogulLock: 0,
+    surfaceKind: 'groomed' as SurfaceKind,
   });
 
   // Reset physics when trail changes
@@ -273,7 +317,9 @@ const SlopeGameLoop: React.FC<SlopeGameLoopProps> = ({
       z: 0,
       vx: 0,
       vy: 0,
-      vz: 9,
+      vz: 2.2,
+      yaw: 0,
+      camYaw: 0,
       airborne: false,
       spinAngle: 0,
       airTrickAwarded: false,
@@ -282,14 +328,20 @@ const SlopeGameLoop: React.FC<SlopeGameLoopProps> = ({
       styleScore: 0,
       tricksLanded: 0,
       finished: false,
-      noticeText: `出发！${resort.name} · ${trail.name}`,
-      noticeTimer: 2.6,
+      noticeText:
+        profile.discipline === 'ski'
+          ? '双板：1犁式 2半犁式 3平行式 4卡宾 5搓雪小弯 6蘑菇。草地和树都会让你停住'
+          : `出发！${resort.name} · ${trail.name}`,
+      noticeTimer: 3.2,
       hudTimer: 0,
       lean: 0,
+      crashTimer: 0,
+      mogulLock: 0,
+      surfaceKind: 'groomed' as SurfaceKind,
     };
     world.gates.forEach((g) => (g.passed = false));
     world.jumps.forEach((j) => (j.triggered = false));
-  }, [world, resort.name, trail.name]);
+  }, [world, resort.name, trail.name, profile.discipline]);
 
   const slopeGeo = useMemo(() => createSlopeRibbonGeometry(world), [world]);
 
@@ -301,33 +353,68 @@ const SlopeGameLoop: React.FC<SlopeGameLoopProps> = ({
     if (!p.finished) {
       p.elapsed += dt;
 
-      // Gravity along slope + drag
-      const gravityAccel = 9.81 * Math.sin(Math.atan(world.slopeTan)) * 2.15;
-      const maxBaseSpeed = 16 + trail.avgSlopeDeg * 0.92;
-      const tuckBoost = inp.tuck ? 1.32 : 1.0;
-      const brakeDrag = inp.brake ? 0.88 : 0.992;
-
       const keySteer = (inp.left ? 1 : 0) - (inp.right ? 1 : 0);
       const steerDir = Math.max(-1, Math.min(1, keySteer + (inp.steerAxis ?? 0)));
-      p.lean = THREE.MathUtils.lerp(p.lean, steerDir, dt * 8);
+      const isSki = profile.discipline === 'ski';
+      const technique: AlpineTechnique = inp.technique ?? 'parallel';
+      if (p.crashTimer > 0) p.crashTimer = Math.max(0, p.crashTimer - dt);
+      if (p.mogulLock > 0) p.mogulLock = Math.max(0, p.mogulLock - dt);
 
-      // Forward acceleration & carving speed bleed
-      p.vz += gravityAccel * tuckBoost * dt;
-      if (Math.abs(steerDir) > 0 && !p.airborne) {
-        p.vz *= 1 - 0.08 * dt;
-        // Award subtle carving style points
-        if (p.vz > 12) {
-          p.styleScore += Math.round(14 * dt);
+      const yForward = world.getGroundY(p.z + 2, p.x);
+      const yBack = world.getGroundY(Math.max(0, p.z - 2), p.x);
+      const gravity = gravityFromSlopeDrop(yBack - yForward, 4);
+      const lateral = Math.abs(p.x - world.getCenterX(p.z));
+      let surface: SurfaceKind = trail.features.includes('ice_track') ? 'ice' : 'groomed';
+      if (lateral > world.halfWidth + 0.85) surface = 'grass';
+      else if (lateral > world.halfWidth - 0.35) surface = 'powder';
+      if (surface !== p.surfaceKind && p.noticeTimer <= 0.15) {
+        if (surface === 'grass') {
+          p.noticeText = '滑到草地了，雪板停住';
+          p.noticeTimer = 1.6;
+        } else if (p.surfaceKind === 'grass') {
+          p.noticeText = `回到${SURFACE_LABEL[surface]}`;
+          p.noticeTimer = 1.1;
         }
       }
-      if (inp.brake && !p.airborne) {
-        p.vz = Math.max(4.5, p.vz * Math.pow(brakeDrag, dt * 60));
-      }
-      p.vz = Math.min(maxBaseSpeed * tuckBoost, Math.max(4.5, p.vz));
+      p.surfaceKind = surface;
 
-      // Lateral carving responsiveness
-      const targetVx = steerDir * (9.5 + p.vz * 0.35) * edgeGripMod;
-      p.vx = THREE.MathUtils.lerp(p.vx, targetVx, dt * (p.airborne ? 1.5 : 6.5 * agilityMod));
+      const progressNow = p.z / world.runLength;
+      const mogul =
+        trail.features.includes('moguls') && progressNow > 0.2 && progressNow < 0.8
+          ? Math.abs(Math.sin(p.z * 0.7) * Math.cos((p.x - world.getCenterX(p.z)) * 0.5))
+          : 0;
+      const stepped = stepSkiMotion(
+        { vx: p.vx, vz: p.vz, yaw: p.yaw, lean: p.lean },
+        {
+          dt,
+          steer: p.airborne ? steerDir * 0.35 : steerDir,
+          tuck: inp.tuck,
+          brake: inp.brake,
+          crashed: p.crashTimer > 0,
+          isSki,
+          technique,
+          edgeGrip: edgeGripMod,
+          agility: agilityMod,
+          surface,
+          gravityX: p.airborne ? 0 : gravity.x,
+          gravityZ: p.airborne ? 0 : gravity.z,
+          normalY: gravity.normalY,
+          mogul: p.airborne || p.mogulLock > 0 ? 0 : mogul,
+        }
+      );
+      p.vx = stepped.vx;
+      p.vz = stepped.vz;
+      p.yaw = stepped.yaw;
+      p.lean = stepped.lean;
+      p.styleScore += stepped.styleDelta;
+      if (stepped.pop > 0 && !p.airborne && p.crashTimer <= 0) {
+        p.vy = stepped.pop * agilityMod;
+        p.airborne = true;
+        p.airTrickAwarded = false;
+        p.mogulLock = 0.85;
+        p.noticeText = '雪包把人弹起来了。蘑菇屈伸才能吸收';
+        p.noticeTimer = 1.6;
+      }
 
       // Jump / Ollie
       if (inp.jumpQueued) {
@@ -343,21 +430,43 @@ const SlopeGameLoop: React.FC<SlopeGameLoopProps> = ({
       p.x += p.vx * dt;
       p.z += p.vz * dt;
 
-      // Keep inside outer corridor smoothly
       const cx = world.getCenterX(p.z);
-      const maxLateral = world.halfWidth + 1.5;
+      const maxLateral = world.halfWidth + 20;
       if (p.x > cx + maxLateral) {
         p.x = cx + maxLateral;
-        p.vx *= -0.25;
-        p.vz *= 0.86;
+        p.vx = 0;
       } else if (p.x < cx - maxLateral) {
         p.x = cx - maxLateral;
-        p.vx *= -0.25;
-        p.vz *= 0.86;
+        p.vx = 0;
       }
 
-      // Vertical physics vs ground surface
-      const groundY = world.getGroundY(p.z);
+      if (!p.airborne && p.crashTimer <= 0) {
+        const hit = queryTreeHit(treeIndex, p.x, p.z, 0.42);
+        if (hit) {
+          const pushed = separateFromTrunk(p.x, p.z, hit);
+          p.x = pushed.x;
+          p.z = pushed.z;
+          const spd = Math.hypot(p.vx, p.vz);
+          if (spd > 2.4) {
+            p.crashTimer = 2.3;
+            p.vx *= 0.04;
+            p.vz *= 0.04;
+            p.styleScore = Math.max(0, p.styleScore - 200);
+            p.noticeText = '撞上树干，人摔停了';
+            p.noticeTimer = 2.2;
+          } else {
+            p.vx = 0;
+            p.vz = 0;
+            if (p.noticeTimer <= 0) {
+              p.noticeText = '树干挡住了';
+              p.noticeTimer = 1.1;
+            }
+          }
+        }
+      }
+
+      // Vertical physics vs ground surface, including mogul bumps
+      const groundY = world.getGroundY(p.z, p.x);
 
       // Check park kicker ramps
       for (const jump of world.jumps) {
@@ -435,6 +544,9 @@ const SlopeGameLoop: React.FC<SlopeGameLoopProps> = ({
         p.hudTimer = 0;
         setCarveLeanState(p.lean);
         setCrouchState(inp.tuck ? 1 : 0);
+        setTechniqueVis(technique);
+        setDowned(p.crashTimer > 0);
+        setMogulPump(stepped.absorb);
         const progress = Math.min(1, p.z / world.runLength);
         const topAlt = trail.topAltitudeM ?? resort.maxAltitudeM;
         const drop = trail.verticalDropM ?? Math.round(trail.lengthM * Math.sin(Math.atan(world.slopeTan)));
@@ -448,6 +560,10 @@ const SlopeGameLoop: React.FC<SlopeGameLoopProps> = ({
           tricksLanded: p.tricksLanded,
           airborne: p.airborne,
           noticeText: p.noticeText,
+          techniqueId: technique,
+          techniqueLabel: isSki ? techniqueInfo(technique).label : '单板',
+          surfaceLabel: SURFACE_LABEL[p.surfaceKind],
+          downed: p.crashTimer > 0,
         });
       }
     }
@@ -455,22 +571,37 @@ const SlopeGameLoop: React.FC<SlopeGameLoopProps> = ({
     // Update Rider Mesh Transform
     if (riderGroupRef.current) {
       riderGroupRef.current.position.set(p.x, p.y, p.z);
-      const slopePitch = Math.atan(world.slopeTan);
-      const headingYaw = Math.atan2(p.vx, p.vz);
-      riderGroupRef.current.rotation.set(slopePitch, headingYaw + p.spinAngle, 0);
+      const ahead = world.getGroundY(p.z + 3, p.x);
+      const slopePitch = Math.atan2(p.y - ahead, 3);
+      const crashTilt = p.crashTimer > 0 ? 1.05 : 0;
+      riderGroupRef.current.rotation.set(slopePitch + crashTilt, p.yaw + p.spinAngle, -p.lean * 0.18);
     }
 
-    // Smooth Chase or First-Person Goggle Camera
+    const persp = camera as THREE.PerspectiveCamera;
+    const wantFov = firstPerson ? 68 : 42;
+    if (Math.abs(persp.fov - wantFov) > 0.4) {
+      persp.fov = wantFov;
+      persp.updateProjectionMatrix();
+    }
+    p.camYaw = dampYaw(p.camYaw, p.yaw, dt, 4.2);
+    const fwdX = Math.sin(p.camYaw);
+    const fwdZ = Math.cos(p.camYaw);
+    if (keyLightRef.current) {
+      keyLightRef.current.position.set(p.x - fwdX * 1.4 + 1.6, p.y + 2.5, p.z - fwdZ * 1.4);
+    }
     if (firstPerson) {
-      const eyeY = p.y + 1.55 * (profile.heightCm / 175);
-      camera.position.set(p.x, eyeY, p.z + 0.25);
-      camera.lookAt(p.x + p.vx * 0.4, p.y - world.slopeTan * 12 + 0.8, p.z + 14);
+      camera.up.set(0, 1, 0);
+      const eyeY = p.y + 1.42 * (profile.heightCm / 175);
+      camera.position.set(p.x + fwdX * 0.15, eyeY, p.z + fwdZ * 0.15);
+      camera.lookAt(p.x + fwdX * 16, p.y - world.slopeTan * 10 + 0.9, p.z + fwdZ * 16);
     } else {
-      const desiredCamX = p.x - p.vx * 0.18;
-      const desiredCamY = p.y + 3.6 + (p.airborne ? 0.5 : 0);
-      const desiredCamZ = p.z - 6.8;
-      camera.position.lerp(new THREE.Vector3(desiredCamX, desiredCamY, desiredCamZ), 0.14);
-      camera.lookAt(p.x, p.y + 1.15, p.z + 9);
+      const roll = p.crashTimer > 0 ? 0.16 : -p.lean * 0.04;
+      camera.up.set(Math.sin(roll), Math.cos(roll), 0);
+      const desiredCamX = p.x - fwdX * 8.4;
+      const desiredCamY = p.y + 4.15 + (p.airborne ? 0.7 : 0);
+      const desiredCamZ = p.z - fwdZ * 8.4;
+      camera.position.lerp(new THREE.Vector3(desiredCamX, desiredCamY, desiredCamZ), 0.2);
+      camera.lookAt(p.x + fwdX * 6.5, p.y + 1.05, p.z + fwdZ * 6.5);
     }
   });
 
@@ -487,7 +618,7 @@ const SlopeGameLoop: React.FC<SlopeGameLoopProps> = ({
   return (
     <>
       <color attach="background" args={[skyColor]} />
-      <fog attach="fog" args={[skyColor, 26, 155]} />
+      <fog attach="fog" args={[skyColor, 48, 230]} />
 
       {/* Atmosphere Lighting */}
       {atm === 'night_floodlight' ? (
@@ -502,10 +633,13 @@ const SlopeGameLoop: React.FC<SlopeGameLoopProps> = ({
         </>
       ) : (
         <>
-          <ambientLight intensity={0.8} color="#dbeafe" />
-          <directionalLight position={[18, 36, 12]} intensity={1.9} color="#fffbeb" />
+          <ambientLight intensity={0.55} color="#dbeafe" />
+          <hemisphereLight args={['#e0f2fe', '#3f6212', 0.45]} />
+          <directionalLight position={[18, 36, 12]} intensity={1.85} color="#fffbeb" />
+          <directionalLight position={[-14, 10, -8]} intensity={0.45} color="#7dd3fc" />
         </>
       )}
+      <pointLight ref={keyLightRef} intensity={0.9} distance={12} color="#fffaf0" />
 
       {/* Groomed Ski Slope Ribbon */}
       <mesh geometry={slopeGeo} receiveShadow>
@@ -560,20 +694,62 @@ const SlopeGameLoop: React.FC<SlopeGameLoopProps> = ({
       {/* Chongli Birch & Pine Trees */}
       {world.trees.map((t, idx) => (
         <group key={idx} position={[t.x, t.y, t.z]} scale={[t.scale, t.scale, t.scale]}>
-          <mesh position={[0, 1.0, 0]}>
-            <cylinderGeometry args={[0.12, 0.16, 2.0, 6]} />
-            <meshStandardMaterial color={t.isBirch ? '#e2e8f0' : '#4a3525'} roughness={0.9} />
+          <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.05, 0]}>
+            <circleGeometry args={[1.15, 8]} />
+            <meshStandardMaterial color="#3f6212" roughness={1} />
           </mesh>
-          <mesh position={[0, 2.8, 0]}>
-            <coneGeometry args={[1.15, 3.2, 7]} />
-            <meshStandardMaterial color={t.isBirch ? '#cbd5e1' : '#1b4332'} roughness={0.9} flatShading />
+          <mesh position={[0, 1.15, 0]} castShadow>
+            <cylinderGeometry args={[t.isBirch ? 0.11 : 0.16, t.isBirch ? 0.16 : 0.24, 2.3, 7]} />
+            <meshStandardMaterial color={t.isBirch ? '#f8fafc' : '#5c4033'} roughness={0.9} />
           </mesh>
-          <mesh position={[0, 4.1, 0]}>
-            <coneGeometry args={[0.75, 2.0, 7]} />
-            <meshStandardMaterial color="#f1f5f9" roughness={0.85} flatShading />
+          {t.isBirch &&
+            [0.4, 0.9, 1.4].map((hy) => (
+              <mesh key={hy} position={[0.12, hy, 0]}>
+                <boxGeometry args={[0.03, 0.08, 0.02]} />
+                <meshStandardMaterial color="#1f2937" />
+              </mesh>
+            ))}
+          <mesh position={[0, t.isBirch ? 3.1 : 2.9, 0]} castShadow>
+            {t.isBirch ? (
+              <dodecahedronGeometry args={[1.15, 0]} />
+            ) : (
+              <coneGeometry args={[1.35, 3.4, 7]} />
+            )}
+            <meshStandardMaterial color={t.isBirch ? '#c4a574' : '#1b4332'} roughness={0.9} flatShading />
+          </mesh>
+          <mesh position={[0, t.isBirch ? 4.3 : 4.35, 0]} castShadow>
+            {t.isBirch ? (
+              <dodecahedronGeometry args={[0.8, 0]} />
+            ) : (
+              <coneGeometry args={[0.85, 2.15, 7]} />
+            )}
+            <meshStandardMaterial color={t.isBirch ? '#e7d3a1' : '#dbeafe'} roughness={0.85} flatShading />
           </mesh>
         </group>
       ))}
+
+      {[
+        [-1, 0.18, 22],
+        [1, 0.42, 30],
+        [-1, 0.7, 16],
+        [1, 0.92, 24],
+      ].map(([side, zFrac, height], idx) => {
+        const z = world.runLength * zFrac;
+        const x = side * (world.halfWidth + 34);
+        const y = world.getGroundY(z, x);
+        return (
+          <group key={`peak-${idx}`} position={[x, y, z]}>
+            <mesh position={[0, height * 0.28, 0]} castShadow>
+              <coneGeometry args={[height * 0.72, height * 0.7, 5]} />
+              <meshStandardMaterial color="#78716c" flatShading roughness={0.95} />
+            </mesh>
+            <mesh position={[0, height * 0.62, 0]} castShadow>
+              <coneGeometry args={[height * 0.46, height * 0.85, 5]} />
+              <meshStandardMaterial color="#f8fafc" flatShading roughness={0.82} />
+            </mesh>
+          </group>
+        );
+      })}
 
       {/* Trail Edge Markers & Fulong Night Floodlights */}
       {world.posts.map((post, idx) => (
@@ -633,11 +809,18 @@ const SlopeGameLoop: React.FC<SlopeGameLoopProps> = ({
 
       {/* Playable Chibi Rider wearing user's exact 3D real-brand outfit */}
       <group ref={riderGroupRef} visible={!firstPerson}>
+        <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.04, 0]}>
+          <circleGeometry args={[0.58, 18]} />
+          <meshBasicMaterial color="#0f172a" transparent opacity={0.3} />
+        </mesh>
         <ChibiRiderModel
           profile={profile}
           inGameMode
           carveLean={carveLeanState}
           crouchFactor={crouchState}
+          alpineTechnique={techniqueVis}
+          downed={downed}
+          mogulPump={mogulPump}
         />
       </group>
     </>
@@ -654,6 +837,7 @@ interface ChongliRunSceneProps {
     tuck: boolean;
     brake: boolean;
     jumpQueued: boolean;
+    technique?: AlpineTechnique;
   }>;
   onHudUpdate: (hud: LiveHudState) => void;
   onFinish: (result: RunResult) => void;

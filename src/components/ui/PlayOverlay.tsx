@@ -23,6 +23,12 @@ import {
   GRID_SPAN_X,
   GRID_SPAN_Z,
 } from '../../three/thaiwooTerrain';
+import {
+  ALPINE_TECHNIQUES,
+  cycleTechnique,
+  techniqueFromKey,
+  type AlpineTechnique,
+} from '../../three/alpineSki';
 
 /** Live SVG Mini-Radar of all 22 Thaiwoo runs + real-time skier dot */
 const ThaiwooMiniRadar: React.FC<{
@@ -102,6 +108,7 @@ export const PlayOverlay: React.FC = () => {
 
   const [firstPerson, setFirstPerson] = useState(false);
   const [runNonce, setRunNonce] = useState(0);
+  const [technique, setTechnique] = useState<AlpineTechnique>('parallel');
   const [steerUiOffset, setSteerUiOffset] = useState(0); // -1..1 visual feedback for touch pad
   const padRef = useRef<HTMLDivElement | null>(null);
 
@@ -125,7 +132,13 @@ export const PlayOverlay: React.FC = () => {
     tuck: false,
     brake: false,
     jumpQueued: false,
+    technique: 'parallel' as AlpineTechnique,
   });
+
+  const chooseTechnique = (next: AlpineTechnique) => {
+    controlInputRef.current.technique = next;
+    setTechnique(next);
+  };
 
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
@@ -139,6 +152,16 @@ export const PlayOverlay: React.FC = () => {
         controlInputRef.current.jumpQueued = true;
       }
       if (k === 'c') setFirstPerson((prev) => !prev);
+      const keyed = techniqueFromKey(k);
+      if (keyed && profile.discipline === 'ski') {
+        controlInputRef.current.technique = keyed;
+        setTechnique(keyed);
+      }
+      if ((k === 'q' || k === 'e') && profile.discipline === 'ski') {
+        const next = cycleTechnique(controlInputRef.current.technique, k === 'e' ? 1 : -1);
+        controlInputRef.current.technique = next;
+        setTechnique(next);
+      }
     };
     const onKeyUp = (e: KeyboardEvent) => {
       const k = e.key.toLowerCase();
@@ -154,7 +177,7 @@ export const PlayOverlay: React.FC = () => {
       window.removeEventListener('keydown', onKeyDown);
       window.removeEventListener('keyup', onKeyUp);
     };
-  }, []);
+  }, [profile.discipline]);
 
   const updateAnalogSteer = (clientX: number) => {
     if (!padRef.current) return;
@@ -261,6 +284,27 @@ export const PlayOverlay: React.FC = () => {
 
       {/* ====== BOTTOM TELEMETRY & THREE-DEVICE CONTROLS ====== */}
       <div className="absolute bottom-3 sm:bottom-4 left-3 right-3 sm:left-4 sm:right-4 z-10 flex flex-col gap-2.5 pointer-events-none">
+        {profile.discipline === 'ski' && (
+          <div className="pointer-events-auto flex gap-1 overflow-x-auto pb-0.5">
+            {ALPINE_TECHNIQUES.map((item) => {
+              const active = (hud.techniqueId ?? technique) === item.id;
+              return (
+                <button
+                  key={item.id}
+                  onClick={() => chooseTechnique(item.id)}
+                  title={item.hint}
+                  className={`shrink-0 px-2.5 py-1.5 rounded-xl border text-[11px] font-extrabold shadow ${
+                    active
+                      ? 'bg-slate-900 text-white border-slate-900'
+                      : 'bg-white/85 text-slate-700 border-white'
+                  }`}
+                >
+                  {item.key} {item.label}
+                </button>
+              );
+            })}
+          </div>
+        )}
         {/* Touch Split Controls (Active on Mobile & Tablet, also clickable on Desktop) */}
         <div className="flex items-end justify-between gap-3">
           {/* Left-Bottom: Smooth Drag/Tap Carve Steering Pad */}
@@ -298,6 +342,9 @@ export const PlayOverlay: React.FC = () => {
               <div className="text-xl font-black text-slate-900 leading-tight">
                 {hud.speedKmh} <span className="text-[11px] font-semibold text-slate-500">km/h</span>
               </div>
+              {hud.surfaceLabel && (
+                <div className="text-[10px] font-bold text-emerald-700">{hud.surfaceLabel}</div>
+              )}
             </div>
             <div className="pr-3 border-r border-slate-200">
               <div className="text-[10px] text-slate-500 flex items-center gap-1 font-semibold">
@@ -358,7 +405,11 @@ export const PlayOverlay: React.FC = () => {
 
         {/* Mobile Compact Telemetry Bar */}
         <div className="md:hidden flex items-center justify-between px-3 py-1.5 rounded-2xl bg-white/82 backdrop-blur-md border border-white shadow-sm text-[11px] font-bold">
-          <span className="text-slate-900">{hud.speedKmh} km/h</span>
+          <span className="text-slate-900">
+            {hud.speedKmh} km/h
+            {hud.techniqueLabel ? ` · ${hud.techniqueLabel}` : ''}
+            {hud.surfaceLabel ? ` · ${hud.surfaceLabel}` : ''}
+          </span>
           <span className="text-emerald-700">{hud.altitudeM}m</span>
           <span className="text-sky-600">进度 {progressPct}%</span>
           <span className="text-amber-600">{hud.styleScore} 分</span>
