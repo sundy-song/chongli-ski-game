@@ -23,6 +23,18 @@ import {
   GRID_SPAN_X,
   GRID_SPAN_Z,
 } from '../../three/thaiwooTerrain';
+import {
+  ALPINE_TECHNIQUES,
+  cycleTechnique,
+  techniqueFromKey,
+  type AlpineTechnique,
+} from '../../three/alpineSki';
+import {
+  createMindState,
+  loadMind,
+  MIND_STAGES,
+  saveMind,
+} from '../../three/alpineMindset';
 
 /** Live SVG Mini-Radar of all 22 Thaiwoo runs + real-time skier dot */
 const ThaiwooMiniRadar: React.FC<{
@@ -80,6 +92,48 @@ const ThaiwooMiniRadar: React.FC<{
   );
 };
 
+const MindCurve: React.FC<{ index: number; voice?: string; onReset: () => void }> = ({
+  index,
+  voice,
+  onReset,
+}) => {
+  const stage = MIND_STAGES[index] ?? MIND_STAGES[0];
+  const plot = MIND_STAGES.map((item) => ({
+    x: 8 + item.cognition * 0.84,
+    y: 90 - item.confidence * 0.78,
+  }));
+  const line = plot.map((p, i) => `${i === 0 ? 'M' : 'L'}${p.x.toFixed(1)},${p.y.toFixed(1)}`).join(' ');
+  return (
+    <div className="pointer-events-auto self-start flex items-center gap-2 pl-2 pr-1.5 py-1 rounded-2xl bg-white/90 border border-white shadow-lg max-w-[min(100%,28rem)]">
+      <svg viewBox="0 0 100 100" className="w-28 h-14 shrink-0" aria-label="自信对认知">
+        <path d={line} fill="none" stroke="#94a3b8" strokeWidth="2.4" strokeLinejoin="round" />
+        {plot.map((p, i) => (
+          <circle
+            key={MIND_STAGES[i].id}
+            cx={p.x}
+            cy={p.y}
+            r={i === index ? 4.4 : 2}
+            fill={i === index ? '#0f172a' : i < index ? '#0284c7' : '#cbd5e1'}
+          />
+        ))}
+      </svg>
+      <div className="min-w-0 leading-tight">
+        <div className="text-[11px] font-extrabold text-slate-900">
+          {stage.title}
+          <span className="ml-1.5 font-bold text-slate-400">自信 {stage.confidence}</span>
+        </div>
+        <div className="text-[11px] font-semibold text-slate-600 truncate">{voice || stage.voice}</div>
+      </div>
+      <button
+        onClick={onReset}
+        className="shrink-0 px-2 py-1 rounded-lg text-[10px] font-extrabold text-slate-500 hover:bg-slate-100"
+      >
+        重走
+      </button>
+    </div>
+  );
+};
+
 export const PlayOverlay: React.FC = () => {
   const selectedResortId = useGameStore((s) => s.selectedResortId);
   const selectedTrailId = useGameStore((s) => s.selectedTrailId);
@@ -102,6 +156,9 @@ export const PlayOverlay: React.FC = () => {
 
   const [firstPerson, setFirstPerson] = useState(false);
   const [runNonce, setRunNonce] = useState(0);
+  const [technique, setTechnique] = useState<AlpineTechnique>(
+    () => MIND_STAGES[loadMind().index]?.suggest ?? 'snowplow'
+  );
   const [steerUiOffset, setSteerUiOffset] = useState(0); // -1..1 visual feedback for touch pad
   const padRef = useRef<HTMLDivElement | null>(null);
 
@@ -125,7 +182,14 @@ export const PlayOverlay: React.FC = () => {
     tuck: false,
     brake: false,
     jumpQueued: false,
+    technique: (MIND_STAGES[loadMind().index]?.suggest ?? 'snowplow') as AlpineTechnique,
+    mind: loadMind(),
   });
+
+  const chooseTechnique = (next: AlpineTechnique) => {
+    controlInputRef.current.technique = next;
+    setTechnique(next);
+  };
 
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
@@ -139,6 +203,16 @@ export const PlayOverlay: React.FC = () => {
         controlInputRef.current.jumpQueued = true;
       }
       if (k === 'c') setFirstPerson((prev) => !prev);
+      const keyed = techniqueFromKey(k);
+      if (keyed && profile.discipline === 'ski') {
+        controlInputRef.current.technique = keyed;
+        setTechnique(keyed);
+      }
+      if ((k === 'q' || k === 'e') && profile.discipline === 'ski') {
+        const next = cycleTechnique(controlInputRef.current.technique, k === 'e' ? 1 : -1);
+        controlInputRef.current.technique = next;
+        setTechnique(next);
+      }
     };
     const onKeyUp = (e: KeyboardEvent) => {
       const k = e.key.toLowerCase();
@@ -154,7 +228,7 @@ export const PlayOverlay: React.FC = () => {
       window.removeEventListener('keydown', onKeyDown);
       window.removeEventListener('keyup', onKeyUp);
     };
-  }, []);
+  }, [profile.discipline]);
 
   const updateAnalogSteer = (clientX: number) => {
     if (!padRef.current) return;
@@ -261,6 +335,44 @@ export const PlayOverlay: React.FC = () => {
 
       {/* ====== BOTTOM TELEMETRY & THREE-DEVICE CONTROLS ====== */}
       <div className="absolute bottom-3 sm:bottom-4 left-3 right-3 sm:left-4 sm:right-4 z-10 flex flex-col gap-2.5 pointer-events-none">
+        {profile.discipline === 'ski' && (
+          <MindCurve
+            index={hud.mindIndex ?? controlInputRef.current.mind?.index ?? 0}
+            voice={hud.mindVoice ?? controlInputRef.current.mind?.voice}
+            onReset={() => {
+              const fresh = createMindState(0);
+              controlInputRef.current.mind = fresh;
+              saveMind(fresh);
+              chooseTechnique('snowplow');
+            }}
+          />
+        )}
+        {profile.discipline === 'ski' && (
+          <div className="pointer-events-auto flex gap-1 overflow-x-auto pb-0.5">
+            {ALPINE_TECHNIQUES.map((item) => {
+              const active = (hud.techniqueId ?? technique) === item.id;
+              const suggested =
+                MIND_STAGES[hud.mindIndex ?? controlInputRef.current.mind?.index ?? 0]?.suggest ===
+                item.id;
+              return (
+                <button
+                  key={item.id}
+                  onClick={() => chooseTechnique(item.id)}
+                  title={item.hint}
+                  className={`shrink-0 px-2.5 py-1.5 rounded-xl border text-[11px] font-extrabold shadow ${
+                    active
+                      ? 'bg-slate-900 text-white border-slate-900'
+                      : suggested
+                        ? 'bg-white text-sky-800 border-sky-400'
+                        : 'bg-white/85 text-slate-700 border-white'
+                  }`}
+                >
+                  {item.key} {item.label}
+                </button>
+              );
+            })}
+          </div>
+        )}
         {/* Touch Split Controls (Active on Mobile & Tablet, also clickable on Desktop) */}
         <div className="flex items-end justify-between gap-3">
           {/* Left-Bottom: Smooth Drag/Tap Carve Steering Pad */}
@@ -298,6 +410,9 @@ export const PlayOverlay: React.FC = () => {
               <div className="text-xl font-black text-slate-900 leading-tight">
                 {hud.speedKmh} <span className="text-[11px] font-semibold text-slate-500">km/h</span>
               </div>
+              {hud.surfaceLabel && (
+                <div className="text-[10px] font-bold text-emerald-700">{hud.surfaceLabel}</div>
+              )}
             </div>
             <div className="pr-3 border-r border-slate-200">
               <div className="text-[10px] text-slate-500 flex items-center gap-1 font-semibold">
@@ -358,7 +473,11 @@ export const PlayOverlay: React.FC = () => {
 
         {/* Mobile Compact Telemetry Bar */}
         <div className="md:hidden flex items-center justify-between px-3 py-1.5 rounded-2xl bg-white/82 backdrop-blur-md border border-white shadow-sm text-[11px] font-bold">
-          <span className="text-slate-900">{hud.speedKmh} km/h</span>
+          <span className="text-slate-900">
+            {hud.speedKmh} km/h
+            {hud.techniqueLabel ? ` · ${hud.techniqueLabel}` : ''}
+            {hud.surfaceLabel ? ` · ${hud.surfaceLabel}` : ''}
+          </span>
           <span className="text-emerald-700">{hud.altitudeM}m</span>
           <span className="text-sky-600">进度 {progressPct}%</span>
           <span className="text-amber-600">{hud.styleScore} 分</span>

@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import type { SurfaceKind } from './alpineSki';
 import rawMountain from '../data/thaiwoo-mountain.json';
 import type { TerrainFeature, TrailDifficulty } from '../types';
 
@@ -298,6 +299,46 @@ function minDistanceToPolyline(x: number, z: number, pts: Vec3Point[]): number {
     if (d < minD) minD = d;
   }
   return minD;
+}
+
+/** 雪道内是压雪/冰状雪；道边粉雪；低海拔林间空地是草地，立刃也滑不起来。 */
+export function classifySurface(
+  x: number,
+  z: number,
+  nearest: { compiled: CompiledTrail; distM: number }
+): SurfaceKind {
+  const onPiste = nearest.distM <= nearest.compiled.halfWidth + 1.2;
+  if (onPiste) {
+    const ice =
+      nearest.compiled.data.features.includes('ice_track') || nearest.compiled.data.code === '4G';
+    return ice ? 'ice' : 'groomed';
+  }
+  if (nearest.distM <= nearest.compiled.halfWidth + 7) return 'powder';
+  if (isInsideFreerideBowl(x, z)) return 'powder';
+  const elev = sampleElevation(x, z);
+  const normal = sampleNormal(x, z);
+  if (1 - normal.y > 0.16 && elev > 1980) return 'rock';
+  if (elev < 1925) return 'grass';
+  return 'powder';
+}
+
+/** 官方蘑菇区，以及标了蘑菇的雪道中段，都会给出 0..1 的雪包强度。 */
+export function sampleMogulIntensity(
+  x: number,
+  z: number,
+  trailHasMoguls: boolean,
+  progressT: number
+): number {
+  const dx = (x - MOGUL_ZONE_CENTER.x) / 26;
+  const dz = (z - MOGUL_ZONE_CENTER.z) / 78;
+  const zone = Math.max(0, 1 - (dx * dx + dz * dz));
+  let along = 0;
+  if (trailHasMoguls && progressT > 0.18 && progressT < 0.82) {
+    const env = Math.sin(((progressT - 0.18) / 0.64) * Math.PI);
+    const ripple = 0.55 + 0.45 * Math.abs(Math.sin(x * 0.21 + z * 0.17));
+    along = env * ripple;
+  }
+  return Math.max(zone * (0.45 + 0.55 * Math.abs(Math.sin(x * 0.22) * Math.sin(z * 0.13))), along);
 }
 
 export function isInsideFreerideBowl(x: number, z: number): boolean {
@@ -666,6 +707,12 @@ export function getThaiwooSurfaceTexture(): THREE.CanvasTexture {
           fr = 154 + lit * 64;
           fg = 134 + lit * 54;
           fb = 104 + lit * 38;
+        } else if (clump < 0.34 && elev < 1910) {
+          // Alpine meadow gaps: grass you cannot ski, fading to snow higher up
+          const meadow = Math.min(1, (1910 - elev) / 150);
+          fr = (86 + shade * 40) * meadow + r * 0.9 * (1 - meadow);
+          fg = (124 + shade * 34) * meadow + g * 0.94 * (1 - meadow);
+          fb = (58 + shade * 18) * meadow + b * 0.96 * (1 - meadow);
         } else if (clump < 0.28) {
           // Frosted alpine snow gaps inside woods
           fr = r * 0.92;

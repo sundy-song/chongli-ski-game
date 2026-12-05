@@ -10,12 +10,16 @@ import {
   getGoggleLensTexture,
   getJacketTexture,
 } from '../../three/gearTextures';
+import { skiMountShift, skiStancePose, type AlpineTechnique } from '../../three/alpineSki';
 
 interface ChibiRiderModelProps {
   profile: RiderProfile;
   inGameMode?: boolean;
   carveLean?: number;
   crouchFactor?: number;
+  alpineTechnique?: AlpineTechnique;
+  downed?: boolean;
+  mogulPump?: number;
 }
 
 function getFinishParams(finish?: string): { roughness: number; metalness: number } {
@@ -128,27 +132,27 @@ function createSnowboardGeometry(length: number, width: number): THREE.ExtrudeGe
   return geo;
 }
 
-/** Rounded alpine ski geometry */
+/** Alpine ski with GS sidecut, tip/tail rocker and a little camber */
 function createSkiGeometry(length: number, width: number): THREE.ExtrudeGeometry {
   const shape = new THREE.Shape();
   const halfW = width / 2;
-  const waistW = halfW * 0.82;
+  const waistW = halfW * 0.62;
   const halfL = length / 2;
+  const tailW = halfW * 0.88;
 
   shape.moveTo(-waistW, 0);
-  shape.quadraticCurveTo(-halfW, halfL * 0.55, -halfW, halfL * 0.85);
-  shape.quadraticCurveTo(-halfW * 0.8, halfL, 0, halfL + 0.06);
-  shape.quadraticCurveTo(halfW * 0.8, halfL, halfW, halfL * 0.85);
-  shape.quadraticCurveTo(halfW, halfL * 0.55, waistW, 0);
-  shape.quadraticCurveTo(halfW, -halfL * 0.6, halfW * 0.9, -halfL * 0.92);
-  shape.quadraticCurveTo(0, -halfL - 0.02, -halfW * 0.9, -halfL * 0.92);
-  shape.quadraticCurveTo(-halfW, -halfL * 0.6, -waistW, 0);
+  shape.bezierCurveTo(-halfW * 0.92, halfL * 0.28, -halfW, halfL * 0.7, -halfW * 0.7, halfL * 0.94);
+  shape.quadraticCurveTo(0, halfL + 0.07, halfW * 0.7, halfL * 0.94);
+  shape.bezierCurveTo(halfW, halfL * 0.7, halfW * 0.92, halfL * 0.28, waistW, 0);
+  shape.bezierCurveTo(tailW, -halfL * 0.42, tailW * 0.9, -halfL * 0.8, tailW * 0.5, -halfL * 0.97);
+  shape.quadraticCurveTo(0, -halfL - 0.012, -tailW * 0.5, -halfL * 0.97);
+  shape.bezierCurveTo(-tailW * 0.9, -halfL * 0.8, -tailW, -halfL * 0.42, -waistW, 0);
 
   const geo = new THREE.ExtrudeGeometry(shape, {
-    depth: 0.015,
+    depth: 0.014,
     bevelEnabled: true,
     bevelThickness: 0.004,
-    bevelSize: 0.004,
+    bevelSize: 0.003,
     bevelSegments: 2,
   });
   geo.center();
@@ -157,10 +161,16 @@ function createSkiGeometry(length: number, width: number): THREE.ExtrudeGeometry
   const pos = geo.attributes.position;
   for (let i = 0; i < pos.count; i++) {
     const z = pos.getZ(i);
-    if (z > length * 0.36) {
-      const t = (z - length * 0.36) / (length * 0.16);
-      pos.setY(i, pos.getY(i) + t * t * 0.065);
+    const nz = z / (length * 0.5);
+    let lift = (1 - nz * nz) * 0.011;
+    if (z > length * 0.32) {
+      const t = (z - length * 0.32) / (length * 0.18);
+      lift += t * t * 0.07;
+    } else if (z < -length * 0.4) {
+      const t = (-z - length * 0.4) / (length * 0.12);
+      lift += t * t * 0.02;
     }
+    pos.setY(i, pos.getY(i) + lift);
   }
   geo.computeVertexNormals();
   return geo;
@@ -414,9 +424,14 @@ export const ChibiRiderModel: React.FC<ChibiRiderModelProps> = ({
   inGameMode = false,
   carveLean = 0,
   crouchFactor = 0,
+  alpineTechnique = 'parallel',
+  downed = false,
+  mogulPump = 0,
 }) => {
   const rootRef = useRef<THREE.Group>(null);
   const bodyRef = useRef<THREE.Group>(null);
+  const leftSkiRef = useRef<THREE.Group>(null);
+  const rightSkiRef = useRef<THREE.Group>(null);
 
   const character = getCharacterById(profile.characterId);
   const appearance = character.appearance;
@@ -469,23 +484,70 @@ export const ChibiRiderModel: React.FC<ChibiRiderModelProps> = ({
     [skiLength]
   );
 
+  const skiPose =
+    inGameMode && profile.discipline !== 'snowboard' ? skiStancePose(alpineTechnique, carveLean) : null;
+
   useFrame((state) => {
     if (!bodyRef.current) return;
     if (inGameMode) {
+      const pump =
+        mogulPump > 0.2 ? Math.sin(state.clock.elapsedTime * 9.5) * mogulPump * 0.07 : 0;
       bodyRef.current.rotation.z = THREE.MathUtils.lerp(
         bodyRef.current.rotation.z,
-        -carveLean * 0.34,
+        downed ? 0.4 : -carveLean * (skiPose ? 0.22 + Math.abs(skiPose.edge) : 0.34),
         0.16
+      );
+      bodyRef.current.rotation.x = THREE.MathUtils.lerp(
+        bodyRef.current.rotation.x,
+        downed ? 0.22 : 0,
+        0.14
       );
       bodyRef.current.position.y = THREE.MathUtils.lerp(
         bodyRef.current.position.y,
-        -crouchFactor * 0.1,
+        -crouchFactor * 0.1 - (skiPose?.knee ?? 0) * 0.05 + pump,
         0.16
       );
+      if (leftSkiRef.current && rightSkiRef.current && skiPose) {
+        const splay = downed ? 0.7 : 1;
+        const leftYaw = skiPose.leftYaw * splay;
+        const rightYaw = skiPose.rightYaw * splay;
+        leftSkiRef.current.rotation.y = THREE.MathUtils.lerp(
+          leftSkiRef.current.rotation.y,
+          leftYaw,
+          0.2
+        );
+        rightSkiRef.current.rotation.y = THREE.MathUtils.lerp(
+          rightSkiRef.current.rotation.y,
+          rightYaw,
+          0.2
+        );
+        const tech = alpineTechnique ?? 'parallel';
+        leftSkiRef.current.position.x = THREE.MathUtils.lerp(
+          leftSkiRef.current.position.x,
+          skiMountShift(tech, leftSkiRef.current.rotation.y, -0.13),
+          0.2
+        );
+        rightSkiRef.current.position.x = THREE.MathUtils.lerp(
+          rightSkiRef.current.position.x,
+          skiMountShift(tech, rightSkiRef.current.rotation.y, 0.13),
+          0.2
+        );
+        leftSkiRef.current.rotation.z = THREE.MathUtils.lerp(
+          leftSkiRef.current.rotation.z,
+          downed ? 0.4 : -skiPose.edge,
+          0.18
+        );
+        rightSkiRef.current.rotation.z = THREE.MathUtils.lerp(
+          rightSkiRef.current.rotation.z,
+          downed ? -0.4 : -skiPose.edge,
+          0.18
+        );
+      }
     } else {
       const t = state.clock.elapsedTime;
       bodyRef.current.position.y = Math.sin(t * 2.1) * 0.008;
       bodyRef.current.rotation.z = pose === 'carving_action' ? 0.14 : Math.sin(t * 1.1) * 0.015;
+      bodyRef.current.rotation.x = 0;
     }
   });
 
@@ -511,8 +573,8 @@ export const ChibiRiderModel: React.FC<ChibiRiderModelProps> = ({
   const bootSecondary = activeBoots?.visual.secondaryColor ?? '#333840';
   const bootAccent = activeBoots?.visual.accentColor ?? '#a87c4f';
 
-  const kneeBend = isCarvingPose ? 0.24 : 0.05;
-  const torsoLean = isCarvingPose ? 0.13 : 0.03;
+  const kneeBend = downed ? 0.2 : skiPose ? skiPose.knee : isCarvingPose ? 0.24 : 0.05;
+  const torsoLean = downed ? 0.55 : skiPose ? skiPose.torso : isCarvingPose ? 0.13 : 0.03;
 
   const showHelmet = profile.headwearMode === 'helmet';
   const goggleOnEyes = profile.gogglePosition === 'eyes' || inGameMode;
@@ -548,27 +610,40 @@ export const ChibiRiderModel: React.FC<ChibiRiderModelProps> = ({
         {/* ====== TWIN SKIS UNDER FEET ====== */}
         {!isSnowboard && !holdingGear && (
           <group position={[0, 0.02, 0]}>
-            {[-0.125, 0.125].map((xPos, idx) => (
-              <group key={idx} position={[xPos, 0, 0]}>
+            {[-0.13, 0.13].map((xPos, idx) => (
+              <group key={idx} ref={idx === 0 ? leftSkiRef : rightSkiRef} position={[xPos, 0, 0]}>
+                <mesh position={[0, -0.012, 0.02]}>
+                  <boxGeometry args={[0.07, 0.005, skiLength * 0.86]} />
+                  <meshStandardMaterial color="#cbd5e1" metalness={0.88} roughness={0.22} />
+                </mesh>
                 <mesh geometry={skiGeometry} castShadow receiveShadow>
                   <meshPhysicalMaterial
                     map={skiTex ?? undefined}
-                    roughness={0.2}
-                    metalness={0.16}
-                    clearcoat={0.72}
+                    roughness={0.18}
+                    metalness={0.2}
+                    clearcoat={0.8}
+                    clearcoatRoughness={0.16}
                   />
                 </mesh>
-                <mesh position={[0, 0.025, -0.02]} castShadow>
-                  <boxGeometry args={[0.068, 0.034, 0.28]} />
-                  <meshStandardMaterial color="#18181b" roughness={0.35} metalness={0.5} />
+                <mesh position={[0, 0.01, 0]}>
+                  <boxGeometry args={[0.05, 0.008, skiLength * 0.46]} />
+                  <meshStandardMaterial color="#18181b" metalness={0.55} roughness={0.35} />
                 </mesh>
-                <mesh position={[0, 0.038, 0.095]}>
-                  <boxGeometry args={[0.052, 0.026, 0.07]} />
+                <mesh position={[0, 0.032, skiLength * 0.16]} rotation={[0.2, 0, 0]} castShadow>
+                  <boxGeometry args={[0.072, 0.03, 0.055]} />
+                  <meshStandardMaterial color="#27272a" metalness={0.62} roughness={0.32} />
+                </mesh>
+                <mesh position={[0, 0.04, -skiLength * 0.12]} castShadow>
+                  <boxGeometry args={[0.064, 0.048, 0.05]} />
                   <meshStandardMaterial
-                    color={skis?.visual.accentColor ?? '#ffffff'}
+                    color={skis?.visual.accentColor ?? '#e11d48'}
+                    metalness={0.45}
                     roughness={0.3}
-                    metalness={0.4}
                   />
+                </mesh>
+                <mesh position={[0, 0.028, -skiLength * 0.02]}>
+                  <boxGeometry args={[0.058, 0.016, 0.16]} />
+                  <meshStandardMaterial color="#0f172a" roughness={0.4} metalness={0.35} />
                 </mesh>
               </group>
             ))}
@@ -1029,6 +1104,9 @@ export const ChibiRiderModel: React.FC<ChibiRiderModelProps> = ({
               } else if (isVictory && !isRight) {
                 armRotZ = -0.42;
                 armRotX = 0.08;
+              } else if (skiPose) {
+                armRotZ = side * skiPose.arm;
+                armRotX = -0.2 - skiPose.knee * 0.28;
               } else if (isCarvingPose) {
                 armRotZ = side * 0.68;
                 armRotX = -0.3;
