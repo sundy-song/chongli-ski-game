@@ -12,8 +12,9 @@ import type {
 import { gearById, getGearByCategory } from '../data/catalog';
 import { CHARACTERS_64, DEFAULT_CHARACTER_ID, getCharacterById } from '../data/characters';
 import { parseShareUrlFromLocation } from '../utils/share';
+import type { ChaseCamera } from '../three/chaseCamera';
 
-export type AppView = 'outfit' | 'resorts' | 'play';
+export type AppView = 'menu' | 'outfit' | 'resorts' | 'play' | 'terrain';
 
 export type CameraPreset = 'full' | 'head' | 'board' | 'back';
 
@@ -48,6 +49,9 @@ const initialParsed = parseShareUrlFromLocation(DEFAULT_PROFILE);
 
 interface GameState {
   view: AppView;
+  cameraMode: ChaseCamera;
+  graphicsQuality: 'film' | 'clean';
+  soundOn: boolean;
   profile: RiderProfile;
   fromShareLink: boolean;
   cameraPreset: CameraPreset;
@@ -57,6 +61,9 @@ interface GameState {
   lastRunResult: RunResult | null;
 
   setView: (view: AppView) => void;
+  setCameraMode: (mode: ChaseCamera) => void;
+  setGraphicsQuality: (quality: 'film' | 'clean') => void;
+  setSoundOn: (on: boolean) => void;
   dismissShareBanner: () => void;
   selectCharacter: (characterId: string, applyRecommendedGear?: boolean) => void;
   randomizeCharacter: (applyRecommendedGear?: boolean) => void;
@@ -95,7 +102,10 @@ function pickRandom<T>(arr: T[]): T {
 }
 
 export const useGameStore = create<GameState>((set, get) => ({
-  view: 'outfit',
+  view: 'menu',
+  cameraMode: 'chase',
+  graphicsQuality: 'film',
+  soundOn: true,
   profile: initialParsed.profile,
   fromShareLink: initialParsed.fromShareLink,
   cameraPreset: 'full',
@@ -105,6 +115,9 @@ export const useGameStore = create<GameState>((set, get) => ({
   lastRunResult: null,
 
   setView: (view) => set({ view }),
+  setCameraMode: (cameraMode) => set({ cameraMode }),
+  setGraphicsQuality: (graphicsQuality) => set({ graphicsQuality }),
+  setSoundOn: (soundOn) => set({ soundOn }),
   dismissShareBanner: () => set({ fromShareLink: false }),
 
   selectCharacter: (characterId, applyRecommendedGear = true) =>

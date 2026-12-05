@@ -35,6 +35,7 @@ import {
   MIND_STAGES,
   saveMind,
 } from '../../three/alpineMindset';
+import { PauseSheet } from './PauseSheet';
 
 /** Live SVG Mini-Radar of all 22 Thaiwoo runs + real-time skier dot */
 const ThaiwooMiniRadar: React.FC<{
@@ -104,7 +105,7 @@ const MindCurve: React.FC<{ index: number; voice?: string; onReset: () => void }
   }));
   const line = plot.map((p, i) => `${i === 0 ? 'M' : 'L'}${p.x.toFixed(1)},${p.y.toFixed(1)}`).join(' ');
   return (
-    <div className="pointer-events-auto self-start flex items-center gap-2 pl-2 pr-1.5 py-1 rounded-2xl bg-white/90 border border-white shadow-lg max-w-[min(100%,28rem)]">
+    <div className="pointer-events-auto self-start flex items-center gap-2 pl-2 pr-1.5 py-1 rounded-sm bg-black/40 border border-[#d7b56a]/40 backdrop-blur-md max-w-[min(100%,28rem)] text-[#f7f3ea]">
       <svg viewBox="0 0 100 100" className="w-28 h-14 shrink-0" aria-label="自信对认知">
         <path d={line} fill="none" stroke="#94a3b8" strokeWidth="2.4" strokeLinejoin="round" />
         {plot.map((p, i) => (
@@ -113,20 +114,20 @@ const MindCurve: React.FC<{ index: number; voice?: string; onReset: () => void }
             cx={p.x}
             cy={p.y}
             r={i === index ? 4.4 : 2}
-            fill={i === index ? '#0f172a' : i < index ? '#0284c7' : '#cbd5e1'}
+            fill={i === index ? '#f4e7c8' : i < index ? '#d7b56a' : '#94a3b8'}
           />
         ))}
       </svg>
       <div className="min-w-0 leading-tight">
-        <div className="text-[11px] font-extrabold text-slate-900">
+        <div className="text-[11px] font-extrabold text-[#f7f3ea]">
           {stage.title}
-          <span className="ml-1.5 font-bold text-slate-400">自信 {stage.confidence}</span>
+          <span className="ml-1.5 font-bold text-[#d7b56a]">自信 {stage.confidence}</span>
         </div>
-        <div className="text-[11px] font-semibold text-slate-600 truncate">{voice || stage.voice}</div>
+        <div className="text-[11px] font-semibold text-white/70 truncate">{voice || stage.voice}</div>
       </div>
       <button
         onClick={onReset}
-        className="shrink-0 px-2 py-1 rounded-lg text-[10px] font-extrabold text-slate-500 hover:bg-slate-100"
+        className="shrink-0 px-2 py-1 text-[10px] font-extrabold text-[#f4e7c8]"
       >
         重走
       </button>
@@ -139,6 +140,7 @@ export const PlayOverlay: React.FC = () => {
   const selectedTrailId = useGameStore((s) => s.selectedTrailId);
   const profile = useGameStore((s) => s.profile);
   const setView = useGameStore((s) => s.setView);
+  const selectResortTrail = useGameStore((s) => s.selectResortTrail);
   const lastRunResult = useGameStore((s) => s.lastRunResult);
   const setLastRunResult = useGameStore((s) => s.setLastRunResult);
   const getEquippedItems = useGameStore((s) => s.getEquippedItems);
@@ -154,12 +156,15 @@ export const PlayOverlay: React.FC = () => {
     [selectedResortId, selectedTrailId]
   );
 
-  const [firstPerson, setFirstPerson] = useState(false);
+  const cameraMode = useGameStore((s) => s.cameraMode);
+  const setCameraMode = useGameStore((s) => s.setCameraMode);
+  const [paused, setPaused] = useState(false);
   const [runNonce, setRunNonce] = useState(0);
   const [technique, setTechnique] = useState<AlpineTechnique>(
     () => MIND_STAGES[loadMind().index]?.suggest ?? 'snowplow'
   );
   const [steerUiOffset, setSteerUiOffset] = useState(0); // -1..1 visual feedback for touch pad
+  const [pressureOffset, setPressureOffset] = useState(0);
   const padRef = useRef<HTMLDivElement | null>(null);
 
   const [hud, setHud] = useState<LiveHudState>({
@@ -184,6 +189,7 @@ export const PlayOverlay: React.FC = () => {
     jumpQueued: false,
     technique: (MIND_STAGES[loadMind().index]?.suggest ?? 'snowplow') as AlpineTechnique,
     mind: loadMind(),
+    paused: false,
   });
 
   const chooseTechnique = (next: AlpineTechnique) => {
@@ -202,7 +208,15 @@ export const PlayOverlay: React.FC = () => {
         e.preventDefault();
         controlInputRef.current.jumpQueued = true;
       }
-      if (k === 'c') setFirstPerson((prev) => !prev);
+      if (e.key === 'Escape') {
+        setPaused((prev) => {
+          controlInputRef.current.paused = !prev;
+          return !prev;
+        });
+        return;
+      }
+      if (controlInputRef.current.paused) return;
+      if (k === 'c') setCameraMode(useGameStore.getState().cameraMode === 'first' ? 'chase' : 'first');
       const keyed = techniqueFromKey(k);
       if (keyed && profile.discipline === 'ski') {
         controlInputRef.current.technique = keyed;
@@ -228,21 +242,28 @@ export const PlayOverlay: React.FC = () => {
       window.removeEventListener('keydown', onKeyDown);
       window.removeEventListener('keyup', onKeyUp);
     };
-  }, [profile.discipline]);
+  }, [profile.discipline, setCameraMode]);
 
-  const updateAnalogSteer = (clientX: number) => {
+  const updateAnalogSteer = (clientX: number, clientY?: number) => {
     if (!padRef.current) return;
     const rect = padRef.current.getBoundingClientRect();
-    const norm = ((clientX - rect.left) / rect.width) * 2 - 1; // -1 (left) .. +1 (right)
+    const norm = ((clientX - rect.left) / rect.width) * 2 - 1;
     const clamped = Math.max(-1, Math.min(1, norm));
-    // Remember in physics +1 = left turn, -1 = right turn
     controlInputRef.current.steerAxis = -clamped;
     setSteerUiOffset(clamped);
+    if (clientY == null) return;
+    const ny = Math.max(-1, Math.min(1, ((clientY - rect.top) / rect.height) * 2 - 1));
+    controlInputRef.current.tuck = ny < -0.3;
+    controlInputRef.current.brake = ny > 0.3;
+    setPressureOffset(ny);
   };
 
   const resetAnalogSteer = () => {
     controlInputRef.current.steerAxis = 0;
+    controlInputRef.current.tuck = false;
+    controlInputRef.current.brake = false;
     setSteerUiOffset(0);
+    setPressureOffset(0);
   };
 
   const handleRestart = () => {
@@ -254,6 +275,17 @@ export const PlayOverlay: React.FC = () => {
     100,
     Math.round((hud.distanceM / Math.max(1, hud.totalLengthM)) * 100)
   );
+  const peakAlt = useRef(0);
+  useEffect(() => {
+    peakAlt.current = 0;
+  }, [runNonce, selectedTrailId]);
+  if (hud.altitudeM > peakAlt.current) peakAlt.current = hud.altitudeM;
+  const dropM = Math.max(0, Math.round(peakAlt.current - hud.altitudeM));
+  const clock = `${Math.floor(hud.elapsedSec / 60)}:${String(Math.floor(hud.elapsedSec % 60)).padStart(2, '0')}`;
+  const hint =
+    hud.speedKmh < 14
+      ? '前压，板刃陷进松雪'
+      : hud.mindVoice || hud.noticeText || '顺着太舞的坡落下';
   const equipped = getEquippedItems();
 
   return (
@@ -261,7 +293,7 @@ export const PlayOverlay: React.FC = () => {
       {isThaiwoo ? (
         <ThaiwooRunScene
           trailId={selectedTrailId}
-          firstPerson={firstPerson}
+          cameraMode={cameraMode}
           runNonce={runNonce}
           controlInputRef={controlInputRef}
           onHudUpdate={setHud}
@@ -269,7 +301,7 @@ export const PlayOverlay: React.FC = () => {
         />
       ) : (
         <ChongliRunScene
-          firstPerson={firstPerson}
+          firstPerson={cameraMode === 'first'}
           runNonce={runNonce}
           controlInputRef={controlInputRef}
           onHudUpdate={setHud}
@@ -277,53 +309,31 @@ export const PlayOverlay: React.FC = () => {
         />
       )}
 
-      {/* Top Left Trail Badge & Back */}
-      <div className="absolute top-3 left-3 sm:top-4 sm:left-4 z-10 flex items-center gap-2">
-        <button
-          onClick={() => setView('resorts')}
-          className="flex items-center gap-1 px-3 py-2 rounded-xl bg-white/85 hover:bg-white border border-white/95 backdrop-blur-md text-xs font-extrabold text-slate-800 shadow-md transition"
-        >
-          <ArrowLeft className="w-3.5 h-3.5" />
-          <span className="hidden sm:inline">{isThaiwoo ? '返回太舞山图' : '换雪道'}</span>
-        </button>
-
-        <div className="px-3 py-1.5 rounded-xl bg-white/85 border border-white/95 backdrop-blur-md shadow-md">
-          <div className="text-[10px] text-sky-700 font-extrabold">
-            {resort.name} · {activeCharacter.name} ({profile.discipline === 'snowboard' ? '单板' : '双板'})
-          </div>
-          <div className="text-xs sm:text-sm font-extrabold text-slate-900 flex items-center gap-1.5">
-            <Compass className="w-3.5 h-3.5 text-sky-500" />
-            <span>{hud.currentTrailName ?? `${trail.code ?? ''} ${trail.name}`}</span>
-          </div>
+      <div className="absolute top-4 left-4 z-10 text-[#f7f3ea] drop-shadow-[0_2px_8px_rgba(0,0,0,0.45)]">
+        <div className="text-[10px] tracking-[0.35em] text-[#e7d7b0]">
+          {isThaiwoo ? '太舞' : resort.name} · {hud.currentTrailName ?? trail.name}
         </div>
+        <div className="text-5xl font-serif leading-none mt-1">
+          {hud.speedKmh}
+          <span className="ml-1 text-sm tracking-[0.2em]">km/h</span>
+        </div>
+        <div className="mt-1 text-xs tracking-[0.2em] text-white/80">落差 {dropM} m</div>
       </div>
-
-      {/* Top Right Actions + Live Thaiwoo Radar */}
-      <div className="absolute top-3 right-3 sm:top-4 sm:right-4 z-10 flex flex-col items-end gap-2">
-        <div className="flex items-center gap-1.5">
-          <button
-            onClick={() => setFirstPerson((v) => !v)}
-            className="flex items-center gap-1 px-2.5 sm:px-3 py-2 rounded-xl bg-white/85 hover:bg-white border border-white/95 backdrop-blur-md text-xs font-bold text-slate-800 shadow-md transition"
-          >
-            <Eye className="w-3.5 h-3.5 text-sky-500" />
-            <span className="hidden sm:inline">{firstPerson ? '第三人称 (C)' : '雪镜视角 (C)'}</span>
-          </button>
-          <button
-            onClick={handleRestart}
-            className="flex items-center gap-1 px-2.5 sm:px-3 py-2 rounded-xl bg-white/85 hover:bg-white border border-white/95 backdrop-blur-md text-xs font-bold text-slate-800 shadow-md transition"
-          >
-            <RotateCcw className="w-3.5 h-3.5 text-amber-500" />
-            <span className="hidden sm:inline">重滑</span>
-          </button>
-        </div>
-
-        {isThaiwoo && (
-          <ThaiwooMiniRadar
-            selectedTrailId={selectedTrailId}
-            mapU={hud.mapU}
-            mapV={hud.mapV}
-          />
-        )}
+      <div className="absolute top-4 right-4 z-10 text-right text-[#f7f3ea]">
+        <div className="text-2xl font-serif tabular-nums">{clock}</div>
+        <div className="text-[11px] tracking-[0.28em] text-[#e7d7b0]">晴 · 松雪</div>
+        <button
+          onClick={() => {
+            controlInputRef.current.paused = true;
+            setPaused(true);
+          }}
+          className="mt-2 border border-[#d7b56a]/70 px-3 py-1 text-[11px] tracking-[0.25em]"
+        >
+          暂停
+        </button>
+      </div>
+      <div className="absolute top-1/3 left-4 z-10 max-w-[11rem] text-sm font-serif text-white/90 drop-shadow">
+        {hint}
       </div>
 
       {/* Center Live Event Toast */}
@@ -361,10 +371,10 @@ export const PlayOverlay: React.FC = () => {
                   title={item.hint}
                   className={`shrink-0 px-2.5 py-1.5 rounded-xl border text-[11px] font-extrabold shadow ${
                     active
-                      ? 'bg-slate-900 text-white border-slate-900'
+                      ? 'bg-[#d7b56a] text-slate-900 border-[#d7b56a]'
                       : suggested
-                        ? 'bg-white text-sky-800 border-sky-400'
-                        : 'bg-white/85 text-slate-700 border-white'
+                        ? 'bg-black/50 text-[#f4e7c8] border-[#d7b56a]'
+                        : 'bg-black/35 text-white/80 border-white/20'
                   }`}
                 >
                   {item.key} {item.label}
@@ -380,63 +390,61 @@ export const PlayOverlay: React.FC = () => {
             ref={padRef}
             onPointerDown={(e) => {
               e.currentTarget.setPointerCapture(e.pointerId);
-              updateAnalogSteer(e.clientX);
+              updateAnalogSteer(e.clientX, e.clientY);
             }}
             onPointerMove={(e) => {
               if (e.buttons > 0 || e.pointerType === 'touch') {
-                updateAnalogSteer(e.clientX);
+                updateAnalogSteer(e.clientX, e.clientY);
               }
             }}
             onPointerUp={resetAnalogSteer}
             onPointerCancel={resetAnalogSteer}
-            className="pointer-events-auto relative w-40 sm:w-48 h-16 rounded-2xl bg-white/75 backdrop-blur-md border border-white shadow-lg flex items-center justify-between px-3 cursor-pointer select-none touch-none"
+            className="pointer-events-auto relative w-36 h-28 rounded-full border border-[#d7b56a]/70 bg-black/30 backdrop-blur-md flex items-center justify-center cursor-pointer select-none touch-none"
           >
-            <span className="text-[11px] font-extrabold text-slate-600">← 左转</span>
-            <div className="w-12 h-9 rounded-xl bg-sky-500/15 border border-sky-300 flex items-center justify-center relative">
-              <div
-                className="w-6 h-6 rounded-full bg-gradient-to-br from-sky-400 to-blue-600 shadow-md transition-transform duration-75"
-                style={{ transform: `translateX(${steerUiOffset * 28}px)` }}
-              />
-            </div>
-            <span className="text-[11px] font-extrabold text-slate-600">右转 →</span>
+            <span className="absolute top-2 text-[10px] tracking-[0.2em] text-[#f4e7c8]">前压</span>
+            <span className="absolute bottom-2 text-[10px] tracking-[0.2em] text-[#f4e7c8]">后压</span>
+            <div
+              className="w-5 h-5 rounded-full bg-[#f4e7c8] shadow"
+              style={{ transform: `translate(${steerUiOffset * 22}px, ${pressureOffset * 28}px)` }}
+            />
           </div>
 
           {/* Center Desktop Compact Telemetry Pill */}
-          <div className="hidden md:flex items-center gap-3 px-4 py-2.5 rounded-2xl bg-white/85 border border-white/95 backdrop-blur-md shadow-lg">
-            <div className="pr-3 border-r border-slate-200">
-              <div className="text-[10px] text-slate-500 flex items-center gap-1 font-semibold">
-                <Gauge className="w-3 h-3 text-sky-500" /> 时速
+          <div className="hidden md:flex items-center gap-3 px-4 py-2 rounded-sm bg-black/35 border border-white/15 backdrop-blur-md text-[#f7f3ea]">
+            <div className="pr-3 border-r border-white/15">
+              <div className="text-[10px] text-white/60 flex items-center gap-1 font-semibold">
+                <Gauge className="w-3 h-3 text-[#d7b56a]" /> 时速
               </div>
-              <div className="text-xl font-black text-slate-900 leading-tight">
-                {hud.speedKmh} <span className="text-[11px] font-semibold text-slate-500">km/h</span>
+              <div className="text-xl font-black text-white leading-tight">
+                {hud.speedKmh} <span className="text-[11px] font-semibold text-white/60">km/h</span>
               </div>
               {hud.surfaceLabel && (
-                <div className="text-[10px] font-bold text-emerald-700">{hud.surfaceLabel}</div>
+                <div className="text-[10px] font-bold text-[#d7b56a]">{hud.surfaceLabel}</div>
               )}
             </div>
-            <div className="pr-3 border-r border-slate-200">
-              <div className="text-[10px] text-slate-500 flex items-center gap-1 font-semibold">
-                <Mountain className="w-3 h-3 text-emerald-500" /> 海拔
+            <div className="pr-3 border-r border-white/15">
+              <div className="text-[10px] text-white/60 flex items-center gap-1 font-semibold">
+                <Mountain className="w-3 h-3 text-[#d7b56a]" /> 海拔
               </div>
-              <div className="text-base font-extrabold text-slate-900">{hud.altitudeM}m</div>
+              <div className="text-base font-extrabold text-white">{hud.altitudeM}m</div>
             </div>
-            <div className="pr-3 border-r border-slate-200">
-              <div className="text-[10px] text-slate-500 flex items-center gap-1 font-semibold">
-                <Flag className="w-3 h-3 text-sky-500" /> 进度
+            <div className="pr-3 border-r border-white/15">
+              <div className="text-[10px] text-white/60 flex items-center gap-1 font-semibold">
+                <Flag className="w-3 h-3 text-[#d7b56a]" /> 进度
               </div>
-              <div className="text-base font-extrabold text-sky-600">{progressPct}%</div>
+              <div className="text-base font-extrabold text-white">{progressPct}%</div>
             </div>
-            <div className="pr-3 border-r border-slate-200">
-              <div className="text-[10px] text-slate-500 flex items-center gap-1 font-semibold">
-                <Timer className="w-3 h-3 text-amber-500" /> 用时
+            <div className="pr-3 border-r border-white/15">
+              <div className="text-[10px] text-white/60 flex items-center gap-1 font-semibold">
+                <Timer className="w-3 h-3 text-[#d7b56a]" /> 用时
               </div>
-              <div className="text-base font-extrabold text-slate-900">{hud.elapsedSec.toFixed(1)}s</div>
+              <div className="text-base font-extrabold text-white">{hud.elapsedSec.toFixed(1)}s</div>
             </div>
             <div>
-              <div className="text-[10px] text-slate-500 flex items-center gap-1 font-semibold">
-                <Trophy className="w-3 h-3 text-amber-500" /> 风格分
+              <div className="text-[10px] text-white/60 flex items-center gap-1 font-semibold">
+                <Trophy className="w-3 h-3 text-[#d7b56a]" /> 风格分
               </div>
-              <div className="text-base font-extrabold text-amber-600">{hud.styleScore}</div>
+              <div className="text-base font-extrabold text-[#f4e7c8]">{hud.styleScore}</div>
             </div>
           </div>
 
@@ -447,26 +455,25 @@ export const PlayOverlay: React.FC = () => {
                 onPointerDown={() => (controlInputRef.current.tuck = true)}
                 onPointerUp={() => (controlInputRef.current.tuck = false)}
                 onPointerLeave={() => (controlInputRef.current.tuck = false)}
-                className="px-3 py-1.5 rounded-xl bg-white/85 border border-white text-[11px] font-extrabold text-amber-600 shadow active:bg-amber-400 active:text-slate-950"
+                className="px-3 py-1.5 border border-[#d7b56a]/70 bg-black/35 text-[11px] tracking-[0.2em] text-[#f4e7c8]"
               >
-                俯冲 (W)
+                加速
               </button>
               <button
                 onPointerDown={() => (controlInputRef.current.brake = true)}
                 onPointerUp={() => (controlInputRef.current.brake = false)}
                 onPointerLeave={() => (controlInputRef.current.brake = false)}
-                className="px-3 py-1.5 rounded-xl bg-white/85 border border-white text-[11px] font-extrabold text-slate-700 shadow active:bg-slate-200"
+                className="px-3 py-1.5 border border-white/25 bg-black/35 text-[11px] tracking-[0.2em] text-white/80"
               >
-                推坡 (S)
+                后压
               </button>
             </div>
 
             <button
               onPointerDown={() => (controlInputRef.current.jumpQueued = true)}
-              className="w-16 h-16 rounded-full bg-gradient-to-br from-sky-400 to-blue-600 text-white font-extrabold text-xs shadow-lg shadow-sky-500/30 border-2 border-white flex flex-col items-center justify-center active:scale-95 transition"
+              className="w-16 h-16 rounded-full border border-[#d7b56a] bg-black/40 text-[#f4e7c8] text-xs tracking-[0.2em] flex flex-col items-center justify-center"
             >
-              <span>起跳</span>
-              <span className="text-[9px] opacity-85">Space</span>
+              <span>跳</span>
             </button>
           </div>
         </div>
@@ -483,6 +490,45 @@ export const PlayOverlay: React.FC = () => {
           <span className="text-amber-600">{hud.styleScore} 分</span>
         </div>
       </div>
+
+      <PauseSheet
+        open={paused}
+        onClose={() => {
+          controlInputRef.current.paused = false;
+          setPaused(false);
+        }}
+        onContinue={() => {
+          controlInputRef.current.paused = false;
+          setPaused(false);
+        }}
+        onChallenge={() => {
+          selectResortTrail('thaiwoo', 'tw-4a-lunba');
+          controlInputRef.current.paused = false;
+          setPaused(false);
+          handleRestart();
+        }}
+        onPhoto={() => {
+          const canvas = document.querySelector('canvas');
+          if (!(canvas instanceof HTMLCanvasElement)) return;
+          const link = document.createElement('a');
+          link.href = canvas.toDataURL('image/png');
+          link.download = 'thaiwoo.png';
+          link.click();
+        }}
+        onSummit={() => {
+          controlInputRef.current.paused = false;
+          setPaused(false);
+          handleRestart();
+        }}
+        onShare={() => {
+          void navigator.clipboard?.writeText(window.location.href);
+        }}
+        onMenu={() => {
+          controlInputRef.current.paused = false;
+          setPaused(false);
+          setView('menu');
+        }}
+      />
 
       {/* ====== FINISH RESULT CARD MODAL ====== */}
       {lastRunResult && (

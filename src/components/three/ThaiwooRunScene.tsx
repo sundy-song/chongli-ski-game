@@ -4,6 +4,9 @@ import { Sparkles } from '@react-three/drei';
 import * as THREE from 'three';
 import { ChibiRiderModel } from './ChibiRiderModel';
 import { ThaiwooWorldMesh } from './ThaiwooWorldMesh';
+import { CinematicAtmosphere } from './CinematicAtmosphere';
+import { SkiGroove, type GrooveSample } from './SkiGroove';
+import type { ChaseCamera } from '../../three/chaseCamera';
 import { useGameStore, type RunResult } from '../../store/useGameStore';
 import { getGearById } from '../../data/catalog';
 import {
@@ -36,7 +39,7 @@ import type { LiveHudState } from './ChongliRunScene';
 
 interface TrailObjectProps {
   compiled: CompiledTrail;
-  firstPerson: boolean;
+  cameraMode: ChaseCamera;
   runNonce: number;
   controlInputRef: React.MutableRefObject<{
     left: boolean;
@@ -45,6 +48,7 @@ interface TrailObjectProps {
     tuck: boolean;
     brake: boolean;
     jumpQueued: boolean;
+    paused?: boolean;
     technique?: AlpineTechnique;
     mind?: MindState;
   }>;
@@ -54,7 +58,7 @@ interface TrailObjectProps {
 
 const ThaiwooRunLoop: React.FC<TrailObjectProps> = ({
   compiled,
-  firstPerson,
+  cameraMode,
   runNonce,
   controlInputRef,
   onHudUpdate,
@@ -64,6 +68,8 @@ const ThaiwooRunLoop: React.FC<TrailObjectProps> = ({
   const { camera } = useThree();
   const riderGroupRef = useRef<THREE.Group>(null);
   const sprayRef = useRef<THREE.Group>(null);
+  const grooveRef = useRef<GrooveSample[]>([]);
+  const motionRef = useRef({ speed: 0 });
 
   const [carveLeanState, setCarveLeanState] = useState(0);
   const [crouchState, setCrouchState] = useState(0);
@@ -261,11 +267,11 @@ const ThaiwooRunLoop: React.FC<TrailObjectProps> = ({
   const normalTmp = useMemo(() => new THREE.Vector3(), []);
 
   useFrame((_, rawDelta) => {
-    const dt = Math.min(rawDelta, 0.05);
+    const dt = Math.min(rawDelta, 0.1);
     const p = phys.current;
     const inp = controlInputRef.current;
 
-    if (!p.finished) {
+    if (!p.finished && !inp.paused) {
       p.elapsed += dt;
 
       // +1 = left turn. Speed is integrated from slope gravity only.
@@ -489,7 +495,7 @@ const ThaiwooRunLoop: React.FC<TrailObjectProps> = ({
         setTechniqueVis(technique);
         setDowned(p.crashTimer > 0);
         setMogulPump(stepped.absorb);
-        setSprayIntensity(!p.airborne && Math.abs(p.lean) > 0.25 && p.speed > 9 ? 1 : 0);
+        setSprayIntensity(!p.airborne && p.speed > 5 ? (Math.abs(p.lean) > 0.18 ? 1 : 0.4) : 0);
 
         const norm = worldToMapNorm(p.x, p.z);
         const prog = Math.min(1, Math.max(p.progressT, distFromSelected < 120 ? p.progressT : 0));
@@ -520,12 +526,33 @@ const ThaiwooRunLoop: React.FC<TrailObjectProps> = ({
     }
 
     // Rider Mesh Transform aligned cleanly above DEM surface (+0.22m prevents snow triangle clipping)
+    motionRef.current.speed = p.speed;
+    const snow = p.surfaceKind === 'groomed' || p.surfaceKind === 'powder' || p.surfaceKind === 'ice';
+    if (snow && !p.airborne && p.speed > 0.35 && !inp.paused) {
+      const last = grooveRef.current[grooveRef.current.length - 1];
+      const moved = !last || Math.hypot(p.x - last.x, p.z - last.z) > 0.55;
+      if (moved) {
+        const slow = 1 - Math.min(1, p.speed / 8);
+        const press = inp.tuck || inp.brake ? 1.35 : 0.7;
+        const ski = profile.discipline === 'ski' ? 1 : 0.55;
+        grooveRef.current.push({
+          x: p.x,
+          y: p.y,
+          z: p.z,
+          yaw: p.yaw,
+          depth: Math.min(1.2, (0.35 + slow * 0.65) * press * ski),
+        });
+        if (grooveRef.current.length > 72) grooveRef.current.shift();
+      }
+    }
     if (riderGroupRef.current) {
       const mogulRipple =
         isMogulRun && !p.airborne && p.progressT > 0.25 && p.progressT < 0.78
           ? Math.abs(Math.sin(p.progressT * 85)) * 0.14
           : 0;
-      riderGroupRef.current.position.set(p.x, p.y + 0.22 + mogulRipple, p.z);
+      const sinkBase = profile.discipline === 'ski' ? 0.06 : 0.03;
+      const sink = sinkBase * (1.15 - Math.min(1, p.speed / 9)) * (inp.tuck || inp.brake ? 1.4 : 1);
+      riderGroupRef.current.position.set(p.x, p.y + 0.22 + mogulRipple - sink, p.z);
       const fwdX = Math.sin(p.yaw);
       const fwdZ = Math.cos(p.yaw);
       const slopeAhead = sampleLocalY(p.x + fwdX * 3, p.z + fwdZ * 3) - p.y;
@@ -543,46 +570,89 @@ const ThaiwooRunLoop: React.FC<TrailObjectProps> = ({
     const fwdX = Math.sin(p.camYaw);
     const fwdZ = Math.cos(p.camYaw);
     const persp = camera as THREE.PerspectiveCamera;
-    const wantFov = firstPerson ? 68 : 44;
+    const rightX = fwdZ;
+    const rightZ = -fwdX;
+    const eye = 1.45 * (0.72 + ((profile.heightCm - 125) / 75) * 0.34);
+    let wantFov = 42;
+    let camX = p.x - fwdX * 8.4;
+    let camY = p.y + 3.5;
+    let camZ = p.z - fwdZ * 8.4;
+    let lookX = p.x + fwdX * 8;
+    let lookY = p.y + 1.15;
+    let lookZ = p.z + fwdZ * 8;
+    let hideBody = false;
+    if (cameraMode === 'first') {
+      wantFov = 70;
+      hideBody = true;
+      camX = p.x + fwdX * 0.25;
+      camY = p.y + eye;
+      camZ = p.z + fwdZ * 0.25;
+      lookX = p.x + fwdX * 24;
+      lookY = p.y + 1.15;
+      lookZ = p.z + fwdZ * 24;
+    } else if (cameraMode === 'tip') {
+      wantFov = 62;
+      hideBody = true;
+      camX = p.x + fwdX * 1.2;
+      camY = p.y + 0.55;
+      camZ = p.z + fwdZ * 1.2;
+      lookX = p.x + fwdX * 16;
+      lookY = p.y + 0.4;
+      lookZ = p.z + fwdZ * 16;
+    } else if (cameraMode === 'snow') {
+      wantFov = 54;
+      camX = p.x - fwdX * 2.1;
+      camY = p.y + 0.55;
+      camZ = p.z - fwdZ * 2.1;
+      lookY = p.y + 0.4;
+    } else if (cameraMode === 'overhead') {
+      wantFov = 48;
+      camX = p.x;
+      camY = p.y + 22;
+      camZ = p.z;
+      lookX = p.x + fwdX * 6;
+      lookY = p.y;
+      lookZ = p.z + fwdZ * 6;
+    } else if (cameraMode === 'left') {
+      camX = p.x - rightX * 8;
+      camY = p.y + 2.2;
+      camZ = p.z - rightZ * 8;
+    } else if (cameraMode === 'right') {
+      camX = p.x + rightX * 8;
+      camY = p.y + 2.2;
+      camZ = p.z + rightZ * 8;
+    } else if (cameraMode === 'front') {
+      wantFov = 40;
+      camX = p.x + fwdX * 9;
+      camY = p.y + 1.8;
+      camZ = p.z + fwdZ * 9;
+      lookX = p.x;
+      lookY = p.y + 1.05;
+      lookZ = p.z;
+    } else if (cameraMode === 'tele') {
+      wantFov = 22;
+      camX = p.x - fwdX * 24;
+      camY = p.y + 7;
+      camZ = p.z - fwdZ * 24;
+    }
+    if (riderGroupRef.current) riderGroupRef.current.visible = !hideBody;
     if (Math.abs(persp.fov - wantFov) > 0.4) {
       persp.fov = wantFov;
       persp.updateProjectionMatrix();
     }
-    if (keyLightRef.current) {
-      keyLightRef.current.position.set(
-        p.x - fwdX * 1.6 + fwdZ * 1.8,
-        p.y + 2.4,
-        p.z - fwdZ * 1.6 - fwdX * 1.8
-      );
-    }
-    if (firstPerson) {
-      camera.up.set(0, 1, 0);
-      const eyeY = p.y + 1.35 * (0.72 + ((profile.heightCm - 125) / 75) * 0.34);
-      camera.position.set(p.x + fwdX * 0.2, eyeY, p.z + fwdZ * 0.2);
-      const lookY = sampleLocalY(p.x + fwdX * 22, p.z + fwdZ * 22) + 1.1;
-      camera.lookAt(p.x + fwdX * 22, lookY, p.z + fwdZ * 22);
-    } else {
-      const roll = p.crashTimer > 0 ? 0.18 : -p.lean * 0.045;
-      camera.up.set(Math.sin(roll), Math.cos(roll), 0);
-      const back = 9.2;
-      const targetCamX = p.x - fwdX * back;
-      const targetCamZ = p.z - fwdZ * back;
-      const camGround = sampleLocalY(targetCamX, targetCamZ);
-      const targetCamY = Math.max(p.y + 4.3, camGround + 2.6) + (p.airborne ? 0.8 : 0);
-      camera.position.lerp(new THREE.Vector3(targetCamX, targetCamY, targetCamZ), 0.18);
-      camera.lookAt(p.x + fwdX * 7, p.y + 1.05, p.z + fwdZ * 7);
-    }
+    const roll = cameraMode === 'chase' ? (p.crashTimer > 0 ? 0.18 : -p.lean * 0.04) : 0;
+    camera.up.set(Math.sin(roll), Math.cos(roll), 0);
+    const camGround = sampleLocalY(camX, camZ);
+    if (cameraMode === 'chase' || cameraMode === 'tele') camY = Math.max(camY, camGround + 1.8);
+    camera.position.lerp(new THREE.Vector3(camX, camY, camZ), cameraMode === 'chase' ? 0.16 : 0.22);
+    camera.lookAt(lookX, lookY, lookZ);
   });
 
   return (
     <>
-      <color attach="background" args={['#93c5fd']} />
-      <fog attach="fog" args={['#dbeeff', 260, 2850]} />
-
-      <hemisphereLight args={['#e0f2fe', '#3f6212', 0.72]} />
-      <directionalLight position={[320, 680, 260]} intensity={1.85} color="#fff7e8" castShadow />
-      <directionalLight position={[-280, 220, -180]} intensity={0.7} color="#7dd3fc" />
-      <pointLight ref={keyLightRef} intensity={0.85} distance={14} color="#fffaf0" />
+      <CinematicAtmosphere follow />
+      <pointLight ref={keyLightRef} intensity={0.55} distance={14} color="#fffaf0" />
+      <SkiGroove samples={grooveRef} />
 
       {/* Unified Full-Scale Thaiwoo Mountain World (1:1 real meters!) */}
       <ThaiwooWorldMesh mode="play" selectedTrailId={compiled.data.id} />
@@ -667,7 +737,7 @@ const ThaiwooRunLoop: React.FC<TrailObjectProps> = ({
       </group>
 
       {/* Playable Chibi Blind-Box Rider */}
-      <group ref={riderGroupRef} visible={!firstPerson}>
+      <group ref={riderGroupRef}>
         <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.05, 0]}>
           <circleGeometry args={[0.62, 20]} />
           <meshBasicMaterial color="#0f172a" transparent opacity={0.28} />
@@ -680,6 +750,7 @@ const ThaiwooRunLoop: React.FC<TrailObjectProps> = ({
           alpineTechnique={techniqueVis}
           downed={downed}
           mogulPump={mogulPump}
+          motionRef={motionRef}
         />
       </group>
 
@@ -690,7 +761,7 @@ const ThaiwooRunLoop: React.FC<TrailObjectProps> = ({
 
 interface ThaiwooRunSceneProps {
   trailId: string;
-  firstPerson: boolean;
+  cameraMode: ChaseCamera;
   runNonce: number;
   controlInputRef: React.MutableRefObject<{
     left: boolean;
@@ -708,29 +779,29 @@ interface ThaiwooRunSceneProps {
 
 export const ThaiwooRunScene: React.FC<ThaiwooRunSceneProps> = ({
   trailId,
-  firstPerson,
+  cameraMode,
   runNonce,
   controlInputRef,
   onHudUpdate,
   onFinish,
 }) => {
   const compiled = useMemo(() => getCompiledTrail(trailId), [trailId]);
+  const quality = useGameStore((s) => s.graphicsQuality);
 
   return (
     <Canvas
-      shadows
-      dpr={[1, 1.75]}
+      dpr={quality === 'film' ? [1, 1.25] : [1, 1]}
       gl={{
         antialias: true,
         toneMapping: THREE.ACESFilmicToneMapping,
-        toneMappingExposure: 1.04,
+        toneMappingExposure: 1.16,
       }}
-      camera={{ fov: firstPerson ? 74 : 56, near: 0.2, far: 3600 }}
+      camera={{ fov: 42, near: 0.2, far: 3600 }}
       className="w-full h-full"
     >
       <ThaiwooRunLoop
         compiled={compiled}
-        firstPerson={firstPerson}
+        cameraMode={cameraMode}
         runNonce={runNonce}
         controlInputRef={controlInputRef}
         onHudUpdate={onHudUpdate}

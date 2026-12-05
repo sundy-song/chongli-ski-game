@@ -42,6 +42,7 @@ const InstancedForest: React.FC<{
   const pineLowRef = useRef<THREE.InstancedMesh>(null);
   const pineMidRef = useRef<THREE.InstancedMesh>(null);
   const pineTopRef = useRef<THREE.InstancedMesh>(null);
+  const pineSnowRef = useRef<THREE.InstancedMesh>(null);
 
   const birchTrunkRef = useRef<THREE.InstancedMesh>(null);
   const birchLowRef = useRef<THREE.InstancedMesh>(null);
@@ -60,24 +61,37 @@ const InstancedForest: React.FC<{
       const py = t.y * yScale;
       const pz = t.z * xzScale;
       const rot = (i * 1.73) % (Math.PI * 2);
+      const lean = ((i % 5) - 2) * 0.045;
 
       dummy.position.set(px, py + 1.3 * k, pz);
-      dummy.scale.set(k, k, k);
-      dummy.rotation.set(0, rot, 0);
+      dummy.scale.set(k * (0.92 + (i % 4) * 0.06), k, k * (0.92 + (i % 3) * 0.05));
+      dummy.rotation.set(lean, rot, -lean * 0.6);
       dummy.updateMatrix();
       pineTrunkRef.current?.setMatrixAt(i, dummy.matrix);
 
-      dummy.position.set(px, py + 3.6 * k, pz);
+      dummy.position.set(px, py + 2.7 * k, pz);
+      dummy.rotation.set(lean, rot + 0.4, -lean * 0.4);
+      dummy.scale.set(k * 1.05, k * 0.72, k * 1.05);
       dummy.updateMatrix();
       pineLowRef.current?.setMatrixAt(i, dummy.matrix);
 
-      dummy.position.set(px, py + 5.7 * k, pz);
+      dummy.position.set(px, py + 4.35 * k, pz);
+      dummy.rotation.set(lean * 0.6, rot + 1.1, lean * 0.3);
+      dummy.scale.set(k * 0.82, k * 0.62, k * 0.82);
       dummy.updateMatrix();
       pineMidRef.current?.setMatrixAt(i, dummy.matrix);
 
-      dummy.position.set(px, py + 7.4 * k, pz);
+      dummy.position.set(px, py + 5.7 * k, pz);
+      dummy.rotation.set(0, rot + 0.2, 0);
+      dummy.scale.set(k * 0.55, k * 0.5, k * 0.55);
       dummy.updateMatrix();
       pineTopRef.current?.setMatrixAt(i, dummy.matrix);
+
+      dummy.position.set(px, py + 3.55 * k, pz);
+      dummy.rotation.set(0, rot, 0);
+      dummy.scale.set(k * 0.95, k * 0.22, k * 0.95);
+      dummy.updateMatrix();
+      pineSnowRef.current?.setMatrixAt(i, dummy.matrix);
     });
 
     birches.forEach((t, i) => {
@@ -131,6 +145,7 @@ const InstancedForest: React.FC<{
       pineLowRef,
       pineMidRef,
       pineTopRef,
+      pineSnowRef,
       birchTrunkRef,
       birchLowRef,
       birchTopRef,
@@ -151,16 +166,20 @@ const InstancedForest: React.FC<{
             <meshStandardMaterial color="#5c4033" roughness={0.92} />
           </instancedMesh>
           <instancedMesh ref={pineLowRef} args={[undefined, undefined, pines.length]}>
-            <coneGeometry args={[2.55, 4.4, 7]} />
-            <meshStandardMaterial color="#23533d" roughness={0.88} flatShading />
+            <coneGeometry args={[3.15, 2.6, 8]} />
+            <meshStandardMaterial color="#16382c" roughness={0.9} flatShading />
           </instancedMesh>
           <instancedMesh ref={pineMidRef} args={[undefined, undefined, pines.length]}>
-            <coneGeometry args={[1.95, 3.6, 7]} />
-            <meshStandardMaterial color="#2f6b4f" roughness={0.86} flatShading />
+            <coneGeometry args={[2.35, 2.3, 8]} />
+            <meshStandardMaterial color="#1f4d3c" roughness={0.86} flatShading />
           </instancedMesh>
           <instancedMesh ref={pineTopRef} args={[undefined, undefined, pines.length]}>
-            <coneGeometry args={[1.3, 2.4, 7]} />
-            <meshStandardMaterial color="#f1f7ff" roughness={0.82} flatShading />
+            <coneGeometry args={[1.35, 1.8, 7]} />
+            <meshStandardMaterial color="#e4edf4" roughness={0.58} flatShading />
+          </instancedMesh>
+          <instancedMesh ref={pineSnowRef} args={[undefined, undefined, pines.length]}>
+            <coneGeometry args={[2.7, 0.7, 8]} />
+            <meshStandardMaterial color="#f4f7fb" roughness={0.55} flatShading />
           </instancedMesh>
         </>
       )}
@@ -665,6 +684,41 @@ const ThaiwooLandmarksMesh: React.FC<{
   );
 };
 
+function cloudDiscTexture() {
+  const canvas = document.createElement('canvas');
+  canvas.width = 256;
+  canvas.height = 256;
+  const ctx = canvas.getContext('2d');
+  if (!ctx) return null;
+  const g = ctx.createRadialGradient(128, 128, 16, 128, 128, 128);
+  g.addColorStop(0, 'rgba(255,255,255,0.9)');
+  g.addColorStop(0.5, 'rgba(232,240,248,0.5)');
+  g.addColorStop(1, 'rgba(232,240,248,0)');
+  ctx.fillStyle = g;
+  ctx.fillRect(0, 0, 256, 256);
+  const tex = new THREE.CanvasTexture(canvas);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  return tex;
+}
+
+/** Valley cloud deck under the Thaiwoo ridges. The piste itself stays above it. */
+const CloudSea: React.FC = () => {
+  const tex = useMemo(() => cloudDiscTexture(), []);
+  if (!tex) return null;
+  return (
+    <group>
+      <mesh position={[-40, 470, 80]} rotation={[-Math.PI / 2, 0, 0]}>
+        <circleGeometry args={[2200, 48]} />
+        <meshBasicMaterial map={tex} transparent depthWrite={false} opacity={0.86} side={THREE.DoubleSide} />
+      </mesh>
+      <mesh position={[220, 500, -160]} rotation={[-Math.PI / 2, 0, 0.3]}>
+        <circleGeometry args={[640, 32]} />
+        <meshBasicMaterial map={tex} transparent depthWrite={false} opacity={0.45} side={THREE.DoubleSide} />
+      </mesh>
+    </group>
+  );
+};
+
 /** Distant Chongli snow-peak horizon ring for 1:1 scale play mode */
 const SurroundingAlpineRing: React.FC = () => {
   const geo = useMemo(() => {
@@ -771,8 +825,8 @@ export const ThaiwooWorldMesh: React.FC<ThaiwooWorldMeshProps> = ({
   return (
     <group>
       {/* Real Bicubic DEM Thaiwoo Mountain Terrain + 2048px James-Niehues Surface Illustration */}
-      <mesh geometry={terrainGeo} receiveShadow castShadow>
-        <meshStandardMaterial map={terrainTex} roughness={0.85} metalness={0.02} />
+      <mesh geometry={terrainGeo} receiveShadow>
+        <meshStandardMaterial map={terrainTex} roughness={0.48} metalness={0.03} />
       </mesh>
 
       {/* Watertight Geological Strata Diorama Cutaway Plinth (eliminates any floating slab gap) */}
@@ -784,6 +838,7 @@ export const ThaiwooWorldMesh: React.FC<ThaiwooWorldMeshProps> = ({
 
       {/* Distant Surrounding Chongli Peaks Ring in Play Mode */}
       {mode === 'play' && <SurroundingAlpineRing />}
+      {mode === 'play' && <CloudSea />}
 
       {/* Volumetric 3-Species Chongli Forest */}
       <InstancedForest mode={mode} xzScale={xzScale} yScale={yScale} />
