@@ -107,7 +107,7 @@ const MindCurve: React.FC<{ index: number; voice?: string; onReset: () => void }
   return (
     <div className="pointer-events-auto self-start flex items-center gap-2 pl-2 pr-1.5 py-1 rounded-sm bg-black/40 border border-[#d7b56a]/40 backdrop-blur-md max-w-[min(100%,28rem)] text-[#f7f3ea]">
       <svg viewBox="0 0 100 100" className="w-28 h-14 shrink-0" aria-label="自信对认知">
-        <path d={line} fill="none" stroke="#94a3b8" strokeWidth="2.4" strokeLinejoin="round" />
+        <path d={line} fill="none" stroke="#d7b56a" strokeWidth="2.4" strokeLinejoin="round" />
         {plot.map((p, i) => (
           <circle
             key={MIND_STAGES[i].id}
