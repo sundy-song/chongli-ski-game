@@ -352,7 +352,7 @@ const RAW_CHARACTERS: RawCharacterTuple[] = [
   }],
 
   // ==================== 7. ENFJ (4) ====================
-  ['enfj-f-young', 'Sundy 小迪', 'ENFJ', 'female', 'young', '戴星星火箭暖棕帽，把热爱和代码带到雪山', 'snowboard', 'sandMinimal', {
+  ['enfj-f-young', '林汐', 'ENFJ', 'female', 'young', '戴暖棕徽章毛线帽，迎着太舞日落冲进粉雪海', 'snowboard', 'sandMinimal', {
     skinTone: '#FFE6DB', blushColor: '#FF969A', blushStyle: 'peach_across',
     eyeStyle: 'sweet_wink', eyeColor: '#3E2723', eyebrowStyle: 'soft_arch', mouthStyle: 'big_grin',
     hairStyle: 'long_wavy', hairColor: '#1E1B1A',
@@ -651,7 +651,7 @@ export const characterById: Record<string, CharacterPreset> = Object.fromEntries
   CHARACTERS_64.map((c) => [c.id, c])
 );
 
-/** Default spotlight character inspired by Sundy's 3D persona */
+/** Default spotlight character */
 export const DEFAULT_CHARACTER_ID = 'enfj-f-young';
 
 export function getCharacterById(id?: string): CharacterPreset {

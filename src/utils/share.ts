@@ -32,7 +32,8 @@ function fromBase64Url(encoded: string): string {
  */
 export function buildShareUrl(profile: RiderProfile): string {
   const payload: ShareableLoadoutPayload = {
-    v: 2,
+    v: 3,
+    av: profile.avatarStyle === 'chibi' ? 'cb' : 'rl',
     ch: profile.characterId,
     g: profile.gender === 'female' ? 'f' : 'm',
     h: profile.heightCm,
@@ -96,7 +97,7 @@ export function parseShareUrlFromLocation(
       return { profile: fallback, fromShareLink: false };
     }
     const raw = JSON.parse(fromBase64Url(token)) as Partial<ShareableLoadoutPayload>;
-    if ((raw.v !== 1 && raw.v !== 2) || !raw.eq) {
+    if ((raw.v !== 1 && raw.v !== 2 && raw.v !== 3) || !raw.eq) {
       return { profile: fallback, fromShareLink: false };
     }
 
@@ -111,6 +112,7 @@ export function parseShareUrlFromLocation(
     const profile: RiderProfile = {
       characterId,
       nickname: '好友分享穿搭',
+      avatarStyle: raw.av === 'cb' ? 'chibi' : 'realistic',
       gender: raw.g === 'f' ? 'female' : 'male',
       heightCm,
       discipline,

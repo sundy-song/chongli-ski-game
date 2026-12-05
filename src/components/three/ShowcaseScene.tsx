@@ -1,20 +1,28 @@
 import React, { useEffect, useMemo, useRef } from 'react';
 import { Canvas, useFrame, useThree } from '@react-three/fiber';
-import { ContactShadows, OrbitControls, Sparkles } from '@react-three/drei';
+import { ContactShadows, OrbitControls } from '@react-three/drei';
 import * as THREE from 'three';
 import type { OrbitControls as OrbitControlsImpl } from 'three-stdlib';
-import { ChibiRiderModel } from './ChibiRiderModel';
+import { RiderAvatar } from './RiderAvatar';
+import { ColdSmokeAtmosphere } from './ColdSmokeAtmosphere';
 import { useGameStore, type CameraPreset } from '../../store/useGameStore';
-import type { ShowcaseBackdrop } from '../../types';
+import { SKY_THEMES, type SkyThemeConfig } from '../../three/coldsmoke/skyThemes';
+import {
+  createColdSmokeTreeMaterial,
+  getColdSmokeTreeGeometries,
+  updateColdSmokeTreeUniforms,
+  type ColdSmokeTreeVariant,
+} from '../../three/coldsmoke/coldSmokeTrees';
+import type { ShowcaseBackdrop, WeatherMode } from '../../types';
 
 const CAMERA_TARGETS: Record<
   CameraPreset,
   { pos: [number, number, number]; target: [number, number, number] }
 > = {
-  full: { pos: [0.26, 1.14, 3.12], target: [0, 0.78, 0] },
-  head: { pos: [0.16, 1.26, 1.18], target: [0, 1.18, 0] },
-  board: { pos: [1.08, 0.46, 1.38], target: [0.04, 0.24, 0] },
-  back: { pos: [-0.22, 1.12, -3.08], target: [0, 0.78, 0] },
+  full: { pos: [0.35, 1.15, 3.05], target: [0, 0.84, 0] },
+  head: { pos: [0.18, 1.45, 1.15], target: [0, 1.38, 0] },
+  board: { pos: [1.08, 0.44, 1.38], target: [0.04, 0.22, 0] },
+  back: { pos: [-0.24, 1.15, -3.05], target: [0, 0.84, 0] },
 };
 
 const CameraRig: React.FC<{
@@ -36,13 +44,28 @@ const CameraRig: React.FC<{
 
   useFrame(() => {
     if (!animatingRef.current || !controlsRef.current) return;
-    camera.position.lerp(desiredPos.current, 0.12);
-    controlsRef.current.target.lerp(desiredTarget.current, 0.12);
-    controlsRef.current.update();
+    const ctrl = controlsRef.current;
+    ctrl.target.lerp(desiredTarget.current, 0.14);
+
+    // Orbit around target on spherical arc so opposite presets (e.g. 'back') never cross target center
+    const curOff = camera.position.clone().sub(ctrl.target);
+    const dstOff = desiredPos.current.clone().sub(desiredTarget.current);
+    const curSph = new THREE.Spherical().setFromVector3(curOff);
+    const dstSph = new THREE.Spherical().setFromVector3(dstOff);
+    let dTheta = dstSph.theta - curSph.theta;
+    if (dTheta > Math.PI) dTheta -= Math.PI * 2;
+    if (dTheta < -Math.PI) dTheta += Math.PI * 2;
+    // Nudge exact PI ambiguity consistently to the right orbit
+    if (Math.abs(Math.abs(dTheta) - Math.PI) < 0.05) dTheta = Math.PI;
+    curSph.radius = THREE.MathUtils.lerp(curSph.radius, dstSph.radius, 0.14);
+    curSph.phi = THREE.MathUtils.lerp(curSph.phi, dstSph.phi, 0.14);
+    curSph.theta += dTheta * 0.14;
+    camera.position.copy(ctrl.target).add(new THREE.Vector3().setFromSpherical(curSph));
+    ctrl.update();
 
     if (
-      camera.position.distanceTo(desiredPos.current) < 0.025 &&
-      controlsRef.current.target.distanceTo(desiredTarget.current) < 0.025
+      camera.position.distanceTo(desiredPos.current) < 0.03 &&
+      ctrl.target.distanceTo(desiredTarget.current) < 0.03
     ) {
       animatingRef.current = false;
     }
@@ -51,187 +74,158 @@ const CameraRig: React.FC<{
   return null;
 };
 
-const StudioEnvironmentLighting: React.FC<{ backdrop: ShowcaseBackdrop }> = ({ backdrop }) => {
-  const bgColors: Record<ShowcaseBackdrop, string> = {
-    blindbox_pastel: '#e6effc',
-    chongli_summit: '#72b4f5',
-    lodge_deck: '#3b2442',
-    studio_clean: '#f1f5f9',
-  };
+const BACKDROP_THEME_MAP: Record<ShowcaseBackdrop, { theme: SkyThemeConfig; weather: WeatherMode }> = {
+  lodge_deck: { theme: SKY_THEMES.sunset, weather: 'light' },
+  chongli_summit: { theme: SKY_THEMES.day, weather: 'light' },
+  blindbox_pastel: { theme: SKY_THEMES.night, weather: 'light' },
+  studio_clean: { theme: SKY_THEMES.dusk, weather: 'clear' },
+};
 
-  const mountains = useMemo(
-    () => [
-      { pos: [-8, 1.5, -12] as [number, number, number], r: 5.5, h: 6.5, c: '#e2efff' },
-      { pos: [0, 2.1, -15] as [number, number, number], r: 7.5, h: 8.2, c: '#f5f9ff' },
-      { pos: [9, 1.7, -11] as [number, number, number], r: 5.8, h: 6.8, c: '#d8e6f8' },
-      { pos: [-14, 1.0, -7] as [number, number, number], r: 4.2, h: 4.8, c: '#e8eff9' },
-      { pos: [13, 1.1, -6] as [number, number, number], r: 4.6, h: 5.2, c: '#e8eff9' },
-    ],
-    []
-  );
+const ShowcaseStage: React.FC<{ backdrop: ShowcaseBackdrop }> = ({ backdrop }) => {
+  const cfg = BACKDROP_THEME_MAP[backdrop] ?? BACKDROP_THEME_MAP.lodge_deck;
+
+  // Sculpted 180-segment multi-ridge snowy alpine amphitheater ring around the pedestal
+  const amphitheaterGeo = useMemo(() => {
+    const segs = 180;
+    const innerR = 11.5;
+    const outerR = 30.0;
+    const pos: number[] = [];
+    const col: number[] = [];
+    const idx: number[] = [];
+
+    for (let i = 0; i <= segs; i++) {
+      const a = (i / segs) * Math.PI * 2;
+      const ridgeH =
+        2.8 +
+        Math.abs(Math.sin(a * 5 + 0.5)) * 2.1 +
+        Math.abs(Math.sin(a * 9 - 0.7)) * 1.05 +
+        Math.sin(a * 17 + 1.1) * 0.45 +
+        Math.cos(a * 29) * 0.22;
+      const yCrest = Math.max(1.2, Math.min(6.8, ridgeH));
+
+      pos.push(Math.cos(a) * innerR, -0.18, Math.sin(a) * innerR);
+      col.push(0.45, 0.56, 0.72);
+
+      pos.push(Math.cos(a) * outerR, yCrest, Math.sin(a) * outerR);
+      col.push(0.92, 0.96, 1.0);
+    }
+
+    for (let i = 0; i < segs; i++) {
+      const a0 = i * 2;
+      const a1 = a0 + 1;
+      const b0 = a0 + 2;
+      const b1 = a0 + 3;
+      idx.push(a0, a1, b0);
+      idx.push(b0, a1, b1);
+    }
+
+    const g = new THREE.BufferGeometry();
+    g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+    g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
+    g.setIndex(idx);
+    g.computeVertexNormals();
+    return g;
+  }, []);
+
+  const treeGeos = useMemo(() => getColdSmokeTreeGeometries('hero'), []);
+  const treeMat = useMemo(() => {
+    const m = createColdSmokeTreeMaterial(cfg.theme, false);
+    m.uniforms.uFogDensity.value = 0.0003;
+    return m;
+  }, [cfg.theme]);
+
+  useEffect(() => {
+    return () => {
+      treeMat.dispose();
+    };
+  }, [treeMat]);
+
+  useFrame(({ clock }) => {
+    updateColdSmokeTreeUniforms(treeMat, cfg.theme, clock.getElapsedTime(), false);
+    treeMat.uniforms.uFogDensity.value = 0.0003;
+  });
 
   const trees = useMemo(
     () =>
       [
-        [-3.4, 0, -3.2],
-        [-4.6, 0, -2.0],
-        [3.6, 0, -2.8],
-        [4.5, 0, -4.1],
-        [-2.2, 0, -4.8],
-        [2.1, 0, -5.2],
-      ] as [number, number, number][],
+        [-1.75, -0.14, -2.75, 0.25, 0.4, 'spruceTall'],
+        [-2.75, -0.14, -3.55, 0.30, 1.9, 'spruceBroad'],
+        [-3.65, -0.12, -4.40, 0.24, 3.2, 'birchWinter'],
+        [1.82, -0.14, -2.85, 0.24, 2.7, 'spruceTall'],
+        [2.85, -0.14, -3.70, 0.31, 4.1, 'spruceBroad'],
+        [3.70, -0.12, -4.45, 0.26, 5.2, 'larchCopper'],
+      ] as [number, number, number, number, number, ColdSmokeTreeVariant][],
     []
   );
 
   return (
     <>
-      <color attach="background" args={[bgColors[backdrop]]} />
-      <fog
-        attach="fog"
-        args={[
-          bgColors[backdrop],
-          backdrop === 'chongli_summit' || backdrop === 'lodge_deck' ? 10 : 12,
-          28,
-        ]}
-      />
+      <ColdSmokeAtmosphere theme={cfg.theme} weather={cfg.weather} scaleMode="showcase" />
 
-      {/* Fast Frame-1 Studio Softbox Lighting (Zero PMREM delay across all devices) */}
-      <hemisphereLight
-        args={[
-          backdrop === 'lodge_deck' ? '#fed7aa' : '#ffffff',
-          backdrop === 'lodge_deck' ? '#4c1d95' : '#cbd5e1',
-          backdrop === 'lodge_deck' ? 0.95 : 1.25,
-        ]}
-      />
-      <ambientLight
-        intensity={backdrop === 'lodge_deck' ? 0.35 : 0.48}
-        color={backdrop === 'lodge_deck' ? '#fed7aa' : '#f8fafc'}
-      />
-      <directionalLight
-        position={[4.2, 7.5, 6.2]}
-        intensity={backdrop === 'lodge_deck' ? 1.75 : 1.45}
-        color={backdrop === 'lodge_deck' ? '#fb923c' : '#fffcf5'}
-        castShadow
-        shadow-mapSize={[1024, 1024]}
-        shadow-bias={-0.0004}
-      />
-      <directionalLight
-        position={[-4.8, 4.2, 3.5]}
-        intensity={0.78}
-        color="#dbeafe"
-      />
-      <directionalLight
-        position={[0, 4.5, -5.5]}
-        intensity={0.95}
-        color={backdrop === 'lodge_deck' ? '#fde047' : '#e0f2fe'}
-      />
+      {/* 3-Point Studio Lookbook Lighting Rig */}
+      <directionalLight position={[2.4, 3.2, 4.8]} intensity={2.1} color="#fff8ee" />
+      <directionalLight position={[-3.5, 2.0, 3.2]} intensity={1.05} color="#c7e2ff" />
+      <directionalLight position={[-1.5, 3.5, -3.5]} intensity={1.6} color="#ffd08a" />
 
-      {/* Pedestal / Ground per Backdrop */}
-      {backdrop === 'blindbox_pastel' && (
-        <group>
-          <mesh position={[0, -0.06, 0]} receiveShadow>
-            <cylinderGeometry args={[1.38, 1.52, 0.12, 64]} />
-            <meshPhysicalMaterial
-              color="#ffffff"
-              roughness={0.22}
-              metalness={0.05}
-              clearcoat={0.65}
-            />
-          </mesh>
-          <mesh position={[0, 0.004, 0]} rotation={[-Math.PI / 2, 0, 0]}>
-            <ringGeometry args={[1.28, 1.35, 64]} />
-            <meshBasicMaterial color="#60a5fa" transparent opacity={0.55} />
-          </mesh>
-          <mesh position={[0, -0.14, 0]} rotation={[-Math.PI / 2, 0, 0]} receiveShadow>
-            <circleGeometry args={[20, 64]} />
-            <meshStandardMaterial color="#dce8fc" roughness={0.95} />
-          </mesh>
-          <Sparkles
-            count={45}
-            scale={[4.8, 3.2, 4.8]}
-            position={[0, 1.1, 0]}
-            size={2.2}
-            speed={0.3}
-            opacity={0.65}
-            color="#ffffff"
+      {/* Obsidian & Hairline Gold Alpine Pedestal */}
+      <group>
+        <mesh position={[0, -0.055, 0]} receiveShadow>
+          <cylinderGeometry args={[1.45, 1.62, 0.11, 64]} />
+          <meshPhysicalMaterial
+            color="#0b111c"
+            roughness={0.28}
+            metalness={0.35}
+            clearcoat={0.7}
           />
-        </group>
-      )}
-
-      {backdrop === 'studio_clean' && (
-        <group>
-          <mesh position={[0, -0.05, 0]} receiveShadow>
-            <cylinderGeometry args={[1.4, 1.55, 0.1, 64]} />
-            <meshPhysicalMaterial color="#ffffff" roughness={0.3} clearcoat={0.4} />
-          </mesh>
-          <mesh position={[0, -0.11, 0]} rotation={[-Math.PI / 2, 0, 0]} receiveShadow>
-            <circleGeometry args={[20, 64]} />
-            <meshStandardMaterial color="#e2e8f0" roughness={0.9} />
-          </mesh>
-        </group>
-      )}
-
-      {backdrop === 'lodge_deck' && (
-        <group>
-          <mesh position={[0, -0.04, 0]} receiveShadow>
-            <cylinderGeometry args={[2.3, 2.45, 0.08, 48]} />
-            <meshStandardMaterial color="#714b38" roughness={0.78} />
-          </mesh>
-          <mesh position={[0, -0.09, 0]} rotation={[-Math.PI / 2, 0, 0]} receiveShadow>
-            <circleGeometry args={[24, 48]} />
-            <meshStandardMaterial color="#e2e8f0" roughness={0.92} />
-          </mesh>
-        </group>
-      )}
-
-      {backdrop === 'chongli_summit' && (
-        <mesh position={[0, -0.01, 0]} rotation={[-Math.PI / 2, 0, 0]} receiveShadow>
-          <circleGeometry args={[26, 64]} />
-          <meshStandardMaterial color="#f8fafc" roughness={0.88} />
         </mesh>
-      )}
-
-      {(backdrop === 'chongli_summit' || backdrop === 'lodge_deck') && (
-        <group>
-          {mountains.map((m, idx) => (
-            <mesh key={idx} position={m.pos}>
-              <coneGeometry args={[m.r, m.h, 6]} />
-              <meshStandardMaterial color={m.c} roughness={0.9} flatShading />
-            </mesh>
-          ))}
-          {trees.map((tp, idx) => (
-            <group key={idx} position={tp}>
-              <mesh position={[0, 0.45, 0]}>
-                <cylinderGeometry args={[0.07, 0.1, 0.9, 6]} />
-                <meshStandardMaterial color="#5b422d" roughness={0.9} />
-              </mesh>
-              <mesh position={[0, 1.35, 0]}>
-                <coneGeometry args={[0.62, 1.6, 7]} />
-                <meshStandardMaterial color="#1e5c45" roughness={0.88} flatShading />
-              </mesh>
-              <mesh position={[0, 2.05, 0]}>
-                <coneGeometry args={[0.45, 1.2, 7]} />
-                <meshStandardMaterial color="#f1f5f9" roughness={0.85} flatShading />
-              </mesh>
-            </group>
-          ))}
-          <Sparkles
-            count={90}
-            scale={[9, 5.5, 9]}
-            size={2.5}
-            speed={0.4}
-            opacity={0.75}
-            color="#ffffff"
+        <mesh position={[0, 0.002, 0]} rotation={[-Math.PI / 2, 0, 0]}>
+          <ringGeometry args={[1.38, 1.43, 64]} />
+          <meshBasicMaterial color="#ffd08a" transparent opacity={0.78} />
+        </mesh>
+        {/* Subtle floating cloud-mist collar around pedestal */}
+        <mesh position={[0, -0.08, 0]} rotation={[-Math.PI / 2, 0, 0]}>
+          <ringGeometry args={[1.65, 5.4, 64]} />
+          <meshBasicMaterial
+            color={backdrop === 'studio_clean' ? '#0b1220' : cfg.theme.horizonColor}
+            transparent
+            opacity={backdrop === 'studio_clean' ? 0.25 : 0.16}
+            depthWrite={false}
           />
+        </mesh>
+        <mesh position={[0, -0.14, 0]} rotation={[-Math.PI / 2, 0, 0]} receiveShadow>
+          <circleGeometry args={[28, 64]} />
+          <meshStandardMaterial
+            color={backdrop === 'studio_clean' ? '#070b12' : '#d6e4f5'}
+            roughness={0.92}
+          />
+        </mesh>
+      </group>
+
+      {backdrop !== 'studio_clean' && (
+        <group>
+          <mesh geometry={amphitheaterGeo} receiveShadow>
+            <meshStandardMaterial vertexColors roughness={0.88} flatShading side={THREE.DoubleSide} />
+          </mesh>
+          {trees.map(([tx, ty, tz, s, rotY, variant], idx) => (
+            <mesh
+              key={idx}
+              geometry={treeGeos[variant]}
+              material={treeMat}
+              position={[tx, ty, tz]}
+              rotation={[0, rotY, 0]}
+              scale={[s, s, s]}
+            />
+          ))}
         </group>
       )}
 
       <ContactShadows
         position={[0, 0.005, 0]}
         frames={1}
-        opacity={0.4}
+        resolution={256}
+        opacity={0.48}
         scale={5.2}
-        blur={2.4}
+        blur={2.2}
         far={2.6}
       />
     </>
@@ -251,21 +245,21 @@ export const ShowcaseScene: React.FC<ShowcaseSceneProps> = ({ onCanvasReady }) =
   return (
     <Canvas
       shadows
-      dpr={[1, 2]}
+      dpr={[1, 1.75]}
       gl={{
         preserveDrawingBuffer: true,
         antialias: true,
         toneMapping: THREE.ACESFilmicToneMapping,
-        toneMappingExposure: 1.06,
+        toneMappingExposure: 1.05,
       }}
-      camera={{ position: CAMERA_TARGETS.full.pos, fov: 38, near: 0.1, far: 100 }}
+      camera={{ position: CAMERA_TARGETS.full.pos, fov: 38, near: 0.1, far: 120 }}
       onCreated={({ gl }) => {
         onCanvasReady?.(gl.domElement);
       }}
       className="w-full h-full"
     >
-      <StudioEnvironmentLighting backdrop={profile.showcaseBackdrop} />
-      <ChibiRiderModel profile={profile} />
+      <ShowcaseStage backdrop={profile.showcaseBackdrop} />
+      <RiderAvatar profile={profile} />
       <OrbitControls
         ref={controlsRef}
         target={CAMERA_TARGETS.full.target}

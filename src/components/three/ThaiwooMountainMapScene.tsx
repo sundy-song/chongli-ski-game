@@ -4,6 +4,9 @@ import { ContactShadows, Html, OrbitControls } from '@react-three/drei';
 import * as THREE from 'three';
 import type { OrbitControls as OrbitControlsImpl } from 'three-stdlib';
 import { ThaiwooWorldMesh } from './ThaiwooWorldMesh';
+import { ColdSmokeAtmosphere } from './ColdSmokeAtmosphere';
+import { useGameStore } from '../../store/useGameStore';
+import { SKY_THEMES } from '../../three/coldsmoke/skyThemes';
 import { getCompiledTrail, sampleLocalY } from '../../three/thaiwooTerrain';
 
 interface MapCameraRigProps {
@@ -61,89 +64,6 @@ const MapCameraRig: React.FC<MapCameraRigProps> = ({
   return null;
 };
 
-/** Bright alpine gradient sky dome framing the mountain diorama */
-const AlpineSkyDome: React.FC = () => {
-  const material = useMemo(
-    () =>
-      new THREE.ShaderMaterial({
-        side: THREE.BackSide,
-        depthWrite: false,
-        uniforms: {
-          uZenith: { value: new THREE.Color('#4f94e8') },
-          uMid: { value: new THREE.Color('#a6d1fa') },
-          uHorizon: { value: new THREE.Color('#eef6ff') },
-        },
-        vertexShader: `
-          varying vec3 vWorldPos;
-          void main() {
-            vec4 wp = modelMatrix * vec4(position, 1.0);
-            vWorldPos = wp.xyz;
-            gl_Position = projectionMatrix * viewMatrix * wp;
-          }
-        `,
-        fragmentShader: `
-          uniform vec3 uZenith;
-          uniform vec3 uMid;
-          uniform vec3 uHorizon;
-          varying vec3 vWorldPos;
-          void main() {
-            float h = clamp(normalize(vWorldPos).y, 0.0, 1.0);
-            vec3 col = mix(uHorizon, uMid, smoothstep(0.0, 0.28, h));
-            col = mix(col, uZenith, smoothstep(0.28, 0.85, h));
-            gl_FragColor = vec4(col, 1.0);
-          }
-        `,
-      }),
-    []
-  );
-
-  return (
-    <mesh material={material}>
-      <sphereGeometry args={[95, 24, 16]} />
-    </mesh>
-  );
-};
-
-/** Soft drifting winter cloud puffs high above the summit skyline */
-const AlpineClouds: React.FC = () => {
-  const groupRef = useRef<THREE.Group>(null);
-  const clusters = useMemo(
-    () => [
-      { pos: [-14, 15.2, -16] as [number, number, number], s: 1.25 },
-      { pos: [12, 16.4, -18] as [number, number, number], s: 1.4 },
-      { pos: [0, 17.0, -24] as [number, number, number], s: 1.55 },
-      { pos: [-22, 14.4, -8] as [number, number, number], s: 1.1 },
-    ],
-    []
-  );
-
-  useFrame(({ clock }) => {
-    if (!groupRef.current) return;
-    groupRef.current.position.x = Math.sin(clock.elapsedTime * 0.04) * 1.6;
-  });
-
-  return (
-    <group ref={groupRef}>
-      {clusters.map((c, idx) => (
-        <group key={idx} position={c.pos} scale={c.s}>
-          <mesh position={[0, 0, 0]} scale={[1.6, 0.65, 1.0]}>
-            <sphereGeometry args={[1.4, 12, 10]} />
-            <meshStandardMaterial color="#ffffff" transparent opacity={0.76} roughness={1} />
-          </mesh>
-          <mesh position={[1.3, -0.15, 0.2]} scale={[1.2, 0.55, 0.9]}>
-            <sphereGeometry args={[1.1, 12, 10]} />
-            <meshStandardMaterial color="#f8fbff" transparent opacity={0.68} roughness={1} />
-          </mesh>
-          <mesh position={[-1.25, -0.2, -0.15]} scale={[1.2, 0.52, 0.85]}>
-            <sphereGeometry args={[1.05, 12, 10]} />
-            <meshStandardMaterial color="#f8fbff" transparent opacity={0.68} roughness={1} />
-          </mesh>
-        </group>
-      ))}
-    </group>
-  );
-};
-
 interface MapLandmarkPin {
   id: string;
   label: string;
@@ -165,8 +85,16 @@ const PIN_SPECS: {
   accent: string;
   hideOnMobile?: boolean;
 }[] = [
-  { id: 'lm-2160', label: '2160 峰顶', wx: 447, wz: -961, stemH: 1.05, accent: '#f59e0b' },
-  { id: 'lm-greatwall', label: '古长城 2122m', mobileLabel: '古长城', wx: -915, wz: -720, stemH: 0.9, accent: '#e2e8f0' },
+  { id: 'lm-2160', label: '2160 峰顶', wx: 447, wz: -961, stemH: 1.05, accent: '#ffd08a' },
+  {
+    id: 'lm-greatwall',
+    label: '古长城 2122m',
+    mobileLabel: '古长城',
+    wx: -915,
+    wz: -720,
+    stemH: 0.9,
+    accent: '#e2e8f0',
+  },
   { id: 'lm-midstation', label: '4索中站 2003m', wx: 460, wz: -260, stemH: 0.9, accent: '#fb7185' },
   { id: 'lm-10bot', label: '10索下站', wx: -225, wz: -120, stemH: 0.85, accent: '#38bdf8' },
   { id: 'lm-9top', label: '9索上站', wx: -881, wz: -37, stemH: 0.85, accent: '#34d399' },
@@ -180,7 +108,15 @@ const PIN_SPECS: {
     hideOnMobile: true,
   },
   { id: 'lm-inbow', label: '一步公园', wx: 90, wz: 625, stemH: 0.8, accent: '#38bdf8' },
-  { id: 'lm-village', label: '第一雪滩 · 太舞小镇', mobileLabel: '第一雪滩 · 小镇', wx: 430, wz: 1020, stemH: 0.9, accent: '#fbbf24' },
+  {
+    id: 'lm-village',
+    label: '第一雪滩 · 太舞小镇',
+    mobileLabel: '第一雪滩 · 小镇',
+    wx: 430,
+    wz: 1020,
+    stemH: 0.9,
+    accent: '#ffd08a',
+  },
 ];
 
 interface ThaiwooMountainMapSceneProps {
@@ -196,6 +132,9 @@ export const ThaiwooMountainMapScene: React.FC<ThaiwooMountainMapSceneProps> = (
   showLandmarks = true,
   onSelectTrail,
 }) => {
+  const skyTheme = useGameStore((s) => s.skyTheme);
+  const weather = useGameStore((s) => s.weather);
+  const activeTheme = SKY_THEMES[skyTheme];
   const controlsRef = useRef<OrbitControlsImpl | null>(null);
 
   const labelPins = useMemo<MapLandmarkPin[]>(
@@ -225,48 +164,29 @@ export const ThaiwooMountainMapScene: React.FC<ThaiwooMountainMapSceneProps> = (
         toneMapping: THREE.ACESFilmicToneMapping,
         toneMappingExposure: 1.04,
       }}
-      camera={{ position: [-3.0, 15.2, 29.0], fov: 42, near: 0.1, far: 160 }}
+      camera={{ position: [-3.0, 15.2, 29.0], fov: 42, near: 0.1, far: 180 }}
       className="w-full h-full"
     >
-      <color attach="background" args={['#dbeeff']} />
-      <fog attach="fog" args={['#dbeeff', 46, 115]} />
-
-      <AlpineSkyDome />
-      <AlpineClouds />
-
-      {/* Crisp alpine studio-daylight rig */}
-      <hemisphereLight args={['#e0f2fe', '#64748b', 0.85]} />
-      <directionalLight
-        position={[18, 26, 20]}
-        intensity={1.85}
-        color="#fff8ec"
-        castShadow
-        shadow-mapSize={[2048, 2048]}
-        shadow-camera-left={-18}
-        shadow-camera-right={18}
-        shadow-camera-top={18}
-        shadow-camera-bottom={-18}
-        shadow-bias={-0.0005}
-      />
-      <directionalLight position={[-16, 14, -14]} intensity={0.55} color="#93c5fd" />
+      <ColdSmokeAtmosphere theme={activeTheme} weather={weather} scaleMode="diorama" />
 
       <ThaiwooWorldMesh
         mode="map"
         selectedTrailId={selectedTrailId}
+        theme={activeTheme}
         onSelectTrail={onSelectTrail}
       />
 
       <ContactShadows
         position={[-0.9, -1.62, -1.4]}
-        opacity={0.38}
+        opacity={0.45}
         scale={42}
         blur={2.2}
         far={6}
         frames={1}
-        color="#1e3a5f"
+        color="#05080d"
       />
 
-      {/* Sleek Fixed Screen-Size Micro-Pills + 3D Pin Stems (toggleable, non-overlapping) */}
+      {/* Sleek Fixed Screen-Size Cold Smoke Micro-Pills + 3D Pin Stems */}
       {showLandmarks &&
         labelPins.map((pin) => (
           <group key={pin.id} position={pin.pos}>
@@ -286,7 +206,7 @@ export const ThaiwooMountainMapScene: React.FC<ThaiwooMountainMapSceneProps> = (
               <div
                 className={`${
                   pin.hideOnMobile ? 'hidden sm:inline-flex' : 'inline-flex'
-                } pointer-events-none items-center gap-1 px-2 py-0.5 rounded-full bg-slate-900/85 text-white border border-white/30 backdrop-blur-md shadow-md text-[10px] font-bold whitespace-nowrap leading-tight`}
+                } pointer-events-none items-center gap-1 px-2 py-0.5 rounded-full bg-slate-900/85 text-white border border-white/25 backdrop-blur-md shadow-lg text-[10px] font-medium whitespace-nowrap leading-tight`}
               >
                 <span
                   className="w-1.5 h-1.5 rounded-full shrink-0"

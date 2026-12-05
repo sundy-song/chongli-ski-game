@@ -1,4 +1,4 @@
-import React, { useLayoutEffect, useMemo, useRef } from 'react';
+import React, { useEffect, useLayoutEffect, useMemo, useRef } from 'react';
 import { useFrame } from '@react-three/fiber';
 import * as THREE from 'three';
 import {
@@ -8,195 +8,151 @@ import {
   createThaiwooTerrainGeometry,
   DAOQU_PARK_CENTER,
   DIFFICULTY_COLOR,
+  getThaiwooPisteMaskTexture,
+  getThaiwooPlaySnowTexture,
   getThaiwooSurfaceTexture,
   getThaiwooTrees,
   GREAT_WALL_RIDGE_XZ,
+  GRID,
+  GRID_SPAN_X,
+  GRID_SPAN_Z,
   INBOW_PARK_CENTER,
   MOGUL_ZONE_CENTER,
   sampleLocalY,
   thaiwooMountain,
   type ThaiwooLiftData,
 } from '../../three/thaiwooTerrain';
+import {
+  applyColdSmokeSnowShader,
+  createSnowShaderUniforms,
+} from '../../three/coldsmoke/snowShader';
+import {
+  createColdSmokeTreeMaterial,
+  getColdSmokeTreeGeometries,
+  updateColdSmokeTreeUniforms,
+} from '../../three/coldsmoke/coldSmokeTrees';
+import { SKY_THEMES, type SkyThemeConfig } from '../../three/coldsmoke/skyThemes';
 
 interface ThaiwooWorldMeshProps {
   mode: 'map' | 'play';
   selectedTrailId?: string;
+  theme?: SkyThemeConfig;
   onSelectTrail?: (trailId: string) => void;
 }
 
-/** Instanced 3-Species Volumetric Chongli Woodland (Spruce/Pine + Golden Birch + Freeride Copper Larch) */
+/** Instanced 4-Variant Multi-Tier Drooping Snow-Pillow Chongli Forest (Spruce / Broad Fir / Winter Birch / Larch) */
 const InstancedForest: React.FC<{
   mode: 'map' | 'play';
   xzScale: number;
   yScale: number;
-}> = ({ mode, xzScale, yScale }) => {
-  const trees = useMemo(() => getThaiwooTrees(), []);
-  const pines = useMemo(() => trees.filter((t) => t.species === 'pine'), [trees]);
+  theme: SkyThemeConfig;
+}> = ({ mode, xzScale, yScale, theme }) => {
+  const allTrees = useMemo(() => getThaiwooTrees(), []);
+  const trees = useMemo(
+    () => (mode === 'map' ? allTrees : allTrees.slice(0, 1800)),
+    [allTrees, mode]
+  );
+
+  const spruceTall = useMemo(
+    () => trees.filter((t, idx) => t.species === 'pine' && idx % 2 === 0),
+    [trees]
+  );
+  const spruceBroad = useMemo(
+    () => trees.filter((t, idx) => t.species === 'pine' && idx % 2 === 1),
+    [trees]
+  );
   const birches = useMemo(() => trees.filter((t) => t.species === 'birch'), [trees]);
   const larches = useMemo(() => trees.filter((t) => t.species === 'larch'), [trees]);
 
-  const mapTreeBoost = mode === 'map' ? 3.2 : 1.0;
+  const mapTreeBoost = mode === 'map' ? 2.55 : 0.88;
   const tScale = xzScale * mapTreeBoost;
 
-  const pineTrunkRef = useRef<THREE.InstancedMesh>(null);
-  const pineLowRef = useRef<THREE.InstancedMesh>(null);
-  const pineMidRef = useRef<THREE.InstancedMesh>(null);
-  const pineTopRef = useRef<THREE.InstancedMesh>(null);
+  const geos = useMemo(
+    () => getColdSmokeTreeGeometries(mode === 'play' ? 'play' : 'map'),
+    [mode]
+  );
+  const treeMat = useMemo(
+    () => createColdSmokeTreeMaterial(theme, mode === 'map'),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [mode]
+  );
 
-  const birchTrunkRef = useRef<THREE.InstancedMesh>(null);
-  const birchLowRef = useRef<THREE.InstancedMesh>(null);
-  const birchTopRef = useRef<THREE.InstancedMesh>(null);
+  useEffect(() => {
+    return () => {
+      treeMat.dispose();
+    };
+  }, [treeMat]);
 
-  const larchTrunkRef = useRef<THREE.InstancedMesh>(null);
-  const larchConeRef = useRef<THREE.InstancedMesh>(null);
-  const larchTipRef = useRef<THREE.InstancedMesh>(null);
+  useEffect(() => {
+    updateColdSmokeTreeUniforms(treeMat, theme, treeMat.uniforms.uTime.value, mode === 'map');
+  }, [treeMat, theme, mode]);
+
+  useFrame(({ clock }) => {
+    updateColdSmokeTreeUniforms(treeMat, theme, clock.getElapsedTime(), mode === 'map');
+  });
+
+  const tallRef = useRef<THREE.InstancedMesh>(null);
+  const broadRef = useRef<THREE.InstancedMesh>(null);
+  const birchRef = useRef<THREE.InstancedMesh>(null);
+  const larchRef = useRef<THREE.InstancedMesh>(null);
 
   useLayoutEffect(() => {
     const dummy = new THREE.Object3D();
+    const fillInstances = (
+      ref: React.RefObject<THREE.InstancedMesh | null>,
+      list: typeof trees,
+      rotMult: number
+    ) => {
+      if (!ref.current) return;
+      list.forEach((t, i) => {
+        const k = t.scale * tScale;
+        const rotY = (i * rotMult) % (Math.PI * 2);
+        const tiltX = ((i % 5) - 2) * 0.014;
+        const tiltZ = (((i * 3) % 5) - 2) * 0.014;
+        dummy.position.set(t.x * xzScale, t.y * yScale - 0.12 * k, t.z * xzScale);
+        dummy.scale.set(k, k * (0.94 + (i % 7) * 0.025), k);
+        dummy.rotation.set(tiltX, rotY, tiltZ);
+        dummy.updateMatrix();
+        ref.current!.setMatrixAt(i, dummy.matrix);
+      });
+      ref.current.instanceMatrix.needsUpdate = true;
+    };
 
-    pines.forEach((t, i) => {
-      const k = t.scale * tScale;
-      const px = t.x * xzScale;
-      const py = t.y * yScale;
-      const pz = t.z * xzScale;
-      const rot = (i * 1.73) % (Math.PI * 2);
-
-      dummy.position.set(px, py + 1.3 * k, pz);
-      dummy.scale.set(k, k, k);
-      dummy.rotation.set(0, rot, 0);
-      dummy.updateMatrix();
-      pineTrunkRef.current?.setMatrixAt(i, dummy.matrix);
-
-      dummy.position.set(px, py + 3.6 * k, pz);
-      dummy.updateMatrix();
-      pineLowRef.current?.setMatrixAt(i, dummy.matrix);
-
-      dummy.position.set(px, py + 5.7 * k, pz);
-      dummy.updateMatrix();
-      pineMidRef.current?.setMatrixAt(i, dummy.matrix);
-
-      dummy.position.set(px, py + 7.4 * k, pz);
-      dummy.updateMatrix();
-      pineTopRef.current?.setMatrixAt(i, dummy.matrix);
-    });
-
-    birches.forEach((t, i) => {
-      const k = t.scale * tScale;
-      const px = t.x * xzScale;
-      const py = t.y * yScale;
-      const pz = t.z * xzScale;
-      const rot = (i * 2.19) % (Math.PI * 2);
-
-      dummy.position.set(px, py + 2.0 * k, pz);
-      dummy.scale.set(k, k, k);
-      dummy.rotation.set(0, rot, 0);
-      dummy.updateMatrix();
-      birchTrunkRef.current?.setMatrixAt(i, dummy.matrix);
-
-      dummy.position.set(px, py + 4.4 * k, pz);
-      dummy.scale.set(k * 1.05, k * 0.95, k * 1.05);
-      dummy.updateMatrix();
-      birchLowRef.current?.setMatrixAt(i, dummy.matrix);
-
-      dummy.position.set(px, py + 5.8 * k, pz);
-      dummy.scale.set(k * 0.8, k * 0.78, k * 0.8);
-      dummy.updateMatrix();
-      birchTopRef.current?.setMatrixAt(i, dummy.matrix);
-    });
-
-    larches.forEach((t, i) => {
-      const k = t.scale * tScale;
-      const px = t.x * xzScale;
-      const py = t.y * yScale;
-      const pz = t.z * xzScale;
-      const rot = (i * 1.37) % (Math.PI * 2);
-
-      dummy.position.set(px, py + 1.4 * k, pz);
-      dummy.scale.set(k, k, k);
-      dummy.rotation.set(0, rot, 0);
-      dummy.updateMatrix();
-      larchTrunkRef.current?.setMatrixAt(i, dummy.matrix);
-
-      dummy.position.set(px, py + 4.3 * k, pz);
-      dummy.updateMatrix();
-      larchConeRef.current?.setMatrixAt(i, dummy.matrix);
-
-      dummy.position.set(px, py + 6.6 * k, pz);
-      dummy.updateMatrix();
-      larchTipRef.current?.setMatrixAt(i, dummy.matrix);
-    });
-
-    [
-      pineTrunkRef,
-      pineLowRef,
-      pineMidRef,
-      pineTopRef,
-      birchTrunkRef,
-      birchLowRef,
-      birchTopRef,
-      larchTrunkRef,
-      larchConeRef,
-      larchTipRef,
-    ].forEach((r) => {
-      if (r.current) r.current.instanceMatrix.needsUpdate = true;
-    });
-  }, [pines, birches, larches, xzScale, yScale, tScale]);
+    fillInstances(tallRef, spruceTall, 1.73);
+    fillInstances(broadRef, spruceBroad, 2.31);
+    fillInstances(birchRef, birches, 2.19);
+    fillInstances(larchRef, larches, 1.37);
+  }, [spruceTall, spruceBroad, birches, larches, xzScale, yScale, tScale]);
 
   return (
     <group>
-      {pines.length > 0 && (
-        <>
-          <instancedMesh ref={pineTrunkRef} args={[undefined, undefined, pines.length]}>
-            <cylinderGeometry args={[0.3, 0.45, 2.8, 5]} />
-            <meshStandardMaterial color="#5c4033" roughness={0.92} />
-          </instancedMesh>
-          <instancedMesh ref={pineLowRef} args={[undefined, undefined, pines.length]}>
-            <coneGeometry args={[2.55, 4.4, 7]} />
-            <meshStandardMaterial color="#23533d" roughness={0.88} flatShading />
-          </instancedMesh>
-          <instancedMesh ref={pineMidRef} args={[undefined, undefined, pines.length]}>
-            <coneGeometry args={[1.95, 3.6, 7]} />
-            <meshStandardMaterial color="#2f6b4f" roughness={0.86} flatShading />
-          </instancedMesh>
-          <instancedMesh ref={pineTopRef} args={[undefined, undefined, pines.length]}>
-            <coneGeometry args={[1.3, 2.4, 7]} />
-            <meshStandardMaterial color="#f1f7ff" roughness={0.82} flatShading />
-          </instancedMesh>
-        </>
+      {spruceTall.length > 0 && (
+        <instancedMesh
+          ref={tallRef}
+          args={[geos.spruceTall, treeMat, spruceTall.length]}
+          frustumCulled={false}
+        />
       )}
-
+      {spruceBroad.length > 0 && (
+        <instancedMesh
+          ref={broadRef}
+          args={[geos.spruceBroad, treeMat, spruceBroad.length]}
+          frustumCulled={false}
+        />
+      )}
       {birches.length > 0 && (
-        <>
-          <instancedMesh ref={birchTrunkRef} args={[undefined, undefined, birches.length]}>
-            <cylinderGeometry args={[0.2, 0.3, 4.0, 5]} />
-            <meshStandardMaterial color="#f8fafc" roughness={0.82} />
-          </instancedMesh>
-          <instancedMesh ref={birchLowRef} args={[undefined, undefined, birches.length]}>
-            <dodecahedronGeometry args={[2.1, 0]} />
-            <meshStandardMaterial color="#d4b27c" roughness={0.86} flatShading />
-          </instancedMesh>
-          <instancedMesh ref={birchTopRef} args={[undefined, undefined, birches.length]}>
-            <dodecahedronGeometry args={[1.65, 0]} />
-            <meshStandardMaterial color="#ead4a8" roughness={0.84} flatShading />
-          </instancedMesh>
-        </>
+        <instancedMesh
+          ref={birchRef}
+          args={[geos.birchWinter, treeMat, birches.length]}
+          frustumCulled={false}
+        />
       )}
-
       {larches.length > 0 && (
-        <>
-          <instancedMesh ref={larchTrunkRef} args={[undefined, undefined, larches.length]}>
-            <cylinderGeometry args={[0.26, 0.4, 2.8, 5]} />
-            <meshStandardMaterial color="#5b3a29" roughness={0.92} />
-          </instancedMesh>
-          <instancedMesh ref={larchConeRef} args={[undefined, undefined, larches.length]}>
-            <coneGeometry args={[2.45, 5.2, 7]} />
-            <meshStandardMaterial color="#c85c32" roughness={0.86} flatShading />
-          </instancedMesh>
-          <instancedMesh ref={larchTipRef} args={[undefined, undefined, larches.length]}>
-            <coneGeometry args={[1.4, 2.5, 7]} />
-            <meshStandardMaterial color="#f8d9c0" roughness={0.82} flatShading />
-          </instancedMesh>
-        </>
+        <instancedMesh
+          ref={larchRef}
+          args={[geos.larchCopper, treeMat, larches.length]}
+          frustumCulled={false}
+        />
       )}
     </group>
   );
@@ -668,27 +624,28 @@ const ThaiwooLandmarksMesh: React.FC<{
 /** Distant Chongli snow-peak horizon ring for 1:1 scale play mode */
 const SurroundingAlpineRing: React.FC = () => {
   const geo = useMemo(() => {
-    const segs = 48;
-    const innerR = 1620;
-    const outerR = 2580;
+    const segs = 180;
+    const innerR = 1480;
+    const outerR = 2250;
     const pos: number[] = [];
     const col: number[] = [];
     const idx: number[] = [];
 
     for (let i = 0; i <= segs; i++) {
       const a = (i / segs) * Math.PI * 2;
-      const peakNoise =
-        Math.sin(a * 5 + 0.4) * 140 +
-        Math.cos(a * 9 - 0.8) * 90 +
-        Math.sin(a * 17) * 45;
-      const innerY = Math.max(0, sampleLocalY(Math.cos(a) * 1050, Math.sin(a) * 1150) - 40);
-      const ridgeY = 290 + peakNoise;
+      const ridgeY =
+        165 +
+        Math.abs(Math.sin(a * 6 + 0.4)) * 115 +
+        Math.abs(Math.sin(a * 11 - 0.8)) * 55 +
+        Math.sin(a * 19 + 1.2) * 28 +
+        Math.cos(a * 31) * 14;
+      const innerY = Math.max(-20, sampleLocalY(Math.cos(a) * 1050, Math.sin(a) * 1150) - 55);
 
       pos.push(Math.cos(a) * innerR, innerY, Math.sin(a) * innerR);
-      col.push(0.84, 0.91, 0.99);
+      col.push(0.42, 0.52, 0.66);
 
       pos.push(Math.cos(a) * outerR, ridgeY, Math.sin(a) * outerR);
-      col.push(0.95, 0.98, 1.0);
+      col.push(0.93, 0.96, 1.0);
     }
 
     for (let i = 0; i < segs; i++) {
@@ -718,6 +675,7 @@ const SurroundingAlpineRing: React.FC = () => {
 export const ThaiwooWorldMesh: React.FC<ThaiwooWorldMeshProps> = ({
   mode,
   selectedTrailId,
+  theme = SKY_THEMES.golden,
   onSelectTrail,
 }) => {
   const xzScale = mode === 'map' ? 0.01 : 1;
@@ -731,7 +689,41 @@ export const ThaiwooWorldMesh: React.FC<ThaiwooWorldMeshProps> = ({
     () => (mode === 'map' ? createThaiwooSolidSkirtGeometry(200, 200, xzScale, yScale, -1.6) : null),
     [mode, xzScale, yScale]
   );
-  const terrainTex = useMemo(() => getThaiwooSurfaceTexture(), []);
+  const terrainTex = useMemo(
+    () => (mode === 'play' ? getThaiwooPlaySnowTexture() : getThaiwooSurfaceTexture()),
+    [mode]
+  );
+  const pisteMaskTex = useMemo(
+    () => (mode === 'play' ? getThaiwooPisteMaskTexture() : null),
+    [mode]
+  );
+
+  const snowUniformsRef = useRef(createSnowShaderUniforms());
+  const terrainMaterial = useMemo(() => {
+    const mat = new THREE.MeshStandardMaterial({
+      map: terrainTex,
+      roughness: mode === 'play' ? 0.72 : 0.78,
+      metalness: 0.02,
+    });
+    applyColdSmokeSnowShader(
+      mat,
+      snowUniformsRef.current,
+      `coldsmoke-thaiwoo-snow-v2-${mode}`
+    );
+    return mat;
+  }, [terrainTex, mode]);
+
+  useEffect(() => {
+    const u = snowUniformsRef.current;
+    u.uSunDir.value.set(...theme.sunDir);
+    u.uShadowTint.value.set(theme.snowShadowTint);
+    u.uGlintColor.value.set(theme.glintColor);
+    u.uGlintIntensity.value = mode === 'play' ? theme.glintIntensity : theme.glintIntensity * 0.45;
+    u.uCorduroyStrength.value = mode === 'play' ? 0.78 : 0.0;
+    u.uIsPlayMode.value = mode === 'play' ? 1.0 : 0.0;
+    if (pisteMaskTex) u.uPisteMask.value = pisteMaskTex;
+    u.uGridBounds.value.set(GRID.minX, GRID.minZ, GRID_SPAN_X, GRID_SPAN_Z);
+  }, [theme, mode, pisteMaskTex]);
 
   const mapTrailRibbons = useMemo(() => {
     if (mode !== 'map') return [];
@@ -770,10 +762,8 @@ export const ThaiwooWorldMesh: React.FC<ThaiwooWorldMeshProps> = ({
 
   return (
     <group>
-      {/* Real Bicubic DEM Thaiwoo Mountain Terrain + 2048px James-Niehues Surface Illustration */}
-      <mesh geometry={terrainGeo} receiveShadow castShadow>
-        <meshStandardMaterial map={terrainTex} roughness={0.85} metalness={0.02} />
-      </mesh>
+      {/* Real Bicubic DEM Thaiwoo Mountain Terrain + Cold Smoke Glint/Corduroy Snow Shader */}
+      <mesh geometry={terrainGeo} material={terrainMaterial} receiveShadow castShadow />
 
       {/* Watertight Geological Strata Diorama Cutaway Plinth (eliminates any floating slab gap) */}
       {mode === 'map' && skirtGeo && (
@@ -785,8 +775,8 @@ export const ThaiwooWorldMesh: React.FC<ThaiwooWorldMeshProps> = ({
       {/* Distant Surrounding Chongli Peaks Ring in Play Mode */}
       {mode === 'play' && <SurroundingAlpineRing />}
 
-      {/* Volumetric 3-Species Chongli Forest */}
-      <InstancedForest mode={mode} xzScale={xzScale} yScale={yScale} />
+      {/* Cold Smoke 4-Variant Multi-Tier Drooping Snow-Pillow Chongli Forest */}
+      <InstancedForest mode={mode} xzScale={xzScale} yScale={yScale} theme={theme} />
 
       {/* Ming Dynasty Great Wall & 5 Watchtowers along 2122m ridge crest */}
       <GreatWallRidgeMesh mode={mode} xzScale={xzScale} yScale={yScale} />

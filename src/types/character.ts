@@ -6,6 +6,28 @@ export type Gender = 'male' | 'female';
 
 export type SkiDiscipline = 'snowboard' | 'ski';
 
+/** 人物渲染风格：高精写实 (Cold Smoke 28-bone Tripo PBR) / Q版盲盒潮玩 */
+export type AvatarStyle = 'realistic' | 'chibi';
+
+/** Cold Smoke 7 时段光影主题 */
+export type SkyThemeId = 'day' | 'golden' | 'sunset' | 'dusk' | 'night' | 'dawn' | 'sunrise';
+
+/** 动态雪况天气 */
+export type WeatherMode = 'clear' | 'light' | 'heavy';
+
+/** 多机位视角模式 */
+export type CameraViewMode = 'chase' | 'low' | 'fpv' | 'tip';
+
+/** 轨迹卡采样点 */
+export interface RunTraceSample {
+  x: number;
+  y: number;
+  z: number;
+  speedKmh: number;
+  airborne: boolean;
+  t: number;
+}
+
 /** 单板站姿：左脚在前 (regular) 或 右脚在前 (goofy) */
 export type SnowboardStance = 'regular' | 'goofy';
 
@@ -162,6 +184,7 @@ export interface GearLoadout {
 export interface RiderProfile {
   characterId: string;
   nickname?: string;
+  avatarStyle: AvatarStyle;
   gender: Gender;
   /** 身高（厘米），范围 125 ~ 200（支持萌娃与成人） */
   heightCm: number;
@@ -178,8 +201,9 @@ export interface RiderProfile {
  * 分享链接紧凑编码载荷（压缩字段名，可直接 Base64URL 编码进 ?ootd=...）
  */
 export interface ShareableLoadoutPayload {
-  /** Schema 版本号，向后兼容 v1/v2 */
-  v: 1 | 2;
+  /** Schema 版本号，向后兼容 v1/v2/v3 */
+  v: 1 | 2 | 3;
+  av?: 'rl' | 'cb';
   ch?: string;
   g: 'm' | 'f';
   h: number;

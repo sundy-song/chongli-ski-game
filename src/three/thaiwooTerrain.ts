@@ -463,6 +463,8 @@ export function createThaiwooSolidSkirtGeometry(
 }
 
 let cachedSurfaceTexture: THREE.CanvasTexture | null = null;
+let cachedPlaySnowTexture: THREE.CanvasTexture | null = null;
+let cachedPisteMaskTexture: THREE.CanvasTexture | null = null;
 
 function hash2D(ix: number, iy: number): number {
   const s = Math.sin(ix * 127.1 + iy * 311.7) * 43758.5453123;
@@ -872,6 +874,203 @@ export function getThaiwooSurfaceTexture(): THREE.CanvasTexture {
   return tex;
 }
 
+/**
+ * Generates & caches 1024x1024 luminous winter alpine snowpack texture for Play Mode
+ * (crisp sunlit alabaster pistes, glacial-blue shadow powder, subtle slate cliffs — zero brown dirt).
+ */
+export function getThaiwooPlaySnowTexture(): THREE.CanvasTexture {
+  if (cachedPlaySnowTexture) return cachedPlaySnowTexture;
+
+  const W = 1024;
+  const H = 1024;
+  const canvas = document.createElement('canvas');
+  canvas.width = W;
+  canvas.height = H;
+  const ctx = canvas.getContext('2d')!;
+  const img = ctx.createImageData(W, H);
+  const data = img.data;
+  const n = new THREE.Vector3();
+  const sunDir = new THREE.Vector3(0.58, 0.56, 0.59).normalize();
+
+  for (let py = 0; py < H; py++) {
+    const v = py / (H - 1);
+    const z = GRID.minZ + v * GRID_SPAN_Z;
+    for (let px = 0; px < W; px++) {
+      const u = px / (W - 1);
+      const x = GRID.minX + u * GRID_SPAN_X;
+      const elev = sampleElevation(x, z);
+      sampleNormal(x, z, n);
+
+      const dot = Math.max(0.12, Math.min(1, n.dot(sunDir)));
+      const shade = Math.pow(dot, 0.85);
+      const slope = 1 - n.y;
+      const drift = valueNoise2D(px * 0.09, py * 0.09) * 0.5 + valueNoise2D(px * 0.24, py * 0.24) * 0.5;
+
+      // Pure winter snow: luminous glacial blue in shade -> bright sunlit alabaster on crests
+      let r = 208 + shade * 45 + (drift - 0.5) * 6;
+      let g = 224 + shade * 30 + (drift - 0.5) * 5;
+      let b = 244 + shade * 11 + (drift - 0.5) * 3;
+
+      // Steep alpine rock outcrops strictly on sheer cliffs
+      if (slope > 0.22 && elev > 1945) {
+        const rockW = Math.min(0.72, (slope - 0.22) * 4.5) * smoothEdge(0.35, 0.68, drift);
+        const rr = 108 + shade * 42;
+        const rg = 118 + shade * 42;
+        const rb = 136 + shade * 40;
+        r = r * (1 - rockW) + rr * rockW;
+        g = g * (1 - rockW) + rg * rockW;
+        b = b * (1 - rockW) + rb * rockW;
+      }
+
+      const idx = (py * W + px) * 4;
+      data[idx] = Math.max(0, Math.min(255, r));
+      data[idx + 1] = Math.max(0, Math.min(255, g));
+      data[idx + 2] = Math.max(0, Math.min(255, b));
+      data[idx + 3] = 255;
+    }
+  }
+  ctx.putImageData(img, 0, 0);
+
+  const toPx = (x: number, z: number): [number, number] => [
+    ((x - GRID.minX) / GRID_SPAN_X) * W,
+    ((z - GRID.minZ) / GRID_SPAN_Z) * H,
+  ];
+  const pxPerMeter = W / GRID_SPAN_X;
+  ctx.lineCap = 'round';
+  ctx.lineJoin = 'round';
+
+  for (const ct of COMPILED_TRAILS) {
+    const trailW = Math.max(10, ct.halfWidth * 2 * pxPerMeter);
+    ctx.beginPath();
+    ct.samples.forEach((s, idx) => {
+      const [px, py] = toPx(s.x, s.z);
+      if (idx === 0) ctx.moveTo(px, py);
+      else ctx.lineTo(px, py);
+    });
+    // Subtle groomed berm edge
+    ctx.strokeStyle = 'rgba(186, 214, 248, 0.34)';
+    ctx.lineWidth = trailW + 6;
+    ctx.stroke();
+
+    // Bright groomed piste surface (4G ice track has crisp glacier-blue sheen)
+    ctx.strokeStyle =
+      ct.data.code === '4G' ? 'rgba(222, 245, 255, 0.96)' : 'rgba(250, 252, 255, 0.95)';
+    ctx.lineWidth = trailW;
+    ctx.stroke();
+  }
+
+  const tex = new THREE.CanvasTexture(canvas);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.anisotropy = 8;
+  tex.needsUpdate = true;
+  cachedPlaySnowTexture = tex;
+  return tex;
+}
+
+function smoothEdge(a: number, b: number, x: number): number {
+  const t = Math.max(0, Math.min(1, (x - a) / (b - a || 1)));
+  return t * t * (3 - 2 * t);
+}
+
+/**
+ * Generates & caches 512x512 piste control map for Play Mode snow shader:
+ * R = groomed intensity [0..1], G = downhill tangent X (0.5+0.5*tx), B = downhill tangent Z (0.5+0.5*tz)
+ */
+export function getThaiwooPisteMaskTexture(): THREE.CanvasTexture {
+  if (cachedPisteMaskTexture) return cachedPisteMaskTexture;
+
+  const S = 512;
+  const toPx = (x: number, z: number): [number, number] => [
+    ((x - GRID.minX) / GRID_SPAN_X) * S,
+    ((z - GRID.minZ) / GRID_SPAN_Z) * S,
+  ];
+  const pxPerM = S / GRID_SPAN_X;
+
+  // Tangent canvas (expanded width so edges inherit valid trail flow direction)
+  const tanCanvas = document.createElement('canvas');
+  tanCanvas.width = S;
+  tanCanvas.height = S;
+  const tctx = tanCanvas.getContext('2d')!;
+  tctx.fillStyle = 'rgb(128, 255, 0)';
+  tctx.fillRect(0, 0, S, S);
+  tctx.lineCap = 'round';
+  tctx.lineJoin = 'round';
+
+  for (const ct of COMPILED_TRAILS) {
+    const w = Math.max(10, (ct.halfWidth * 2 + 16) * pxPerM);
+    tctx.lineWidth = w;
+    for (let i = 0; i < ct.samples.length - 1; i++) {
+      const s0 = ct.samples[i];
+      const s1 = ct.samples[i + 1];
+      const [x0, y0] = toPx(s0.x, s0.z);
+      const [x1, y1] = toPx(s1.x, s1.z);
+      const r = Math.round((s0.tx * 0.5 + 0.5) * 255);
+      const g = Math.round((s0.tz * 0.5 + 0.5) * 255);
+      tctx.strokeStyle = `rgb(${r}, ${g}, 0)`;
+      tctx.beginPath();
+      tctx.moveTo(x0, y0);
+      tctx.lineTo(x1, y1);
+      tctx.stroke();
+    }
+  }
+
+  // Groomed weight canvas (with soft shoulder feather)
+  const wCanvas = document.createElement('canvas');
+  wCanvas.width = S;
+  wCanvas.height = S;
+  const wctx = wCanvas.getContext('2d')!;
+  wctx.fillStyle = '#000000';
+  wctx.fillRect(0, 0, S, S);
+  wctx.lineCap = 'round';
+  wctx.lineJoin = 'round';
+  wctx.strokeStyle = '#ffffff';
+  for (const ct of COMPILED_TRAILS) {
+    wctx.lineWidth = Math.max(8, ct.halfWidth * 2 * pxPerM);
+    wctx.beginPath();
+    ct.samples.forEach((s, idx) => {
+      const [px, py] = toPx(s.x, s.z);
+      if (idx === 0) wctx.moveTo(px, py);
+      else wctx.lineTo(px, py);
+    });
+    wctx.stroke();
+  }
+
+  const wBlur = document.createElement('canvas');
+  wBlur.width = S;
+  wBlur.height = S;
+  const wbctx = wBlur.getContext('2d')!;
+  wbctx.filter = 'blur(2.5px)';
+  wbctx.drawImage(wCanvas, 0, 0);
+
+  const wData = wbctx.getImageData(0, 0, S, S).data;
+  const tData = tctx.getImageData(0, 0, S, S).data;
+  const outCanvas = document.createElement('canvas');
+  outCanvas.width = S;
+  outCanvas.height = S;
+  const octx = outCanvas.getContext('2d')!;
+  const outImg = octx.createImageData(S, S);
+  const od = outImg.data;
+
+  for (let i = 0; i < S * S; i++) {
+    const p = i * 4;
+    od[p] = wData[p];
+    od[p + 1] = tData[p];
+    od[p + 2] = tData[p + 1];
+    od[p + 3] = 255;
+  }
+  octx.putImageData(outImg, 0, 0);
+
+  const tex = new THREE.CanvasTexture(outCanvas);
+  tex.colorSpace = THREE.NoColorSpace;
+  tex.wrapS = THREE.ClampToEdgeWrapping;
+  tex.wrapT = THREE.ClampToEdgeWrapping;
+  tex.minFilter = THREE.LinearFilter;
+  tex.magFilter = THREE.LinearFilter;
+  tex.needsUpdate = true;
+  cachedPisteMaskTexture = tex;
+  return tex;
+}
+
 export interface TreePlacement {
   x: number;
   y: number;
@@ -903,7 +1102,7 @@ export function getThaiwooTrees(): TreePlacement[] {
     const x = GRID.minX + 68 + rand() * (GRID_SPAN_X - 136);
     const z = GRID.minZ + 68 + rand() * (GRID_SPAN_Z - 136);
     const elev = sampleElevation(x, z);
-    if (elev > 2088) continue;
+    if (elev > 2126) continue;
 
     // Exclude Great Wall ridge line
     let nearWall = false;
@@ -940,7 +1139,7 @@ export function getThaiwooTrees(): TreePlacement[] {
     if (blocked) continue;
 
     for (const ct of COMPILED_TRAILS) {
-      const pad = ct.halfWidth + 14;
+      const pad = ct.halfWidth + 9;
       if (
         x < ct.aabb.minX - pad ||
         x > ct.aabb.maxX + pad ||

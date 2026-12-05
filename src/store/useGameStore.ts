@@ -1,13 +1,18 @@
 import { create } from 'zustand';
 import type {
+  AvatarStyle,
+  CameraViewMode,
   GearCategory,
   GearItem,
   Gender,
   RiderProfile,
+  RunTraceSample,
   ShowcaseBackdrop,
   ShowcasePose,
   SkiDiscipline,
+  SkyThemeId,
   SnowboardStance,
+  WeatherMode,
 } from '../types';
 import { gearById, getGearByCategory } from '../data/catalog';
 import { CHARACTERS_64, DEFAULT_CHARACTER_ID, getCharacterById } from '../data/characters';
@@ -19,6 +24,8 @@ export type CameraPreset = 'full' | 'head' | 'board' | 'back';
 
 export interface RunResult {
   resortName: string;
+  trailId?: string;
+  trailCode?: string;
   trailName: string;
   trailDifficulty: string;
   distanceM: number;
@@ -26,6 +33,11 @@ export interface RunResult {
   topSpeedKmh: number;
   styleScore: number;
   tricksLanded: number;
+  verticalDropM?: number;
+  airTimeSec?: number;
+  skyTheme?: SkyThemeId;
+  weather?: WeatherMode;
+  trace?: RunTraceSample[];
 }
 
 const DEFAULT_CHAR = getCharacterById(DEFAULT_CHARACTER_ID);
@@ -33,6 +45,7 @@ const DEFAULT_CHAR = getCharacterById(DEFAULT_CHARACTER_ID);
 const DEFAULT_PROFILE: RiderProfile = {
   characterId: DEFAULT_CHAR.id,
   nickname: DEFAULT_CHAR.name,
+  avatarStyle: 'realistic',
   gender: DEFAULT_CHAR.gender,
   heightCm: DEFAULT_CHAR.defaultHeightCm,
   discipline: DEFAULT_CHAR.defaultDiscipline,
@@ -40,7 +53,7 @@ const DEFAULT_PROFILE: RiderProfile = {
   headwearMode: 'beanie',
   gogglePosition: 'forehead',
   showcasePose: 'victory_chill',
-  showcaseBackdrop: 'blindbox_pastel',
+  showcaseBackdrop: 'lodge_deck',
   loadout: { ...DEFAULT_CHAR.recommendedLoadout },
 };
 
@@ -56,8 +69,17 @@ interface GameState {
   selectedTrailId: string;
   lastRunResult: RunResult | null;
 
+  // Cold Smoke Atmosphere, Camera, Audio & Photo Mode state
+  skyTheme: SkyThemeId;
+  autoTimeCycle: boolean;
+  weather: WeatherMode;
+  cameraView: CameraViewMode;
+  audioEnabled: boolean;
+  photoMode: boolean;
+
   setView: (view: AppView) => void;
   dismissShareBanner: () => void;
+  setAvatarStyle: (style: AvatarStyle) => void;
   selectCharacter: (characterId: string, applyRecommendedGear?: boolean) => void;
   randomizeCharacter: (applyRecommendedGear?: boolean) => void;
   setGender: (gender: Gender) => void;
@@ -73,6 +95,12 @@ interface GameState {
   triggerCameraPreset: (preset: CameraPreset) => void;
   selectResortTrail: (resortId: string, trailId: string) => void;
   setLastRunResult: (result: RunResult | null) => void;
+  setSkyTheme: (theme: SkyThemeId) => void;
+  setAutoTimeCycle: (auto: boolean) => void;
+  setWeather: (weather: WeatherMode) => void;
+  setCameraView: (viewMode: CameraViewMode) => void;
+  toggleAudio: () => void;
+  setPhotoMode: (photo: boolean) => void;
   getEquippedItems: () => GearItem[];
   getTotalPriceCny: () => number;
 }
@@ -104,8 +132,17 @@ export const useGameStore = create<GameState>((set, get) => ({
   selectedTrailId: 'tw-4c-huaerzi',
   lastRunResult: null,
 
-  setView: (view) => set({ view }),
+  skyTheme: 'golden',
+  autoTimeCycle: false,
+  weather: 'light',
+  cameraView: 'chase',
+  audioEnabled: true,
+  photoMode: false,
+
+  setView: (view) => set({ view, photoMode: false }),
   dismissShareBanner: () => set({ fromShareLink: false }),
+  setAvatarStyle: (avatarStyle) =>
+    set((state) => ({ profile: { ...state.profile, avatarStyle } })),
 
   selectCharacter: (characterId, applyRecommendedGear = true) =>
     set((state) => {
@@ -202,6 +239,12 @@ export const useGameStore = create<GameState>((set, get) => ({
     set({ selectedResortId, selectedTrailId }),
 
   setLastRunResult: (lastRunResult) => set({ lastRunResult }),
+  setSkyTheme: (skyTheme) => set({ skyTheme, autoTimeCycle: false }),
+  setAutoTimeCycle: (autoTimeCycle) => set({ autoTimeCycle }),
+  setWeather: (weather) => set({ weather }),
+  setCameraView: (cameraView) => set({ cameraView }),
+  toggleAudio: () => set((state) => ({ audioEnabled: !state.audioEnabled })),
+  setPhotoMode: (photoMode) => set({ photoMode }),
 
   getEquippedItems: () => {
     const { discipline, loadout } = get().profile;

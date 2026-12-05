@@ -2,6 +2,44 @@
 @tailwind components;
 @tailwind utilities;
 
+@font-face {
+  font-family: 'CormorantGaramond';
+  src: url('/fonts/CormorantGaramond.woff2') format('woff2');
+  font-weight: 400 700;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: 'Jost';
+  src: url('/fonts/Jost.woff2') format('woff2');
+  font-weight: 300 700;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: 'NotoSerifSC';
+  src: url('/fonts/NotoSerifSC.woff2') format('woff2');
+  font-weight: 400 700;
+  font-style: normal;
+  font-display: swap;
+}
+
+:root {
+  color-scheme: dark;
+  --ink: #05080d;
+  --panel: rgba(10, 15, 24, 0.78);
+  --snow: #f4f7fb;
+  --dim: rgba(244, 247, 251, 0.68);
+  --faint: rgba(244, 247, 251, 0.42);
+  --hair: rgba(244, 247, 251, 0.16);
+  --sun: #ffd08a;
+  --f-serif: 'NotoSerifSC', 'CormorantGaramond', 'Songti SC', Georgia, serif;
+  --f-display: 'Jost', 'Futura', 'Avenir Next', system-ui, sans-serif;
+  --f-ui: 'Jost', 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', system-ui, sans-serif;
+}
+
 @layer base {
   html,
   body,
@@ -12,24 +50,36 @@
     padding: 0;
     overflow: hidden;
     overscroll-behavior: none;
+    background-color: #05080d;
+    color: #f4f7fb;
+    font-family: var(--f-ui);
     -webkit-tap-highlight-color: transparent;
   }
 }
 
-/* Custom thin light frosted scrollbars */
+.font-editorial {
+  font-family: var(--f-serif);
+}
+
+.font-display {
+  font-family: var(--f-display);
+  font-variant-numeric: tabular-nums;
+}
+
+/* Cold Smoke sleek obsidian scrollbars */
 ::-webkit-scrollbar {
   width: 5px;
   height: 5px;
 }
 ::-webkit-scrollbar-track {
-  background: rgba(226, 232, 240, 0.35);
+  background: rgba(15, 23, 42, 0.35);
 }
 ::-webkit-scrollbar-thumb {
-  background: rgba(100, 116, 139, 0.3);
+  background: rgba(255, 208, 138, 0.24);
   border-radius: 9999px;
 }
 ::-webkit-scrollbar-thumb:hover {
-  background: rgba(100, 116, 139, 0.52);
+  background: rgba(255, 208, 138, 0.45);
 }
 
 /* Hide scrollbars for horizontal pill strips */

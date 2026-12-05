@@ -2,10 +2,26 @@ import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Canvas, useFrame, useThree } from '@react-three/fiber';
 import { Sparkles } from '@react-three/drei';
 import * as THREE from 'three';
-import { ChibiRiderModel } from './ChibiRiderModel';
+import { RiderAvatar } from './RiderAvatar';
 import { useGameStore, type RunResult } from '../../store/useGameStore';
 import { getGearById, getResortAndTrail } from '../../data/catalog';
 import type { SkiResort, SkiTrail } from '../../types';
+
+export interface PlayControlInput {
+  left: boolean;
+  right: boolean;
+  steerAxis?: number;
+  tuck: boolean;
+  brake: boolean;
+  jumpQueued: boolean;
+  dialActiveTurn?: boolean;
+  turnAxis?: number;
+  weightFwd?: number;
+  dialActiveEdge?: boolean;
+  edgeAxis?: number;
+  edgeLeftKey?: boolean;
+  edgeRightKey?: boolean;
+}
 
 export interface LiveHudState {
   speedKmh: number;
@@ -20,6 +36,14 @@ export interface LiveHudState {
   currentTrailName?: string;
   mapU?: number;
   mapV?: number;
+  lensSplash?: number;
+  skyLabel?: string;
+  airTimeSec?: number;
+  boardSlipDeg?: number;
+  edgeAngleDeg?: number;
+  comFwd?: number;
+  comLat?: number;
+  carveMode?: 'straight' | 'carve' | 'skid' | 'air';
 }
 
 /** 可复现伪随机数生成器（确保每条崇礼雪道地形一致） */
@@ -206,14 +230,7 @@ interface SlopeGameLoopProps {
   trail: SkiTrail;
   world: TrailGeometryData;
   firstPerson: boolean;
-  controlInputRef: React.MutableRefObject<{
-    left: boolean;
-    right: boolean;
-    steerAxis?: number;
-    tuck: boolean;
-    brake: boolean;
-    jumpQueued: boolean;
-  }>;
+  controlInputRef: React.MutableRefObject<PlayControlInput>;
   onHudUpdate: (hud: LiveHudState) => void;
   onFinish: (result: RunResult) => void;
 }
@@ -304,11 +321,13 @@ const SlopeGameLoop: React.FC<SlopeGameLoopProps> = ({
       // Gravity along slope + drag
       const gravityAccel = 9.81 * Math.sin(Math.atan(world.slopeTan)) * 2.15;
       const maxBaseSpeed = 16 + trail.avgSlopeDeg * 0.92;
-      const tuckBoost = inp.tuck ? 1.32 : 1.0;
-      const brakeDrag = inp.brake ? 0.88 : 0.992;
+      const weightFwd = inp.dialActiveTurn ? (inp.weightFwd ?? 0) : (inp.tuck ? 1 : 0) - (inp.brake ? 1 : 0);
+      const tuckBoost = weightFwd > 0.2 ? 1 + weightFwd * 0.32 : 1.0;
+      const brakeDrag = weightFwd < -0.2 ? 0.88 : 0.992;
 
       const keySteer = (inp.left ? 1 : 0) - (inp.right ? 1 : 0);
-      const steerDir = Math.max(-1, Math.min(1, keySteer + (inp.steerAxis ?? 0)));
+      const dialSteer = inp.dialActiveTurn ? -(inp.turnAxis ?? 0) : -(inp.steerAxis ?? 0);
+      const steerDir = Math.max(-1, Math.min(1, keySteer + dialSteer));
       p.lean = THREE.MathUtils.lerp(p.lean, steerDir, dt * 8);
 
       // Forward acceleration & carving speed bleed
@@ -320,7 +339,7 @@ const SlopeGameLoop: React.FC<SlopeGameLoopProps> = ({
           p.styleScore += Math.round(14 * dt);
         }
       }
-      if (inp.brake && !p.airborne) {
+      if (weightFwd < -0.2 && !p.airborne) {
         p.vz = Math.max(4.5, p.vz * Math.pow(brakeDrag, dt * 60));
       }
       p.vz = Math.min(maxBaseSpeed * tuckBoost, Math.max(4.5, p.vz));
@@ -631,9 +650,9 @@ const SlopeGameLoop: React.FC<SlopeGameLoopProps> = ({
         color="#ffffff"
       />
 
-      {/* Playable Chibi Rider wearing user's exact 3D real-brand outfit */}
+      {/* Playable Rider wearing user's exact 3D real-brand outfit */}
       <group ref={riderGroupRef} visible={!firstPerson}>
-        <ChibiRiderModel
+        <RiderAvatar
           profile={profile}
           inGameMode
           carveLean={carveLeanState}
@@ -647,14 +666,7 @@ const SlopeGameLoop: React.FC<SlopeGameLoopProps> = ({
 interface ChongliRunSceneProps {
   firstPerson: boolean;
   runNonce: number;
-  controlInputRef: React.MutableRefObject<{
-    left: boolean;
-    right: boolean;
-    steerAxis?: number;
-    tuck: boolean;
-    brake: boolean;
-    jumpQueued: boolean;
-  }>;
+  controlInputRef: React.MutableRefObject<PlayControlInput>;
   onHudUpdate: (hud: LiveHudState) => void;
   onFinish: (result: RunResult) => void;
 }

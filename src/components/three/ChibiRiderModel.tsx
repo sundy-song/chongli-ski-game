@@ -15,6 +15,8 @@ interface ChibiRiderModelProps {
   profile: RiderProfile;
   inGameMode?: boolean;
   carveLean?: number;
+  edgeAngle?: number;
+  boardSlipRad?: number;
   crouchFactor?: number;
 }
 
@@ -413,6 +415,8 @@ export const ChibiRiderModel: React.FC<ChibiRiderModelProps> = ({
   profile,
   inGameMode = false,
   carveLean = 0,
+  edgeAngle,
+  boardSlipRad = 0,
   crouchFactor = 0,
 }) => {
   const rootRef = useRef<THREE.Group>(null);
@@ -472,14 +476,20 @@ export const ChibiRiderModel: React.FC<ChibiRiderModelProps> = ({
   useFrame((state) => {
     if (!bodyRef.current) return;
     if (inGameMode) {
+      const targetEdge = edgeAngle !== undefined ? edgeAngle : carveLean;
       bodyRef.current.rotation.z = THREE.MathUtils.lerp(
         bodyRef.current.rotation.z,
-        -carveLean * 0.34,
+        targetEdge * 0.42,
+        0.18
+      );
+      bodyRef.current.rotation.x = THREE.MathUtils.lerp(
+        bodyRef.current.rotation.x,
+        Math.abs(boardSlipRad) * 0.12,
         0.16
       );
       bodyRef.current.position.y = THREE.MathUtils.lerp(
         bodyRef.current.position.y,
-        -crouchFactor * 0.1,
+        -crouchFactor * 0.11,
         0.16
       );
     } else {

@@ -3,6 +3,7 @@ import {
   ArrowLeft,
   ChevronDown,
   ChevronUp,
+  CloudSnow,
   Compass,
   Flame,
   Layers,
@@ -10,6 +11,7 @@ import {
   Mountain,
   Play,
   Ruler,
+  Sun,
   TrendingDown,
   X,
 } from 'lucide-react';
@@ -17,46 +19,42 @@ import { ThaiwooMountainMapScene } from '../three/ThaiwooMountainMapScene';
 import { chongliResortsData } from '../../data/catalog';
 import { useGameStore } from '../../store/useGameStore';
 import { thaiwooMountain, type ThaiwooTrailData } from '../../three/thaiwooTerrain';
-import type { TrailDifficulty } from '../../types';
+import { SKY_THEMES, SKY_THEME_ORDER } from '../../three/coldsmoke/skyThemes';
+import type { TrailDifficulty, WeatherMode } from '../../types';
 
 const DIFFICULTY_META: Record<
   TrailDifficulty,
-  { label: string; symbol: string; pill: string; dot: string; stroke: string }
+  { label: string; symbol: string; pill: string; stroke: string }
 > = {
   beginner: {
     label: '● 初级道',
     symbol: '●',
-    pill: 'bg-emerald-50 text-emerald-700 border-emerald-200',
-    dot: 'bg-emerald-600',
-    stroke: '#16a34a',
+    pill: 'bg-emerald-500/15 text-emerald-300 border-emerald-400/45',
+    stroke: '#34d399',
   },
   intermediate: {
     label: '■ 中级道',
     symbol: '■',
-    pill: 'bg-blue-50 text-blue-700 border-blue-200',
-    dot: 'bg-blue-600',
-    stroke: '#2563eb',
+    pill: 'bg-sky-500/15 text-sky-300 border-sky-400/45',
+    stroke: '#38bdf8',
   },
   advanced: {
     label: '◆ 高级道',
     symbol: '◆',
-    pill: 'bg-slate-800 text-white border-slate-700',
-    dot: 'bg-slate-800',
-    stroke: '#1e293b',
+    pill: 'bg-white/10 text-white border-white/30',
+    stroke: '#e2e8f0',
   },
   expert: {
     label: '◆◆ 专业道',
     symbol: '◆◆',
-    pill: 'bg-slate-950 text-amber-300 border-rose-500/70',
-    dot: 'bg-slate-950',
-    stroke: '#090d16',
+    pill: 'bg-[#ffd08a]/15 text-[#ffd08a] border-[#ffd08a]/65',
+    stroke: '#ffd08a',
   },
   park: {
     label: '公园地形',
     symbol: '★',
-    pill: 'bg-sky-50 text-sky-700 border-sky-200',
-    dot: 'bg-sky-500',
-    stroke: '#0ea5e9',
+    pill: 'bg-cyan-500/15 text-cyan-300 border-cyan-400/45',
+    stroke: '#22d3ee',
   },
 };
 
@@ -68,6 +66,12 @@ const LIFT_FILTERS: { id: LiftFilter; label: string }[] = [
   { id: '10', label: '10索 高山' },
   { id: '9', label: '9索 东区' },
   { id: '8', label: '8索 初级' },
+];
+
+const WEATHER_BTNS: { id: WeatherMode; label: string }[] = [
+  { id: 'clear', label: '晴' },
+  { id: 'light', label: '小雪' },
+  { id: 'heavy', label: '大雪' },
 ];
 
 /** Real DEM Elevation Profile SVG Curve for any Thaiwoo Trail */
@@ -91,21 +95,26 @@ const TrailElevationChart: React.FC<{ trail: ThaiwooTrailData }> = ({ trail }) =
       .map(([x, y], i) => `${i === 0 ? 'M' : 'L'}${x.toFixed(1)},${y.toFixed(1)}`)
       .join(' ');
     const area = `${line} L${W},${H} L0,${H} Z`;
-    return { pathD: line, areaD: area, minY: Math.round(min + 12), maxY: Math.round(max - 12) };
+    return {
+      pathD: line,
+      areaD: area,
+      minY: Math.round(Math.min(...ys)),
+      maxY: Math.round(Math.max(...ys)),
+    };
   }, [trail]);
 
   const stroke = DIFFICULTY_META[trail.difficulty].stroke;
 
   return (
-    <div className="rounded-2xl bg-slate-50 border border-slate-200/80 p-2.5">
-      <div className="flex items-center justify-between text-[10px] font-bold text-slate-500 mb-1">
+    <div className="rounded-2xl bg-white/[0.03] border border-white/10 p-2.5">
+      <div className="flex items-center justify-between text-[10px] font-display text-[#f4f7fb]/60 mb-1">
         <span>真实 DEM 海拔剖面 ({maxY}m → {minY}m)</span>
-        <span className="text-sky-600">落差 {trail.verticalDropM}m</span>
+        <span className="text-[#ffd08a]">落差 {trail.verticalDropM}m</span>
       </div>
       <svg viewBox="0 0 280 68" className="w-full h-14 overflow-visible">
         <defs>
           <linearGradient id={`grad-${trail.id}`} x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0%" stopColor={stroke} stopOpacity="0.28" />
+            <stop offset="0%" stopColor={stroke} stopOpacity="0.34" />
             <stop offset="100%" stopColor={stroke} stopOpacity="0.02" />
           </linearGradient>
         </defs>
@@ -114,7 +123,7 @@ const TrailElevationChart: React.FC<{ trail: ThaiwooTrailData }> = ({ trail }) =
           d={pathD}
           fill="none"
           stroke={stroke}
-          strokeWidth="2.8"
+          strokeWidth="2.6"
           strokeLinecap="round"
           strokeLinejoin="round"
         />
@@ -129,6 +138,10 @@ export const ResortSelector: React.FC = () => {
   const selectResortTrail = useGameStore((s) => s.selectResortTrail);
   const setView = useGameStore((s) => s.setView);
   const setLastRunResult = useGameStore((s) => s.setLastRunResult);
+  const skyTheme = useGameStore((s) => s.skyTheme);
+  const setSkyTheme = useGameStore((s) => s.setSkyTheme);
+  const weather = useGameStore((s) => s.weather);
+  const setWeather = useGameStore((s) => s.setWeather);
 
   const [liftFilter, setLiftFilter] = useState<LiftFilter>('all');
   const [diffFilter, setDiffFilter] = useState<TrailDifficulty | 'all'>('all');
@@ -175,33 +188,38 @@ export const ResortSelector: React.FC = () => {
     setView('play');
   };
 
+  const nextSkyTheme = () => {
+    const idx = SKY_THEME_ORDER.indexOf(skyTheme);
+    setSkyTheme(SKY_THEME_ORDER[(idx + 1) % SKY_THEME_ORDER.length]);
+  };
+
   if (!isThaiwoo) {
     return (
-      <div className="w-full h-full overflow-y-auto bg-[#eef4fc] p-4 sm:p-6">
+      <div className="w-full h-full overflow-y-auto bg-[#05080d] text-[#f4f7fb] p-4 sm:p-6">
         <div className="max-w-5xl mx-auto space-y-5">
-          <div className="flex flex-wrap items-center justify-between gap-3 bg-white/90 backdrop-blur rounded-3xl p-4 sm:p-6 border border-slate-200/90 shadow-sm">
+          <div className="flex flex-wrap items-center justify-between gap-3 bg-[#0a101b]/90 backdrop-blur-xl rounded-3xl p-4 sm:p-6 border border-white/12 shadow-2xl">
             <div>
-              <div className="flex items-center gap-2 text-xs font-bold text-sky-600">
+              <div className="flex items-center gap-2 text-xs font-medium text-[#ffd08a]">
                 <MapPin className="w-3.5 h-3.5" />
                 <span>{activeFallbackResort.location} · 崇礼雪场标准试滑模式</span>
               </div>
-              <h1 className="text-xl sm:text-2xl font-extrabold text-slate-900 mt-1">
+              <h1 className="font-editorial text-xl sm:text-2xl text-[#f4f7fb] mt-1">
                 {activeFallbackResort.name}
               </h1>
-              <p className="text-xs sm:text-sm text-slate-600 mt-1">
+              <p className="text-xs sm:text-sm text-[#f4f7fb]/60 mt-1">
                 {activeFallbackResort.summary}
               </p>
             </div>
             <div className="flex items-center gap-2">
               <button
                 onClick={() => selectResortTrail('thaiwoo', 'tw-4c-huaerzi')}
-                className="px-4 py-2.5 rounded-2xl bg-gradient-to-r from-sky-500 to-blue-600 text-white text-xs font-extrabold shadow-md"
+                className="px-4 py-2.5 rounded-full border border-[#ffd08a]/80 bg-[#ffd08a]/15 hover:bg-[#ffd08a]/25 text-[#ffd08a] text-xs font-semibold transition"
               >
                 返回太舞真实 3D 山图
               </button>
               <button
                 onClick={() => setShowOtherResortsModal(true)}
-                className="px-3.5 py-2.5 rounded-2xl bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs font-bold"
+                className="px-3.5 py-2.5 rounded-full bg-white/[0.06] hover:bg-white/[0.12] border border-white/15 text-[#f4f7fb] text-xs"
               >
                 切换其他雪场
               </button>
@@ -214,37 +232,37 @@ export const ResortSelector: React.FC = () => {
               return (
                 <div
                   key={trail.id}
-                  className="rounded-3xl bg-white p-4 border border-slate-200/80 shadow-sm flex flex-col justify-between"
+                  className="rounded-3xl bg-[#0a101b]/90 p-4 border border-white/12 shadow-xl flex flex-col justify-between"
                 >
                   <div>
                     <div className="flex items-center justify-between gap-2">
-                      <h3 className="font-extrabold text-base text-slate-900">
+                      <h3 className="font-editorial text-base text-[#f4f7fb]">
                         {trail.code ? `${trail.code} ` : ''}
                         {trail.name}
                       </h3>
-                      <span className={`text-[11px] font-bold px-2 py-0.5 rounded-full border ${meta.pill}`}>
+                      <span className={`text-[11px] font-medium px-2 py-0.5 rounded-full border ${meta.pill}`}>
                         {meta.label}
                       </span>
                     </div>
-                    <div className="grid grid-cols-3 gap-2 mt-3 p-2 rounded-xl bg-slate-50 text-center text-xs">
+                    <div className="grid grid-cols-3 gap-2 mt-3 p-2 rounded-xl bg-white/[0.03] border border-white/10 text-center text-xs">
                       <div>
-                        <div className="text-[10px] text-slate-400">长度</div>
-                        <div className="font-bold text-slate-800">{trail.lengthM}m</div>
+                        <div className="text-[10px] text-[#f4f7fb]/45">长度</div>
+                        <div className="font-display text-[#f4f7fb]">{trail.lengthM}m</div>
                       </div>
                       <div>
-                        <div className="text-[10px] text-slate-400">坡度</div>
-                        <div className="font-bold text-sky-600">{trail.avgSlopeDeg}°</div>
+                        <div className="text-[10px] text-[#f4f7fb]/45">坡度</div>
+                        <div className="font-display text-sky-300">{trail.avgSlopeDeg}°</div>
                       </div>
                       <div>
-                        <div className="text-[10px] text-slate-400">落差</div>
-                        <div className="font-bold text-slate-800">{trail.verticalDropM ?? '--'}m</div>
+                        <div className="text-[10px] text-[#f4f7fb]/45">落差</div>
+                        <div className="font-display text-[#ffd08a]">{trail.verticalDropM ?? '--'}m</div>
                       </div>
                     </div>
-                    <p className="text-xs text-slate-500 mt-2.5 leading-relaxed">{trail.description}</p>
+                    <p className="text-xs text-[#f4f7fb]/55 mt-2.5 leading-relaxed">{trail.description}</p>
                   </div>
                   <button
                     onClick={() => handleLaunchRun(activeFallbackResort.id, trail.id)}
-                    className="mt-4 w-full py-2.5 rounded-2xl bg-sky-500 hover:bg-sky-400 text-white font-extrabold text-xs flex items-center justify-center gap-1.5"
+                    className="mt-4 w-full py-2.5 rounded-full border border-[#ffd08a]/80 bg-[#ffd08a]/15 hover:bg-[#ffd08a]/25 text-[#ffd08a] font-semibold text-xs flex items-center justify-center gap-1.5"
                   >
                     <Play className="w-3.5 h-3.5 fill-current" />
                     进入「{trail.name}」开滑
@@ -259,7 +277,7 @@ export const ResortSelector: React.FC = () => {
   }
 
   return (
-    <div className="relative flex flex-col lg:flex-row w-full h-full overflow-hidden bg-[#dce8fa]">
+    <div className="relative flex flex-col lg:flex-row w-full h-full overflow-hidden bg-[#05080d] text-[#f4f7fb]">
       {/* ====== 3D THAIWOO PANORAMIC MOUNTAIN MAP ====== */}
       <main className="relative flex-1 min-h-0 lg:order-2 overflow-hidden">
         <ThaiwooMountainMapScene
@@ -269,75 +287,123 @@ export const ResortSelector: React.FC = () => {
           onSelectTrail={handleSelectThaiwooTrail}
         />
 
-        {/* Unified Non-Overlapping Top Bar over 3D Map */}
-        <div className="absolute top-3 left-3 right-3 sm:top-4 sm:left-4 sm:right-4 z-10 flex items-start justify-between gap-2 pointer-events-none">
-          <div className="pointer-events-auto px-2.5 sm:px-3 py-1.5 sm:py-2 rounded-2xl bg-white/88 backdrop-blur-md border border-white/95 shadow-md min-w-0">
-            <div className="flex items-center gap-1 text-[10px] font-extrabold text-sky-700 whitespace-nowrap">
-              <Compass className="w-3 h-3 text-sky-500 shrink-0" />
-              <span className="sm:hidden">太舞官方 × DEM 3D</span>
-              <span className="hidden sm:inline">太舞官方雪道图 × 卫星 DEM 3D</span>
+        {/* Unified Non-Overlapping Obsidian Top Bar over 3D Map */}
+        <div className="absolute top-3 left-3 right-3 sm:top-4 sm:left-4 sm:right-4 z-20 flex items-start justify-between gap-2 pointer-events-none">
+          <div className="pointer-events-auto px-2.5 sm:px-3.5 py-1.5 sm:py-2 rounded-2xl bg-[#05080d]/85 backdrop-blur-xl border border-[#ffd08a]/30 shadow-2xl min-w-0">
+            <div className="flex items-center gap-1 text-[10px] font-medium text-[#ffd08a] whitespace-nowrap">
+              <Compass className="w-3 h-3 shrink-0" />
+              <span className="xl:hidden">太舞官方 × DEM 3D</span>
+              <span className="hidden xl:inline">太舞官方雪道图 × 卫星 DEM 3D</span>
             </div>
-            <div className="text-xs sm:text-base font-extrabold text-slate-900 mt-0.5 whitespace-nowrap">
-              <span className="sm:hidden">太舞 · 玉石梁 2160m</span>
-              <span className="hidden sm:inline">太舞滑雪小镇 · 玉石梁 2160m</span>
+            <div className="font-editorial text-xs sm:text-base text-[#f4f7fb] mt-0.5 whitespace-nowrap">
+              <span className="xl:hidden">太舞 · 玉石梁 2160m</span>
+              <span className="hidden xl:inline">太舞滑雪小镇 · 玉石梁 2160m</span>
             </div>
-            <div className="flex items-center gap-1.5 sm:gap-2 mt-1 text-[9px] sm:text-[10px] font-bold text-slate-600 flex-wrap">
-              <span className="text-emerald-600">● 初级</span>
-              <span className="text-blue-600">■ 中级</span>
-              <span className="text-slate-800">◆ 高级</span>
-              <span className="px-1.5 py-0.5 rounded bg-slate-900 text-amber-300 font-black leading-none">
+            <div className="flex items-center gap-1.5 sm:gap-2 mt-1 text-[9px] sm:text-[10px] font-medium text-[#f4f7fb]/75 flex-wrap">
+              <span className="text-emerald-400">● 初级</span>
+              <span className="text-sky-400">■ 中级</span>
+              <span className="text-white/90">◆ 高级</span>
+              <span className="px-1.5 py-0.5 rounded border border-[#ffd08a]/65 bg-[#ffd08a]/15 text-[#ffd08a] font-semibold leading-none">
                 ◆◆ 专业
               </span>
-              <span className="text-slate-400 hidden sm:inline">· 古长城/公园/野雪区</span>
             </div>
           </div>
 
-          <div className="pointer-events-auto flex items-center gap-1 sm:gap-1.5 shrink-0">
-            <button
-              onClick={() => setShowLandmarks((v) => !v)}
-              className={`flex items-center gap-1 px-2 sm:px-2.5 py-1.5 sm:py-2 rounded-xl border backdrop-blur-md text-[11px] font-bold shadow-md transition ${
-                showLandmarks
-                  ? 'bg-slate-900/90 text-white border-slate-700'
-                  : 'bg-white/88 hover:bg-white text-slate-600 border-white/95'
-              }`}
-              title="显示/隐藏山体地标"
-            >
-              <MapPin className="w-3 h-3" />
-              <span>地标</span>
-            </button>
-            <button
-              onClick={() => setFocusNonce(0)}
-              className="px-2 sm:px-2.5 py-1.5 sm:py-2 rounded-xl bg-white/88 hover:bg-white border border-white/95 backdrop-blur-md text-[11px] font-bold text-slate-700 shadow-md transition"
-            >
-              全景
-            </button>
-            <button
-              onClick={() => setShowOtherResortsModal(true)}
-              className="flex items-center gap-1 px-2 sm:px-3 py-1.5 sm:py-2 rounded-xl bg-white/88 hover:bg-white border border-white/95 backdrop-blur-md text-[11px] font-bold text-slate-700 shadow-md transition"
-            >
-              <Layers className="w-3.5 h-3.5 text-sky-500" />
-              <span className="hidden sm:inline">其他7座崇礼雪场</span>
-              <span className="sm:hidden">换雪场</span>
-            </button>
+          <div className="pointer-events-auto flex flex-col items-end gap-1.5 shrink-0">
+            <div className="flex items-center gap-1 sm:gap-1.5">
+              {/* Mobile/Desktop Time-of-Day Cycle Button */}
+              <button
+                onClick={nextSkyTheme}
+                className="flex items-center gap-1 px-2 sm:px-2.5 py-1.5 rounded-full bg-[#080d16]/85 hover:bg-[#080d16] border border-[#ffd08a]/45 backdrop-blur-xl text-[11px] text-[#ffd08a] shadow-lg transition cursor-pointer"
+                title="切换太舞雪场时段光影主题"
+              >
+                <Sun className="w-3 h-3" />
+                <span>{SKY_THEMES[skyTheme].shortLabel}</span>
+              </button>
+
+              <button
+                onClick={() => setShowLandmarks((v) => !v)}
+                className={`flex items-center gap-1 px-2 sm:px-2.5 py-1.5 rounded-full border backdrop-blur-xl text-[11px] shadow-lg transition cursor-pointer ${
+                  showLandmarks
+                    ? 'border-[#ffd08a]/70 bg-[#080d16]/85 text-[#ffd08a]'
+                    : 'bg-[#080d16]/85 text-[#f4f7fb]/65 border-white/15'
+                }`}
+                title="显示/隐藏山体地标"
+              >
+                <MapPin className="w-3 h-3" />
+                <span>地标</span>
+              </button>
+
+              <button
+                onClick={() => setFocusNonce(0)}
+                className="px-2 sm:px-2.5 py-1.5 rounded-full bg-[#080d16]/85 hover:bg-[#080d16] border border-white/15 backdrop-blur-xl text-[11px] text-[#f4f7fb]/85 shadow-lg transition cursor-pointer"
+              >
+                全景
+              </button>
+
+              <button
+                onClick={() => setShowOtherResortsModal(true)}
+                className="flex items-center gap-1 px-2 sm:px-3 py-1.5 rounded-full bg-[#080d16]/85 hover:bg-[#080d16] border border-white/15 backdrop-blur-xl text-[11px] text-[#f4f7fb]/85 shadow-lg transition cursor-pointer"
+              >
+                <Layers className="w-3.5 h-3.5 text-[#ffd08a]" />
+                <span className="hidden xl:inline">崇礼 8 雪场</span>
+                <span className="xl:hidden">雪场</span>
+              </button>
+            </div>
+
+            {/* Desktop Cold Smoke 7-Theme & 3-Weather Bar */}
+            <div className="hidden md:flex items-center gap-0.5 p-1 rounded-full bg-[#080d16]/85 backdrop-blur-xl border border-white/15 shadow-lg">
+              {SKY_THEME_ORDER.map((id) => {
+                const active = skyTheme === id;
+                return (
+                  <button
+                    key={id}
+                    onClick={() => setSkyTheme(id)}
+                    className={`px-1.5 xl:px-2 py-0.5 rounded-full text-[10px] transition cursor-pointer ${
+                      active
+                        ? 'bg-[#ffd08a]/20 text-[#ffd08a] border border-[#ffd08a]/60'
+                        : 'text-[#f4f7fb]/65 hover:text-[#f4f7fb]'
+                    }`}
+                  >
+                    {SKY_THEMES[id].shortLabel}
+                  </button>
+                );
+              })}
+              <span className="w-px h-3 bg-white/15 mx-0.5" />
+              <CloudSnow className="w-3 h-3 text-[#f4f7fb]/50 ml-0.5 hidden xl:block" />
+              {WEATHER_BTNS.map((wb) => (
+                <button
+                  key={wb.id}
+                  onClick={() => setWeather(wb.id)}
+                  className={`px-1.5 xl:px-2 py-0.5 rounded-full text-[10px] transition cursor-pointer ${
+                    weather === wb.id
+                      ? 'bg-white/20 text-white'
+                      : 'text-[#f4f7fb]/55 hover:text-[#f4f7fb]'
+                  }`}
+                >
+                  {wb.label}
+                </button>
+              ))}
+            </div>
           </div>
         </div>
 
-        {/* Desktop Floating Selected Trail Quick Launch Card on Map */}
-        <div className="hidden lg:flex absolute bottom-4 right-4 z-10 w-[320px] flex-col gap-2.5 p-4 rounded-3xl bg-white/90 backdrop-blur-xl border border-white shadow-xl">
+        {/* Desktop Floating Selected Trail Quick Launch Card (Obsidian Glass) */}
+        <div className="hidden lg:flex absolute bottom-4 right-4 z-20 w-[300px] xl:w-[320px] flex-col gap-2.5 p-4 rounded-3xl bg-[#080d16]/85 backdrop-blur-2xl border border-white/15 shadow-2xl">
           <div className="flex items-start justify-between gap-2">
             <div>
-              <div className="text-[11px] font-bold text-sky-600">
+              <div className="text-[11px] font-medium text-[#ffd08a]">
                 {activeThaiwooTrail.lift}
               </div>
-              <h3 className="text-lg font-extrabold text-slate-900 leading-tight">
+              <h3 className="font-editorial text-lg text-[#f4f7fb] leading-tight mt-0.5">
                 {activeThaiwooTrail.code} {activeThaiwooTrail.name}
-                <span className="text-xs font-semibold text-slate-400 ml-1.5">
+                <span className="text-xs font-display text-[#f4f7fb]/45 ml-1.5">
                   {activeThaiwooTrail.englishName}
                 </span>
               </h3>
             </div>
             <span
-              className={`text-[10px] font-extrabold px-2 py-0.5 rounded-full border shrink-0 ${
+              className={`text-[10px] font-medium px-2 py-0.5 rounded-full border shrink-0 ${
                 DIFFICULTY_META[activeThaiwooTrail.difficulty].pill
               }`}
             >
@@ -347,43 +413,42 @@ export const ResortSelector: React.FC = () => {
 
           <TrailElevationChart trail={activeThaiwooTrail} />
 
-          {/* Official Badges (FIS / Ice Track / Night Lit) */}
           {(activeThaiwooTrail.fisCertified ||
             activeThaiwooTrail.features.includes('ice_track') ||
             activeThaiwooTrail.nightOpen) && (
             <div className="flex flex-wrap gap-1.5">
               {activeThaiwooTrail.fisCertified && (
-                <span className="text-[10px] font-extrabold px-2 py-0.5 rounded-md bg-amber-50 text-amber-800 border border-amber-200">
+                <span className="text-[10px] px-2 py-0.5 rounded-full bg-[#ffd08a]/12 text-[#ffd08a] border border-[#ffd08a]/40">
                   ✦ FIS 国际雪联认证场地
                 </span>
               )}
               {activeThaiwooTrail.features.includes('ice_track') && (
-                <span className="text-[10px] font-extrabold px-2 py-0.5 rounded-md bg-sky-50 text-sky-800 border border-sky-200">
+                <span className="text-[10px] px-2 py-0.5 rounded-full bg-sky-500/15 text-sky-300 border border-sky-400/40">
                   ❄️ 冰状雪速降赛道
                 </span>
               )}
               {activeThaiwooTrail.nightOpen && (
-                <span className="text-[10px] font-extrabold px-2 py-0.5 rounded-md bg-indigo-50 text-indigo-700 border border-indigo-200">
+                <span className="text-[10px] px-2 py-0.5 rounded-full bg-indigo-500/15 text-indigo-300 border border-indigo-400/40">
                   🌙 夜场开放
                 </span>
               )}
             </div>
           )}
 
-          <div className="grid grid-cols-3 gap-2 text-center text-xs bg-slate-50 rounded-2xl p-2 border border-slate-100">
+          <div className="grid grid-cols-3 gap-2 text-center text-xs bg-white/[0.03] rounded-2xl p-2 border border-white/10">
             <div>
-              <div className="text-[10px] text-slate-400">斜坡距离</div>
-              <div className="font-extrabold text-slate-900">{activeThaiwooTrail.lengthM}m</div>
+              <div className="text-[10px] text-[#f4f7fb]/45">斜坡距离</div>
+              <div className="font-display text-[#f4f7fb]">{activeThaiwooTrail.lengthM}m</div>
             </div>
             <div>
-              <div className="text-[10px] text-slate-400">均坡 / 极坡</div>
-              <div className="font-extrabold text-sky-600">
+              <div className="text-[10px] text-[#f4f7fb]/45">均坡 / 极坡</div>
+              <div className="font-display text-sky-300">
                 {activeThaiwooTrail.avgSlopeDeg}° / {activeThaiwooTrail.maxSlopeDeg}°
               </div>
             </div>
             <div>
-              <div className="text-[10px] text-slate-400">最高海拔</div>
-              <div className="font-extrabold text-slate-900">
+              <div className="text-[10px] text-[#f4f7fb]/45">最高海拔</div>
+              <div className="font-display text-[#ffd08a]">
                 {activeThaiwooTrail.topAltitudeM}m
               </div>
             </div>
@@ -391,7 +456,7 @@ export const ResortSelector: React.FC = () => {
 
           <button
             onClick={() => handleLaunchRun('thaiwoo', activeThaiwooTrail.id)}
-            className="w-full py-3 rounded-2xl bg-gradient-to-r from-sky-500 to-blue-600 hover:from-sky-400 hover:to-blue-500 text-white font-extrabold text-sm flex items-center justify-center gap-2 shadow-lg shadow-sky-500/25 transition"
+            className="w-full py-2.5 rounded-full border border-[#ffd08a]/85 bg-[#ffd08a] hover:bg-[#ffe1b0] text-[#05080d] font-semibold text-sm flex items-center justify-center gap-2 shadow-[0_0_24px_rgba(255,208,138,0.22)] transition"
           >
             <Play className="w-4 h-4 fill-current" />
             <span>从「{activeThaiwooTrail.code} {activeThaiwooTrail.name}」开滑</span>
@@ -399,33 +464,33 @@ export const ResortSelector: React.FC = () => {
         </div>
       </main>
 
-      {/* ====== LEFT TRAIL SELECTION DRAWER (Desktop) / BOTTOM SHEET (Mobile & Tablet) ====== */}
+      {/* ====== LEFT 22-TRAIL PANEL (Dark Obsidian Glass) ====== */}
       <aside
-        className={`lg:order-1 w-full lg:w-[410px] xl:w-[440px] ${
+        className={`lg:order-1 w-full lg:w-[412px] xl:w-[440px] ${
           mobileSheetExpanded ? 'h-[48dvh]' : 'h-[138px]'
-        } lg:h-full bg-white/92 backdrop-blur-xl border-t lg:border-t-0 lg:border-r border-slate-200/90 rounded-t-3xl lg:rounded-none shadow-[0_-10px_35px_rgba(15,23,42,0.08)] lg:shadow-none flex flex-col z-20 transition-all duration-300 shrink-0`}
+        } lg:h-full bg-[#070b13]/95 backdrop-blur-2xl border-t lg:border-t-0 lg:border-r border-white/10 rounded-t-3xl lg:rounded-none shadow-[0_-10px_40px_rgba(0,0,0,0.6)] lg:shadow-none flex flex-col z-20 transition-all duration-300 shrink-0`}
       >
-        {/* Mobile/Tablet Quick Selected Trail Header + Expand Toggle */}
-        <div className="lg:hidden px-4 pt-2.5 pb-2 border-b border-slate-100 flex items-center justify-between gap-2 shrink-0">
+        {/* Mobile/Tablet Quick Selected Trail Header */}
+        <div className="lg:hidden px-4 pt-2.5 pb-2 border-b border-white/10 flex items-center justify-between gap-2 shrink-0">
           <div className="min-w-0">
-            <div className="text-xs font-extrabold text-slate-900 truncate">
+            <div className="text-xs font-medium text-[#f4f7fb] truncate">
               已选：{activeThaiwooTrail.code} {activeThaiwooTrail.name}（{activeThaiwooTrail.lengthM}m · 落差 {activeThaiwooTrail.verticalDropM}m）
             </div>
-            <div className="text-[10px] text-slate-500">
+            <div className="text-[10px] text-[#f4f7fb]/55">
               {activeThaiwooTrail.lift} · 均坡 {activeThaiwooTrail.avgSlopeDeg}°
             </div>
           </div>
           <div className="flex items-center gap-1.5 shrink-0">
             <button
               onClick={() => handleLaunchRun('thaiwoo', activeThaiwooTrail.id)}
-              className="px-3 py-1.5 rounded-xl bg-gradient-to-r from-sky-500 to-blue-600 text-white text-xs font-extrabold flex items-center gap-1 shadow-sm"
+              className="px-3 py-1.5 rounded-full bg-[#ffd08a] text-[#05080d] text-xs font-semibold flex items-center gap-1 shadow-sm"
             >
               <Play className="w-3 h-3 fill-current" />
               开滑
             </button>
             <button
               onClick={() => setMobileSheetExpanded((v) => !v)}
-              className="p-1.5 rounded-xl bg-slate-100 text-slate-700"
+              className="p-1.5 rounded-full bg-white/[0.06] border border-white/15 text-[#f4f7fb]/80"
             >
               {mobileSheetExpanded ? (
                 <ChevronDown className="w-4 h-4" />
@@ -437,39 +502,39 @@ export const ResortSelector: React.FC = () => {
         </div>
 
         {/* Desktop Header */}
-        <div className="hidden lg:flex px-4 py-3.5 border-b border-slate-100 items-center justify-between shrink-0">
+        <div className="hidden lg:flex px-4 py-3.5 border-b border-white/10 items-center justify-between shrink-0">
           <div>
-            <h2 className="text-sm font-extrabold text-slate-900 flex items-center gap-1.5">
-              <Mountain className="w-4 h-4 text-sky-500" />
-              太舞 22 条实测雪道总览
+            <h2 className="font-editorial text-base text-[#f4f7fb] flex items-center gap-1.5">
+              <Mountain className="w-4 h-4 text-[#ffd08a]" />
+              太舞 22 条官方实测雪道
             </h2>
-            <p className="text-[11px] text-slate-500 mt-0.5">
-              覆盖 4索 / 8索 / 9索 / 10索 · 实时 DEM 海拔 1645–2160m
+            <p className="text-[11px] text-[#f4f7fb]/50 font-display mt-0.5">
+              4索 / 8索 / 9索 / 10索 · 海拔 1645–2160m
             </p>
           </div>
           <button
             onClick={() => setView('outfit')}
-            className="flex items-center gap-1 px-2.5 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-xs font-bold text-slate-700 transition"
+            className="flex items-center gap-1 px-3 py-1.5 rounded-full bg-white/[0.05] hover:bg-white/[0.1] border border-white/15 text-xs text-[#f4f7fb]/80 transition"
           >
-            <ArrowLeft className="w-3.5 h-3.5" />
-            换穿搭
+            <ArrowLeft className="w-3.5 h-3.5 text-[#ffd08a]" />
+            换装
           </button>
         </div>
 
         {/* Filters */}
         {(mobileSheetExpanded || typeof window === 'undefined') && (
           <>
-            <div className="px-3 sm:px-4 py-2.5 border-b border-slate-100 bg-slate-50/60 space-y-2 shrink-0">
+            <div className="px-3 sm:px-4 py-2.5 border-b border-white/10 bg-white/[0.02] space-y-2 shrink-0">
               {/* Lift Tabs */}
               <div className="flex items-center gap-1 overflow-x-auto no-scrollbar">
                 {LIFT_FILTERS.map((lf) => (
                   <button
                     key={lf.id}
                     onClick={() => setLiftFilter(lf.id)}
-                    className={`px-2.5 py-1 rounded-xl text-[11px] font-bold shrink-0 transition ${
+                    className={`px-2.5 py-1 rounded-full text-[11px] font-medium border shrink-0 transition ${
                       liftFilter === lf.id
-                        ? 'bg-slate-900 text-white'
-                        : 'bg-white text-slate-600 border border-slate-200/80 hover:border-sky-300'
+                        ? 'border-[#ffd08a]/75 bg-[#ffd08a]/15 text-[#ffd08a]'
+                        : 'bg-white/[0.04] text-[#f4f7fb]/65 border-white/10 hover:border-white/30'
                     }`}
                   >
                     {lf.label}
@@ -481,10 +546,10 @@ export const ResortSelector: React.FC = () => {
               <div className="flex items-center gap-1 sm:gap-1.5 overflow-x-auto no-scrollbar">
                 <button
                   onClick={() => setDiffFilter('all')}
-                  className={`px-2 sm:px-2.5 py-1 rounded-full text-[10px] font-bold border shrink-0 ${
+                  className={`px-2 sm:px-2.5 py-1 rounded-full text-[10px] font-medium border shrink-0 ${
                     diffFilter === 'all'
-                      ? 'bg-sky-500 text-white border-sky-500'
-                      : 'bg-white text-slate-600 border-slate-200'
+                      ? 'bg-[#ffd08a] text-[#05080d] border-[#ffd08a]'
+                      : 'bg-white/[0.04] text-[#f4f7fb]/65 border-white/10'
                   }`}
                 >
                   <span className="sm:hidden">全部 ({thaiwooMountain.trails.length})</span>
@@ -498,8 +563,10 @@ export const ResortSelector: React.FC = () => {
                       <button
                         key={d}
                         onClick={() => setDiffFilter(active ? 'all' : d)}
-                        className={`flex items-center gap-1 px-2 sm:px-2.5 py-1 rounded-full text-[10px] font-bold border shrink-0 transition ${
-                          active ? meta.pill : 'bg-white text-slate-600 border-slate-200'
+                        className={`flex items-center gap-1 px-2 sm:px-2.5 py-1 rounded-full text-[10px] font-medium border shrink-0 transition ${
+                          active
+                            ? meta.pill
+                            : 'bg-white/[0.04] text-[#f4f7fb]/65 border-white/10'
                         }`}
                       >
                         <span>{meta.label}</span>
@@ -521,46 +588,48 @@ export const ResortSelector: React.FC = () => {
                     onClick={() => handleSelectThaiwooTrail(trail.id)}
                     className={`rounded-2xl p-3 border transition-all cursor-pointer ${
                       isSelected
-                        ? 'bg-sky-50/90 border-sky-500 shadow-md shadow-sky-500/10'
-                        : 'bg-white border-slate-200/80 hover:border-sky-300'
+                        ? 'bg-[#ffd08a]/10 border-[#ffd08a]/75 shadow-[0_0_20px_rgba(255,208,138,0.12)]'
+                        : 'bg-white/[0.03] border-white/10 hover:border-white/30'
                     }`}
                   >
                     <div className="flex items-start justify-between gap-2">
                       <div className="min-w-0">
                         <div className="flex items-center gap-1.5">
-                          <span className="text-[11px] font-mono font-extrabold px-1.5 py-0.5 rounded-md bg-slate-900 text-white">
+                          <span className="text-[11px] font-display font-semibold px-1.5 py-0.5 rounded bg-white/12 text-[#ffd08a]">
                             {trail.code}
                           </span>
-                          <span className="font-extrabold text-sm text-slate-900 truncate">
+                          <span className="font-editorial text-sm text-[#f4f7fb] truncate">
                             {trail.name}
                           </span>
-                          <span className="text-[11px] text-slate-400 truncate hidden sm:inline">
+                          <span className="text-[11px] text-[#f4f7fb]/40 truncate hidden sm:inline">
                             {trail.englishName}
                           </span>
                         </div>
-                        <div className="text-[10px] font-semibold text-sky-700 mt-0.5">
+                        <div className="text-[10px] text-[#f4f7fb]/55 mt-0.5">
                           {trail.lift}
                         </div>
                       </div>
 
                       <span
-                        className={`text-[10px] font-bold px-2 py-0.5 rounded-full border shrink-0 ${meta.pill}`}
+                        className={`text-[10px] font-medium px-2 py-0.5 rounded-full border shrink-0 ${meta.pill}`}
                       >
                         {meta.label}
                       </span>
                     </div>
 
-                    <div className="grid grid-cols-3 gap-2 mt-2 p-2 rounded-xl bg-slate-50 border border-slate-100 text-[11px]">
-                      <div className="flex items-center gap-1 text-slate-700 font-bold">
-                        <Ruler className="w-3 h-3 text-slate-400" />
+                    <div className="grid grid-cols-3 gap-2 mt-2 p-2 rounded-xl bg-white/[0.03] border border-white/10 text-[11px]">
+                      <div className="flex items-center gap-1 text-[#f4f7fb]/85 font-display">
+                        <Ruler className="w-3 h-3 text-[#f4f7fb]/40" />
                         <span>{trail.lengthM}m</span>
                       </div>
-                      <div className="flex items-center gap-1 text-sky-700 font-bold">
-                        <TrendingDown className="w-3 h-3 text-sky-400" />
-                        <span>{trail.avgSlopeDeg}° / {trail.maxSlopeDeg}°</span>
+                      <div className="flex items-center gap-1 text-sky-300 font-display">
+                        <TrendingDown className="w-3 h-3 text-sky-400/70" />
+                        <span>
+                          {trail.avgSlopeDeg}° / {trail.maxSlopeDeg}°
+                        </span>
                       </div>
-                      <div className="flex items-center gap-1 text-amber-700 font-bold">
-                        <Flame className="w-3 h-3 text-amber-400" />
+                      <div className="flex items-center gap-1 text-[#ffd08a] font-display">
+                        <Flame className="w-3 h-3 text-[#ffd08a]/80" />
                         <span>顶 {trail.topAltitudeM}m</span>
                       </div>
                     </div>
@@ -571,29 +640,29 @@ export const ResortSelector: React.FC = () => {
                       trail.nightOpen) && (
                       <div className="flex flex-wrap gap-1 mt-1.5">
                         {trail.fisCertified && (
-                          <span className="text-[9px] font-extrabold px-1.5 py-0.5 rounded bg-amber-50 text-amber-800 border border-amber-200">
+                          <span className="text-[9px] px-1.5 py-0.5 rounded-full bg-[#ffd08a]/12 text-[#ffd08a] border border-[#ffd08a]/35">
                             FIS 认证
                           </span>
                         )}
                         {trail.features.includes('ice_track') && (
-                          <span className="text-[9px] font-extrabold px-1.5 py-0.5 rounded bg-sky-50 text-sky-800 border border-sky-200">
+                          <span className="text-[9px] px-1.5 py-0.5 rounded-full bg-sky-500/15 text-sky-300 border border-sky-400/35">
                             冰状雪赛道
                           </span>
                         )}
                         {trail.features.includes('trees_glade') && (
-                          <span className="text-[9px] font-bold px-1.5 py-0.5 rounded bg-emerald-50 text-emerald-700 border border-emerald-200">
+                          <span className="text-[9px] px-1.5 py-0.5 rounded-full bg-emerald-500/15 text-emerald-300 border border-emerald-400/35">
                             树林景观
                           </span>
                         )}
                         {trail.nightOpen && (
-                          <span className="text-[9px] font-bold px-1.5 py-0.5 rounded bg-indigo-50 text-indigo-700 border border-indigo-200">
+                          <span className="text-[9px] px-1.5 py-0.5 rounded-full bg-indigo-500/15 text-indigo-300 border border-indigo-400/35">
                             夜场
                           </span>
                         )}
                       </div>
                     )}
 
-                    <p className="text-[11px] text-slate-500 mt-2 line-clamp-2 leading-relaxed">
+                    <p className="text-[11px] text-[#f4f7fb]/55 mt-2 line-clamp-2 leading-relaxed">
                       {trail.description}
                     </p>
 
@@ -605,7 +674,7 @@ export const ResortSelector: React.FC = () => {
                             e.stopPropagation();
                             handleLaunchRun('thaiwoo', trail.id);
                           }}
-                          className="w-full py-2.5 rounded-xl bg-gradient-to-r from-sky-500 to-blue-600 text-white font-extrabold text-xs flex items-center justify-center gap-1.5 shadow"
+                          className="w-full py-2.5 rounded-full bg-[#ffd08a] text-[#05080d] font-semibold text-xs flex items-center justify-center gap-1.5 shadow"
                         >
                           <Play className="w-3.5 h-3.5 fill-current" />
                           从「{trail.code} {trail.name}」开滑
@@ -622,20 +691,18 @@ export const ResortSelector: React.FC = () => {
 
       {/* ====== OTHER CHONGLI 7 RESORTS SWITCHER MODAL ====== */}
       {showOtherResortsModal && (
-        <div className="fixed inset-0 z-50 bg-slate-900/55 backdrop-blur-sm flex items-center justify-center p-4">
-          <div className="bg-white rounded-3xl max-w-2xl w-full max-h-[85dvh] overflow-hidden shadow-2xl border border-slate-200 flex flex-col">
-            <div className="px-5 py-4 border-b border-slate-100 flex items-center justify-between">
+        <div className="fixed inset-0 z-50 bg-black/75 backdrop-blur-md flex items-center justify-center p-4">
+          <div className="bg-[#0b111c] rounded-3xl max-w-2xl w-full max-h-[85dvh] overflow-hidden shadow-2xl border border-white/15 flex flex-col">
+            <div className="px-5 py-4 border-b border-white/10 flex items-center justify-between">
               <div>
-                <h3 className="font-extrabold text-base text-slate-900">
-                  张家口·崇礼八大雪场切换
-                </h3>
-                <p className="text-xs text-slate-500">
+                <h3 className="font-editorial text-base text-[#f4f7fb]">张家口·崇礼八大雪场切换</h3>
+                <p className="text-xs text-[#f4f7fb]/55 mt-0.5">
                   太舞已完成真实 DEM 3D 精模，其余 7 座支持标准雪道预览开滑
                 </p>
               </div>
               <button
                 onClick={() => setShowOtherResortsModal(false)}
-                className="p-1.5 rounded-xl hover:bg-slate-100 text-slate-500"
+                className="p-1.5 rounded-full hover:bg-white/10 text-[#f4f7fb]/60"
               >
                 <X className="w-4 h-4" />
               </button>
@@ -654,23 +721,23 @@ export const ResortSelector: React.FC = () => {
                     }}
                     className={`text-left p-3.5 rounded-2xl border transition ${
                       active
-                        ? 'bg-sky-50 border-sky-500 shadow-sm'
-                        : 'bg-white border-slate-200 hover:border-sky-300'
+                        ? 'bg-[#ffd08a]/12 border-[#ffd08a]/75'
+                        : 'bg-white/[0.03] border-white/12 hover:border-white/30'
                     }`}
                   >
                     <div className="flex items-center justify-between gap-2">
-                      <span className="font-extrabold text-sm text-slate-900">{r.name}</span>
+                      <span className="font-editorial text-sm text-[#f4f7fb]">{r.name}</span>
                       {isTw ? (
-                        <span className="text-[10px] font-extrabold px-2 py-0.5 rounded-full bg-gradient-to-r from-sky-500 to-blue-600 text-white">
+                        <span className="text-[10px] font-medium px-2 py-0.5 rounded-full border border-[#ffd08a]/65 bg-[#ffd08a]/15 text-[#ffd08a]">
                           真实DEM 3D精模
                         </span>
                       ) : (
-                        <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-slate-100 text-slate-600">
+                        <span className="text-[10px] px-2 py-0.5 rounded-full bg-white/[0.06] text-[#f4f7fb]/60">
                           标准模式
                         </span>
                       )}
                     </div>
-                    <div className="text-[11px] text-slate-500 mt-1">
+                    <div className="text-[11px] font-display text-[#f4f7fb]/55 mt-1">
                       最高 {r.maxAltitudeM}m · 落差 {r.verticalDropM}m · {r.trails.length} 条雪道
                     </div>
                   </button>

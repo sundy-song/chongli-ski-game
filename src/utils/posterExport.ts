@@ -182,7 +182,7 @@ export function generateOotdPosterDataUrl(
   ctx.fillStyle = '#64748B';
   ctx.font = '600 20px Inter, "PingFang SC", "Microsoft YaHei", sans-serif';
   ctx.fillText(
-    'ski.sundysong.com · 太舞 3D 实景山图 × 64 位 MBTI 盲盒穿搭',
+    '过把雪瘾 · 崇礼太舞雪场 · 2160M 实景山图 × 64 位 MBTI 穿搭',
     cardX + 38,
     cardY + cardH - 26
   );
