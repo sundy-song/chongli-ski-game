@@ -1,9 +1,12 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { Mountain, Play, Sparkles, Snowflake } from 'lucide-react';
 import { useGameStore, type AppView } from './store/useGameStore';
 import { OutfitterWorkspace } from './components/ui/OutfitterWorkspace';
 import { ResortSelector } from './components/ui/ResortSelector';
 import { PlayOverlay } from './components/ui/PlayOverlay';
+import { CinematicMenu } from './components/ui/CinematicMenu';
+import { TerrainAtlas } from './components/ui/TerrainAtlas';
+import { PauseSheet } from './components/ui/PauseSheet';
 
 const NAV_STEPS: { id: AppView; shortLabel: string; label: string; icon: React.ReactNode }[] = [
   { id: 'outfit', shortLabel: '穿搭', label: '1. 盲盒人物与装备', icon: <Sparkles className="w-3.5 h-3.5" /> },
@@ -15,10 +18,12 @@ export const App: React.FC = () => {
   const view = useGameStore((s) => s.view);
   const setView = useGameStore((s) => s.setView);
   const setLastRunResult = useGameStore((s) => s.setLastRunResult);
+  const [menuSettings, setMenuSettings] = useState(false);
+  const cinematic = view === 'menu' || view === 'play' || view === 'terrain';
 
   return (
-    <div className="w-screen h-[100dvh] flex flex-col bg-[#eef4fc] text-slate-900 overflow-hidden">
-      {/* Global Compact Glacier Frosted Top Bar */}
+    <div className={`w-screen h-[100dvh] flex flex-col overflow-hidden ${cinematic ? 'bg-[#0c1218] text-[#f6f1e6]' : 'bg-[#eef4fc] text-slate-900'}`}>
+      {cinematic ? null : (
       <header className="h-13 sm:h-14 px-3 sm:px-5 border-b border-slate-200/80 bg-white/80 backdrop-blur-xl flex items-center justify-between gap-2 shrink-0 z-30 shadow-sm shadow-slate-900/5">
         <div className="flex items-center gap-2 min-w-0">
           <div className="w-8 h-8 rounded-xl bg-gradient-to-br from-sky-400 via-blue-500 to-indigo-500 flex items-center justify-center shadow-md shadow-sky-500/20 shrink-0">
@@ -70,12 +75,27 @@ export const App: React.FC = () => {
           <span className="sm:hidden">🪐 主页</span>
         </a>
       </header>
+      )}
 
-      {/* Main Content Stage */}
       <div className="flex-1 min-h-0 relative">
+        {view === 'menu' && (
+          <>
+            <CinematicMenu onTerrain={() => setView('terrain')} onSettings={() => setMenuSettings(true)} />
+            <PauseSheet open={menuSettings} onClose={() => setMenuSettings(false)} />
+          </>
+        )}
+        {view === 'terrain' && <TerrainAtlas onBack={() => setView('menu')} />}
         {view === 'outfit' && <OutfitterWorkspace />}
         {view === 'resorts' && <ResortSelector />}
         {view === 'play' && <PlayOverlay />}
+        {(view === 'outfit' || view === 'resorts') && (
+          <button
+            onClick={() => setView('menu')}
+            className="absolute bottom-4 left-4 z-20 px-3 py-1.5 rounded-full bg-slate-900 text-white text-xs font-bold"
+          >
+            回主菜单
+          </button>
+        )}
       </div>
     </div>
   );

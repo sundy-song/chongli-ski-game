@@ -20,6 +20,7 @@ interface ChibiRiderModelProps {
   alpineTechnique?: AlpineTechnique;
   downed?: boolean;
   mogulPump?: number;
+  motionRef?: React.MutableRefObject<{ speed: number }>;
 }
 
 function getFinishParams(finish?: string): { roughness: number; metalness: number } {
@@ -427,11 +428,13 @@ export const ChibiRiderModel: React.FC<ChibiRiderModelProps> = ({
   alpineTechnique = 'parallel',
   downed = false,
   mogulPump = 0,
+  motionRef,
 }) => {
   const rootRef = useRef<THREE.Group>(null);
   const bodyRef = useRef<THREE.Group>(null);
   const leftSkiRef = useRef<THREE.Group>(null);
   const rightSkiRef = useRef<THREE.Group>(null);
+  const poleRefs = useRef<(THREE.Group | null)[]>([]);
 
   const character = getCharacterById(profile.characterId);
   const appearance = character.appearance;
@@ -542,6 +545,15 @@ export const ChibiRiderModel: React.FC<ChibiRiderModelProps> = ({
           downed ? -0.4 : -skiPose.edge,
           0.18
         );
+      }
+      if (inGameMode && !isSnowboard) {
+        const slow = (motionRef?.current.speed ?? 4) < 3.4;
+        const plant = slow ? Math.sin(state.clock.elapsedTime * 3.4) : 0;
+        poleRefs.current.forEach((pole, idx) => {
+          if (!pole) return;
+          const reach = slow ? 1.15 + plant * 0.28 * (idx === 0 ? 1 : -1) : 0.72;
+          pole.rotation.x = THREE.MathUtils.lerp(pole.rotation.x, reach, 0.2);
+        });
       }
     } else {
       const t = state.clock.elapsedTime;
@@ -770,7 +782,10 @@ export const ChibiRiderModel: React.FC<ChibiRiderModelProps> = ({
             </mesh>
 
             {/* ====== SCULPTED Q-STYLE CHIBI HEAD ====== */}
-            <group position={[0, 0.645, 0.015]}>
+            <group
+              position={[0, inGameMode ? 0.78 : 0.645, 0.015]}
+              scale={inGameMode ? [0.5, 0.46, 0.5] : 1}
+            >
               <mesh geometry={headGeo} castShadow receiveShadow>
                 <meshPhysicalMaterial
                   map={faceTex}
@@ -1155,7 +1170,13 @@ export const ChibiRiderModel: React.FC<ChibiRiderModelProps> = ({
                     </group>
 
                     {!isSnowboard && !holdingGear && (
-                      <group position={[0, -0.175, 0.02]} rotation={[0.72, 0, -side * 0.15]}>
+                      <group
+                        ref={(node) => {
+                          poleRefs.current[side > 0 ? 1 : 0] = node;
+                        }}
+                        position={[0, -0.175, 0.02]}
+                        rotation={[0.72, 0, -side * 0.15]}
+                      >
                         <SkiPoleMesh item={skiPoles} length={poleLength} />
                       </group>
                     )}
