@@ -18,6 +18,7 @@ import {
   type AlpineTechnique,
   type SurfaceKind,
 } from '../../three/alpineSki';
+import { createMindState, saveMind, tickMind, type MindState } from '../../three/alpineMindset';
 
 export interface LiveHudState {
   speedKmh: number;
@@ -36,6 +37,11 @@ export interface LiveHudState {
   techniqueLabel?: string;
   surfaceLabel?: string;
   downed?: boolean;
+  mindIndex?: number;
+  mindTitle?: string;
+  mindVoice?: string;
+  mindConfidence?: number;
+  mindCognition?: number;
 }
 
 /** 可复现伪随机数生成器（确保每条崇礼雪道地形一致） */
@@ -244,6 +250,7 @@ interface SlopeGameLoopProps {
     brake: boolean;
     jumpQueued: boolean;
     technique?: AlpineTechnique;
+    mind?: MindState;
   }>;
   onHudUpdate: (hud: LiveHudState) => void;
   onFinish: (result: RunResult) => void;
@@ -265,7 +272,9 @@ const SlopeGameLoop: React.FC<SlopeGameLoopProps> = ({
   const keyLightRef = useRef<THREE.PointLight>(null);
   const [carveLeanState, setCarveLeanState] = useState(0);
   const [crouchState, setCrouchState] = useState(0);
-  const [techniqueVis, setTechniqueVis] = useState<AlpineTechnique>('parallel');
+  const [techniqueVis, setTechniqueVis] = useState<AlpineTechnique>(
+    profile.discipline === 'ski' ? 'snowplow' : 'parallel'
+  );
   const [downed, setDowned] = useState(false);
   const [mogulPump, setMogulPump] = useState(0);
   const treeIndex = useMemo(
@@ -356,7 +365,29 @@ const SlopeGameLoop: React.FC<SlopeGameLoopProps> = ({
       const keySteer = (inp.left ? 1 : 0) - (inp.right ? 1 : 0);
       const steerDir = Math.max(-1, Math.min(1, keySteer + (inp.steerAxis ?? 0)));
       const isSki = profile.discipline === 'ski';
-      const technique: AlpineTechnique = inp.technique ?? 'parallel';
+      if (!inp.mind) inp.mind = createMindState(0);
+      let technique: AlpineTechnique = inp.technique ?? 'snowplow';
+      const mind = tickMind(inp.mind, {
+        dt,
+        isSki,
+        technique,
+        steer: p.airborne ? steerDir * 0.35 : steerDir,
+        brake: inp.brake,
+        tuck: inp.tuck,
+        speed: Math.hypot(p.vx, p.vz),
+        crashed: p.crashTimer > 0,
+      });
+      if (mind.advanced) {
+        technique = mind.suggest;
+        inp.technique = mind.suggest;
+        p.noticeText = mind.voice;
+        p.noticeTimer = 2.6;
+      } else if (mind.voice !== inp.mind.voice) {
+        p.noticeText = mind.voice;
+        p.noticeTimer = 1.6;
+      }
+      if (mind.index !== inp.mind.index) saveMind(mind.state);
+      inp.mind = mind.state;
       if (p.crashTimer > 0) p.crashTimer = Math.max(0, p.crashTimer - dt);
       if (p.mogulLock > 0) p.mogulLock = Math.max(0, p.mogulLock - dt);
 
@@ -400,6 +431,7 @@ const SlopeGameLoop: React.FC<SlopeGameLoopProps> = ({
           gravityZ: p.airborne ? 0 : gravity.z,
           normalY: gravity.normalY,
           mogul: p.airborne || p.mogulLock > 0 ? 0 : mogul,
+          feel: mind.feel,
         }
       );
       p.vx = stepped.vx;
@@ -448,7 +480,7 @@ const SlopeGameLoop: React.FC<SlopeGameLoopProps> = ({
           p.z = pushed.z;
           const spd = Math.hypot(p.vx, p.vz);
           if (spd > 2.4) {
-            p.crashTimer = 2.3;
+            p.crashTimer = 2.3 * mind.crashMul;
             p.vx *= 0.04;
             p.vz *= 0.04;
             p.styleScore = Math.max(0, p.styleScore - 200);
@@ -564,6 +596,11 @@ const SlopeGameLoop: React.FC<SlopeGameLoopProps> = ({
           techniqueLabel: isSki ? techniqueInfo(technique).label : '单板',
           surfaceLabel: SURFACE_LABEL[p.surfaceKind],
           downed: p.crashTimer > 0,
+          mindIndex: mind.index,
+          mindTitle: mind.title,
+          mindVoice: mind.voice,
+          mindConfidence: mind.confidence,
+          mindCognition: mind.cognition,
         });
       }
     }
@@ -838,6 +875,7 @@ interface ChongliRunSceneProps {
     brake: boolean;
     jumpQueued: boolean;
     technique?: AlpineTechnique;
+    mind?: MindState;
   }>;
   onHudUpdate: (hud: LiveHudState) => void;
   onFinish: (result: RunResult) => void;

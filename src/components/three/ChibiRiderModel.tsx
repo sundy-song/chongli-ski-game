@@ -10,7 +10,7 @@ import {
   getGoggleLensTexture,
   getJacketTexture,
 } from '../../three/gearTextures';
-import { skiStancePose, type AlpineTechnique } from '../../three/alpineSki';
+import { skiMountShift, skiStancePose, type AlpineTechnique } from '../../three/alpineSki';
 
 interface ChibiRiderModelProps {
   profile: RiderProfile;
@@ -509,14 +509,27 @@ export const ChibiRiderModel: React.FC<ChibiRiderModelProps> = ({
       );
       if (leftSkiRef.current && rightSkiRef.current && skiPose) {
         const splay = downed ? 0.7 : 1;
+        const leftYaw = skiPose.leftYaw * splay;
+        const rightYaw = skiPose.rightYaw * splay;
         leftSkiRef.current.rotation.y = THREE.MathUtils.lerp(
           leftSkiRef.current.rotation.y,
-          skiPose.leftYaw * splay,
+          leftYaw,
           0.2
         );
         rightSkiRef.current.rotation.y = THREE.MathUtils.lerp(
           rightSkiRef.current.rotation.y,
-          skiPose.rightYaw * splay,
+          rightYaw,
+          0.2
+        );
+        const tech = alpineTechnique ?? 'parallel';
+        leftSkiRef.current.position.x = THREE.MathUtils.lerp(
+          leftSkiRef.current.position.x,
+          skiMountShift(tech, leftSkiRef.current.rotation.y, -0.13),
+          0.2
+        );
+        rightSkiRef.current.position.x = THREE.MathUtils.lerp(
+          rightSkiRef.current.position.x,
+          skiMountShift(tech, rightSkiRef.current.rotation.y, 0.13),
           0.2
         );
         leftSkiRef.current.rotation.z = THREE.MathUtils.lerp(

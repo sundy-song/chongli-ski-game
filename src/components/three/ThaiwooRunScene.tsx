@@ -18,6 +18,7 @@ import {
   type AlpineTechnique,
   type SurfaceKind,
 } from '../../three/alpineSki';
+import { createMindState, saveMind, tickMind, type MindState } from '../../three/alpineMindset';
 import {
   BASE_ELEVATION,
   classifySurface,
@@ -45,6 +46,7 @@ interface TrailObjectProps {
     brake: boolean;
     jumpQueued: boolean;
     technique?: AlpineTechnique;
+    mind?: MindState;
   }>;
   onHudUpdate: (hud: LiveHudState) => void;
   onFinish: (result: RunResult) => void;
@@ -66,7 +68,9 @@ const ThaiwooRunLoop: React.FC<TrailObjectProps> = ({
   const [carveLeanState, setCarveLeanState] = useState(0);
   const [crouchState, setCrouchState] = useState(0);
   const [sprayIntensity, setSprayIntensity] = useState(0);
-  const [techniqueVis, setTechniqueVis] = useState<AlpineTechnique>('parallel');
+  const [techniqueVis, setTechniqueVis] = useState<AlpineTechnique>(
+    profile.discipline === 'ski' ? 'snowplow' : 'parallel'
+  );
   const [downed, setDowned] = useState(false);
   const [mogulPump, setMogulPump] = useState(0);
   const keyLightRef = useRef<THREE.PointLight>(null);
@@ -268,7 +272,29 @@ const ThaiwooRunLoop: React.FC<TrailObjectProps> = ({
       const keySteer = (inp.left ? 1 : 0) - (inp.right ? 1 : 0);
       const steer = Math.max(-1, Math.min(1, keySteer + (inp.steerAxis ?? 0)));
       const isSki = profile.discipline === 'ski';
-      const technique: AlpineTechnique = inp.technique ?? 'parallel';
+      if (!inp.mind) inp.mind = createMindState(0);
+      let technique: AlpineTechnique = inp.technique ?? 'snowplow';
+      const mind = tickMind(inp.mind, {
+        dt,
+        isSki,
+        technique,
+        steer: p.airborne ? steer * 0.35 : steer,
+        brake: inp.brake,
+        tuck: inp.tuck,
+        speed: p.speed,
+        crashed: p.crashTimer > 0,
+      });
+      if (mind.advanced) {
+        technique = mind.suggest;
+        inp.technique = mind.suggest;
+        p.noticeText = mind.voice;
+        p.noticeTimer = 2.6;
+      } else if (mind.voice !== inp.mind.voice) {
+        p.noticeText = mind.voice;
+        p.noticeTimer = 1.6;
+      }
+      if (mind.index !== inp.mind.index) saveMind(mind.state);
+      inp.mind = mind.state;
       if (p.crashTimer > 0) p.crashTimer = Math.max(0, p.crashTimer - dt);
       if (p.mogulLock > 0) p.mogulLock = Math.max(0, p.mogulLock - dt);
 
@@ -324,6 +350,7 @@ const ThaiwooRunLoop: React.FC<TrailObjectProps> = ({
           gravityZ: p.airborne ? gravity.z * 0.15 : gravity.z,
           normalY: normalTmp.y,
           mogul: p.airborne || p.mogulLock > 0 ? 0 : mogul,
+          feel: mind.feel,
         }
       );
       p.vx = stepped.vx;
@@ -362,7 +389,7 @@ const ThaiwooRunLoop: React.FC<TrailObjectProps> = ({
           p.x = pushed.x;
           p.z = pushed.z;
           if (p.speed > 2.6) {
-            p.crashTimer = 2.4;
+            p.crashTimer = 2.4 * mind.crashMul;
             p.vx *= 0.04;
             p.vz *= 0.04;
             p.speed = Math.hypot(p.vx, p.vz);
@@ -483,6 +510,11 @@ const ThaiwooRunLoop: React.FC<TrailObjectProps> = ({
           techniqueLabel: isSki ? techniqueInfo(technique).label : '单板',
           surfaceLabel: SURFACE_LABEL[p.surfaceKind],
           downed: p.crashTimer > 0,
+          mindIndex: mind.index,
+          mindTitle: mind.title,
+          mindVoice: mind.voice,
+          mindConfidence: mind.confidence,
+          mindCognition: mind.cognition,
         });
       }
     }
@@ -668,6 +700,7 @@ interface ThaiwooRunSceneProps {
     brake: boolean;
     jumpQueued: boolean;
     technique?: AlpineTechnique;
+    mind?: MindState;
   }>;
   onHudUpdate: (hud: LiveHudState) => void;
   onFinish: (result: RunResult) => void;

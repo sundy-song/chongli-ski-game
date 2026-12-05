@@ -22,7 +22,7 @@ export interface AlpineTechniqueInfo {
 
 export const ALPINE_TECHNIQUES: readonly AlpineTechniqueInfo[] = [
   { id: 'snowplow', key: '1', label: '犁式', hint: '双板内八，用板尾犁住雪面减速' },
-  { id: 'half_snowplow', key: '2', label: '半犁式', hint: '转弯时只把外侧板向外推开' },
+  { id: 'half_snowplow', key: '2', label: '半犁式', hint: '外侧板板尾外展，板头仍然朝内' },
   { id: 'parallel', key: '3', label: '平行式', hint: '双板平行，转弯带一点搓雪' },
   { id: 'carving', key: '4', label: '卡宾', hint: '立刃走弧，尽量把速度留在坡上' },
   { id: 'skidded_short', key: '5', label: '搓雪小弯', hint: '连续短半径搓雪，主动卸速' },
@@ -59,14 +59,15 @@ export function skiStancePose(technique: AlpineTechnique, steer: number) {
   const s = Math.max(-1, Math.min(1, steer));
   switch (technique) {
     case 'snowplow':
-      return { leftYaw: -0.46, rightYaw: 0.46, edge: s * 0.16, knee: 0.46, torso: 0.22, arm: 0.52 };
+      // 正 yaw 把左板板头拨向身体中线，负 yaw 把右板板头拨向中线：内八，板尾分开。
+      return { leftYaw: 0.52, rightYaw: -0.52, edge: s * 0.16, knee: 0.46, torso: 0.22, arm: 0.52 };
     case 'half_snowplow': {
-      const stem = 0.4;
+      const stem = 0.44;
       const turningLeft = s > 0.18;
       const turningRight = s < -0.18;
       return {
-        leftYaw: turningRight ? -stem : turningLeft ? -0.04 : -0.18,
-        rightYaw: turningLeft ? stem : turningRight ? 0.04 : 0.18,
+        leftYaw: turningRight ? stem : turningLeft ? 0.05 : 0.22,
+        rightYaw: turningLeft ? -stem : turningRight ? -0.05 : -0.22,
         edge: s * 0.24,
         knee: 0.36,
         torso: 0.16,
@@ -82,6 +83,13 @@ export function skiStancePose(technique: AlpineTechnique, steer: number) {
     default:
       return { leftYaw: -s * 0.05, rightYaw: -s * 0.05, edge: s * 0.3, knee: 0.32, torso: 0.18, arm: 0.7 };
   }
+}
+
+/** 犁式绕靠近板头的点转，板尾张开、板头留在内侧。平行和卡宾不挪支点。 */
+export function skiMountShift(technique: AlpineTechnique, yaw: number, footX: number): number {
+  const wedge = technique === 'snowplow' || technique === 'half_snowplow';
+  const pivot = wedge ? 0.52 : 0;
+  return footX - Math.sin(yaw) * pivot;
 }
 
 const G = 9.81;
@@ -140,6 +148,22 @@ export interface SkiMotionState {
   lean: number;
 }
 
+export interface SkiFeel {
+  yawMul: number;
+  dragMul: number;
+  gripMul: number;
+  brakeMul: number;
+  styleMul: number;
+}
+
+export const NEUTRAL_FEEL: SkiFeel = {
+  yawMul: 1,
+  dragMul: 1,
+  gripMul: 1,
+  brakeMul: 1,
+  styleMul: 1,
+};
+
 export interface SkiEnv {
   dt: number;
   steer: number;
@@ -156,6 +180,7 @@ export interface SkiEnv {
   normalY: number;
   /** 0..1，雪包迎面的陡度 */
   mogul: number;
+  feel?: SkiFeel;
 }
 
 export interface SkiStepResult extends SkiMotionState {
@@ -204,9 +229,12 @@ export function stepSkiMotion(state: SkiMotionState, env: SkiEnv): SkiStepResult
   let { vx, vz, yaw } = state;
   let lean = state.lean + (steer - state.lean) * (1 - Math.exp(-8 * dt));
 
+  const feel = env.feel ?? NEUTRAL_FEEL;
   const techniqueMu = deadSurface(env.surface)
     ? 0
-    : tune.extraMu + tune.turnMu * Math.abs(steer) + (env.brake ? tune.brakeMu : 0);
+    : tune.extraMu +
+      tune.turnMu * Math.abs(steer) +
+      (env.brake ? tune.brakeMu * feel.brakeMul : 0);
   const mu = SURFACE_MU[env.surface] + techniqueMu;
   const holdAccel = mu * G * normalY;
   const gAccel = Math.hypot(env.gravityX, env.gravityZ);
@@ -241,7 +269,7 @@ export function stepSkiMotion(state: SkiMotionState, env: SkiEnv): SkiStepResult
 
     const tuckOk = env.tuck && env.isSki && env.technique !== 'snowplow' && env.technique !== 'half_snowplow';
     const tuckOkBoard = env.tuck && !env.isSki;
-    const dragK = tune.drag * (tuckOk || tuckOkBoard ? 0.62 : 1);
+    const dragK = tune.drag * (tuckOk || tuckOkBoard ? 0.62 : 1) * feel.dragMul;
     const dragScale = Math.max(0, 1 - dragK * speed * dt);
     vx *= dragScale;
     vz *= dragScale;
@@ -265,7 +293,7 @@ export function stepSkiMotion(state: SkiMotionState, env: SkiEnv): SkiStepResult
     yawRate = tune.yawRate * (1 - gate) + carveOmega * gate;
   }
   const speedFactor = Math.min(1.05, Math.max(0.62, 8 / Math.max(speed, 2.8)));
-  yawRate = Math.min(1.35, yawRate * speedFactor);
+  yawRate = Math.min(1.35, yawRate * speedFactor * feel.yawMul);
   if (deadSurface(env.surface)) yawRate *= 0.4;
   yaw += yawRate * steer * dt;
 
@@ -280,7 +308,7 @@ export function stepSkiMotion(state: SkiMotionState, env: SkiEnv): SkiStepResult
 
   const spdNow = Math.hypot(vx, vz);
   if (spdNow > 0.2 && !deadSurface(env.surface)) {
-    const grip = (1 - skid) * edgeGrip * SURFACE_GRIP[env.surface];
+    const grip = (1 - skid) * edgeGrip * SURFACE_GRIP[env.surface] * feel.gripMul;
     const align = 1 - Math.exp(-(0.35 + grip * 8) * dt);
     const targetVx = fwdX * spdNow;
     const targetVz = fwdZ * spdNow;
@@ -331,6 +359,7 @@ export function stepSkiMotion(state: SkiMotionState, env: SkiEnv): SkiStepResult
       styleDelta += 6 * dt;
     }
   }
+  styleDelta *= feel.styleMul;
 
   return {
     vx,
