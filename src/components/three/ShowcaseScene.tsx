@@ -4,15 +4,15 @@ import { ContactShadows, OrbitControls } from '@react-three/drei';
 import * as THREE from 'three';
 import type { OrbitControls as OrbitControlsImpl } from 'three-stdlib';
 import { RiderAvatar } from './RiderAvatar';
-import { ColdSmokeAtmosphere } from './ColdSmokeAtmosphere';
+import { AlpineAtmosphere } from './AlpineAtmosphere';
 import { useGameStore, type CameraPreset } from '../../store/useGameStore';
-import { SKY_THEMES, type SkyThemeConfig } from '../../three/coldsmoke/skyThemes';
+import { SKY_THEMES, type SkyThemeConfig } from '../../three/alpine/skyThemes';
 import {
-  createColdSmokeTreeMaterial,
-  getColdSmokeTreeGeometries,
-  updateColdSmokeTreeUniforms,
-  type ColdSmokeTreeVariant,
-} from '../../three/coldsmoke/coldSmokeTrees';
+  createAlpineTreeMaterial,
+  getAlpineTreeGeometries,
+  updateAlpineTreeUniforms,
+  type AlpineTreeVariant,
+} from '../../three/alpine/alpineTrees';
 import type { ShowcaseBackdrop, WeatherMode } from '../../types';
 
 const CAMERA_TARGETS: Record<
@@ -127,9 +127,9 @@ const ShowcaseStage: React.FC<{ backdrop: ShowcaseBackdrop }> = ({ backdrop }) =
     return g;
   }, []);
 
-  const treeGeos = useMemo(() => getColdSmokeTreeGeometries('hero'), []);
+  const treeGeos = useMemo(() => getAlpineTreeGeometries('hero'), []);
   const treeMat = useMemo(() => {
-    const m = createColdSmokeTreeMaterial(cfg.theme, false);
+    const m = createAlpineTreeMaterial(cfg.theme, false);
     m.uniforms.uFogDensity.value = 0.0003;
     return m;
   }, [cfg.theme]);
@@ -141,7 +141,7 @@ const ShowcaseStage: React.FC<{ backdrop: ShowcaseBackdrop }> = ({ backdrop }) =
   }, [treeMat]);
 
   useFrame(({ clock }) => {
-    updateColdSmokeTreeUniforms(treeMat, cfg.theme, clock.getElapsedTime(), false);
+    updateAlpineTreeUniforms(treeMat, cfg.theme, clock.getElapsedTime(), false);
     treeMat.uniforms.uFogDensity.value = 0.0003;
   });
 
@@ -154,13 +154,13 @@ const ShowcaseStage: React.FC<{ backdrop: ShowcaseBackdrop }> = ({ backdrop }) =
         [1.82, -0.14, -2.85, 0.24, 2.7, 'spruceTall'],
         [2.85, -0.14, -3.70, 0.31, 4.1, 'spruceBroad'],
         [3.70, -0.12, -4.45, 0.26, 5.2, 'larchCopper'],
-      ] as [number, number, number, number, number, ColdSmokeTreeVariant][],
+      ] as [number, number, number, number, number, AlpineTreeVariant][],
     []
   );
 
   return (
     <>
-      <ColdSmokeAtmosphere theme={cfg.theme} weather={cfg.weather} scaleMode="showcase" />
+      <AlpineAtmosphere theme={cfg.theme} weather={cfg.weather} scaleMode="showcase" />
 
       {/* 3-Point Studio Lookbook Lighting Rig */}
       <directionalLight position={[2.4, 3.2, 4.8]} intensity={2.1} color="#fff8ee" />

@@ -1,7 +1,7 @@
 import { gearById } from '../data/catalog';
 import { getCharacterById } from '../data/characters';
 import type { RunResult } from '../store/useGameStore';
-import { SKY_THEMES } from '../three/coldsmoke/skyThemes';
+import { SKY_THEMES } from '../three/alpine/skyThemes';
 import {
   COMPILED_TRAILS,
   GRID,
@@ -53,7 +53,7 @@ function speedToColor(speedKmh: number): string {
 }
 
 /**
- * 生成 1200×1600 Cold Smoke 深色电影等高线版「太舞滑行轨迹纪念卡」
+ * 生成 1200×1600 深色电影等高线版「太舞滑行轨迹纪念卡」
  */
 export function generateThaiwooRouteCardDataUrl(
   result: RunResult,
@@ -498,7 +498,7 @@ export function generateThaiwooRouteCardDataUrl(
 }
 
 /**
- * 为「拍照模式」实时截图叠加 Cold Smoke 深色电影角标与太舞坐标印记
+ * 为「拍照模式」实时截图叠加深色电影角标与太舞坐标印记
  */
 export function generatePhotoSnapshotDataUrl(
   webglCanvas: HTMLCanvasElement,

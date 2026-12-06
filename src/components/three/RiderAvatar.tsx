@@ -1,7 +1,7 @@
 import React from 'react';
 import type { RiderProfile } from '../../types';
 import { ChibiRiderModel } from './ChibiRiderModel';
-import { ColdSmokeRiderModel } from './ColdSmokeRiderModel';
+import { RealisticRiderModel } from './RealisticRiderModel';
 
 interface RiderAvatarProps {
   profile: RiderProfile;
@@ -18,7 +18,7 @@ interface RiderAvatarProps {
 
 /**
  * Unified Dual-Style Rider Switch:
- * - 'realistic': 22,300-tri 28-bone Tripo3D PBR rider with analytical IK & dynamic brand recoloring
+ * - 'realistic': 22,300-tri 28-bone PBR realistic rider with analytical IK & dynamic lookbook styling
  * - 'chibi': 64-MBTI Q-style blind-box chibi rider
  */
 export const RiderAvatar: React.FC<RiderAvatarProps> = ({
@@ -48,7 +48,7 @@ export const RiderAvatar: React.FC<RiderAvatarProps> = ({
   }
 
   return (
-    <ColdSmokeRiderModel
+    <RealisticRiderModel
       key="realistic"
       profile={profile}
       carveLean={carveLean}

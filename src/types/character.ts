@@ -6,10 +6,10 @@ export type Gender = 'male' | 'female';
 
 export type SkiDiscipline = 'snowboard' | 'ski';
 
-/** 人物渲染风格：高精写实 (Cold Smoke 28-bone Tripo PBR) / Q版盲盒潮玩 */
+/** 人物渲染风格：高精写实 (28骨高精度 PBR 滑手) / Q版盲盒潮玩 */
 export type AvatarStyle = 'realistic' | 'chibi';
 
-/** Cold Smoke 7 时段光影主题 */
+/** 7 时段高山光影主题 */
 export type SkyThemeId = 'day' | 'golden' | 'sunset' | 'dusk' | 'night' | 'dawn' | 'sunrise';
 
 /** 动态雪况天气 */

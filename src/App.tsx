@@ -4,7 +4,7 @@ import { useGameStore, type AppView } from './store/useGameStore';
 import { OutfitterWorkspace } from './components/ui/OutfitterWorkspace';
 import { ResortSelector } from './components/ui/ResortSelector';
 import { PlayOverlay } from './components/ui/PlayOverlay';
-import { coldSmokeAudio } from './audio/coldSmokeAudio';
+import { alpineAudio } from './audio/alpineAudio';
 
 const NAV_STEPS: { id: AppView; shortLabel: string; label: string; icon: React.ReactNode }[] = [
   { id: 'outfit', shortLabel: '人物', label: '1. 写实 / 盲盒换装', icon: <Sparkles className="w-3.5 h-3.5" /> },
@@ -22,12 +22,12 @@ export const App: React.FC = () => {
   const handleToggleAudio = () => {
     const next = !audioEnabled;
     toggleAudio();
-    coldSmokeAudio.unlockAndSetEnabled(next);
+    alpineAudio.unlockAndSetEnabled(next);
   };
 
   return (
     <div className="w-screen h-[100dvh] flex flex-col bg-[#05080d] text-[#f4f7fb] overflow-hidden">
-      {/* Cold Smoke Obsidian-Glass Minimal Cinema Header */}
+      {/* Obsidian-Glass Minimal Cinema Header */}
       <header className="h-14 px-3 sm:px-5 border-b border-white/10 bg-[#05080d]/85 backdrop-blur-xl flex items-center justify-between gap-2 shrink-0 z-30">
         <div className="flex items-center gap-2.5 min-w-0">
           <div className="w-8 h-8 rounded-full border border-[#ffd08a]/55 bg-[#0e1522] flex items-center justify-center shadow-[0_0_16px_rgba(255,208,138,0.20)] shrink-0">
@@ -56,7 +56,7 @@ export const App: React.FC = () => {
                 onClick={() => {
                   if (step.id === 'play') {
                     setLastRunResult(null);
-                    coldSmokeAudio.unlockAndSetEnabled(audioEnabled);
+                    alpineAudio.unlockAndSetEnabled(audioEnabled);
                   }
                   setView(step.id);
                 }}

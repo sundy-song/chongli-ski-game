@@ -1,10 +1,10 @@
 import type { SkyThemeId } from '../types';
 
 /**
- * Pure procedural WebAudio soundscape & adaptive winter music inspired by Cold Smoke (18_sound.js + 18b_music.js).
- * Zero external audio assets required; all voices run cleanly with soft smoothed parameters.
+ * Pure procedural WebAudio alpine soundscape & adaptive winter chord synthesis.
+ * Zero external audio assets required; all voices run cleanly with smooth ramps.
  */
-class ColdSmokeAudioEngine {
+class AlpineAudioEngine {
   private ctx: AudioContext | null = null;
   private masterGain: GainNode | null = null;
   private windGainL: GainNode | null = null;
@@ -27,7 +27,9 @@ class ColdSmokeAudioEngine {
     if (typeof window === 'undefined') return null;
     if (this.initialized && this.ctx) return this.ctx;
 
-    const Ctx = window.AudioContext || (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
+    const Ctx =
+      window.AudioContext ||
+      (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
     if (!Ctx) return null;
 
     try {
@@ -39,13 +41,14 @@ class ColdSmokeAudioEngine {
       master.connect(ctx.destination);
       this.masterGain = master;
 
-      // 2-second white/pink noise loop buffer
       const sr = ctx.sampleRate;
       const len = sr * 2;
       const buf = ctx.createBuffer(2, len, sr);
       for (let ch = 0; ch < 2; ch++) {
         const d = buf.getChannelData(ch);
-        let b0 = 0, b1 = 0, b2 = 0;
+        let b0 = 0;
+        let b1 = 0;
+        let b2 = 0;
         for (let i = 0; i < len; i++) {
           const w = Math.random() * 2 - 1;
           b0 = 0.99765 * b0 + w * 0.099046;
@@ -56,7 +59,6 @@ class ColdSmokeAudioEngine {
       }
       this.noiseBuf = buf;
 
-      // 1. Dual-ear Stereo Wind
       const windSrc = ctx.createBufferSource();
       windSrc.buffer = buf;
       windSrc.loop = true;
@@ -81,7 +83,6 @@ class ColdSmokeAudioEngine {
       this.windGainL = windGainL;
       this.windGainR = windGainR;
 
-      // 2. Dry Snow Base Glide Hiss
       const glideSrc = ctx.createBufferSource();
       glideSrc.buffer = buf;
       glideSrc.loop = true;
@@ -98,7 +99,6 @@ class ColdSmokeAudioEngine {
       this.glideFilter = glideFilter;
       this.glideGain = glideGain;
 
-      // 3. Edge Carve Snow Scrape (1.25 kHz resonant)
       const carveSrc = ctx.createBufferSource();
       carveSrc.buffer = buf;
       carveSrc.loop = true;
@@ -115,7 +115,6 @@ class ColdSmokeAudioEngine {
       this.carveFilter = carveFilter;
       this.carveGain = carveGain;
 
-      // 4. Minimalist Winter Detuned Pad (C# minor9 / Fmaj7 alpine ambience)
       const padFilter = ctx.createBiquadFilter();
       padFilter.type = 'lowpass';
       padFilter.frequency.value = 520;
@@ -123,7 +122,7 @@ class ColdSmokeAudioEngine {
       padGain.gain.value = 0.045;
       padFilter.connect(padGain);
       padGain.connect(master);
-      const baseFreqs = [138.59, 207.65, 246.94, 329.63]; // C#3 G#3 B3 E4
+      const baseFreqs = [138.59, 207.65, 246.94, 329.63];
       baseFreqs.forEach((f, idx) => {
         const osc = ctx.createOscillator();
         osc.type = idx % 2 === 0 ? 'triangle' : 'sine';
@@ -217,14 +216,12 @@ class ColdSmokeAudioEngine {
     const spdNorm = Math.min(1, params.speedKmh / 115);
     const carve = Math.min(1, Math.abs(params.lean));
 
-    // Stereo wind buffeting + ear panning while leaning
     const windBase = 0.03 + Math.pow(spdNorm, 1.55) * 0.48;
     const pan = params.lean * 0.22;
     this.windGainL?.gain.setTargetAtTime(windBase * (1 - pan), now, 0.06);
     this.windGainR?.gain.setTargetAtTime(windBase * (1 + pan), now, 0.06);
     this.windFilter?.frequency.setTargetAtTime(220 + spdNorm * 950, now, 0.08);
 
-    // Snow contact sounds mute while airborne
     if (params.airborne) {
       this.glideGain?.gain.setTargetAtTime(0, now, 0.04);
       this.carveGain?.gain.setTargetAtTime(0, now, 0.04);
@@ -241,7 +238,6 @@ class ColdSmokeAudioEngine {
     }
     this.lastAirborne = params.airborne;
 
-    // Gentle crystalline alpine plucks riding the ambient chord pad
     const nightBoost = params.themeId === 'night' || params.themeId === 'dusk' ? 1.25 : 0.9;
     this.padGain?.gain.setTargetAtTime(0.038 * nightBoost, now, 0.35);
 
@@ -266,4 +262,4 @@ class ColdSmokeAudioEngine {
   }
 }
 
-export const coldSmokeAudio = new ColdSmokeAudioEngine();
+export const alpineAudio = new AlpineAudioEngine();

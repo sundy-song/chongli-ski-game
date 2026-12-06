@@ -1,11 +1,11 @@
 import * as THREE from 'three';
 
-export interface TripoBindaData {
+export interface RiderRigData {
   binda: (number[] | null)[];
   joints: Record<string, [number, number, number]>;
 }
 
-export interface LoadedTripoAsset {
+export interface LoadedRiderAsset {
   geometry: THREE.BufferGeometry;
   bindA: (THREE.Matrix4 | null)[];
   bindAInverses: (THREE.Matrix4 | null)[];
@@ -15,7 +15,7 @@ export interface LoadedTripoAsset {
   ormMap: THREE.Texture;
 }
 
-let cachedPromise: Promise<LoadedTripoAsset> | null = null;
+let cachedPromise: Promise<LoadedRiderAsset> | null = null;
 
 function loadUnflippedTexture(url: string, isSRGB: boolean): Promise<THREE.Texture> {
   return new Promise((resolve, reject) => {
@@ -23,7 +23,7 @@ function loadUnflippedTexture(url: string, isSRGB: boolean): Promise<THREE.Textu
     loader.load(
       url,
       (tex) => {
-        // CRITICAL: Cold Smoke UVs use top-left origin without Y-flip
+        // Mesh UVs use top-left origin without Y-flip
         tex.flipY = false;
         tex.wrapS = THREE.ClampToEdgeWrapping;
         tex.wrapT = THREE.ClampToEdgeWrapping;
@@ -38,28 +38,27 @@ function loadUnflippedTexture(url: string, isSRGB: boolean): Promise<THREE.Textu
 }
 
 /**
- * Loads and caches Cold Smoke's 22,300-triangle, 28-bone Tripo3D freeride rider asset.
- * Uses identity skeleton bind matrices and solves crease-helper half-bones at runtime
- * via BINDA + jointsA for pinch-free dual-style ski & snowboard articulation.
+ * Loads and caches the 28-bone high-precision PBR alpine rider mesh and textures.
+ * Solves anatomical crease-helper frames at runtime via bind matrices and joint anchors.
  */
-export function loadColdSmokeTripoAsset(): Promise<LoadedTripoAsset> {
+export function loadRealisticRiderAsset(): Promise<LoadedRiderAsset> {
   if (cachedPromise) return cachedPromise;
 
   cachedPromise = (async () => {
     const [binResp, metaResp, albedoMap, normalMap, ormMap] = await Promise.all([
-      fetch('/assets/coldsmoke/tripo-mesh.bin'),
-      fetch('/assets/coldsmoke/tripo-binda.json'),
-      loadUnflippedTexture('/assets/coldsmoke/tripo-albedo.jpg', true),
-      loadUnflippedTexture('/assets/coldsmoke/tripo-normal.jpg', false),
-      loadUnflippedTexture('/assets/coldsmoke/tripo-orm.jpg', false),
+      fetch('/assets/rider/rider-mesh.bin'),
+      fetch('/assets/rider/rider-rig.json'),
+      loadUnflippedTexture('/assets/rider/rider-albedo.jpg', true),
+      loadUnflippedTexture('/assets/rider/rider-normal.jpg', false),
+      loadUnflippedTexture('/assets/rider/rider-orm.jpg', false),
     ]);
 
     if (!binResp.ok || !metaResp.ok) {
-      throw new Error('Failed to fetch extracted Cold Smoke Tripo assets');
+      throw new Error('Failed to fetch realistic rider 3D assets');
     }
 
     const buf = await binResp.arrayBuffer();
-    const meta = (await metaResp.json()) as TripoBindaData;
+    const meta = (await metaResp.json()) as RiderRigData;
 
     const dv = new DataView(buf);
     const nv = dv.getUint32(0, true);
@@ -98,7 +97,6 @@ export function loadColdSmokeTripoAsset(): Promise<LoadedTripoAsset> {
       const ao = 0.68 + 0.32 * (dv.getUint8(o + 18) / 255);
       o += 19;
 
-      // Exact Cold Smoke 3-bone partition formula
       const w0 = rawW0 * (1 - w2);
       const w1 = (1 - rawW0) * (1 - w2);
 

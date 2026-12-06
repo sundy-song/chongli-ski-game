@@ -19,7 +19,7 @@ import { ThaiwooMountainMapScene } from '../three/ThaiwooMountainMapScene';
 import { chongliResortsData } from '../../data/catalog';
 import { useGameStore } from '../../store/useGameStore';
 import { thaiwooMountain, type ThaiwooTrailData } from '../../three/thaiwooTerrain';
-import { SKY_THEMES, SKY_THEME_ORDER } from '../../three/coldsmoke/skyThemes';
+import { SKY_THEMES, SKY_THEME_ORDER } from '../../three/alpine/skyThemes';
 import type { TrailDifficulty, WeatherMode } from '../../types';
 
 const DIFFICULTY_META: Record<
@@ -351,7 +351,7 @@ export const ResortSelector: React.FC = () => {
               </button>
             </div>
 
-            {/* Desktop Cold Smoke 7-Theme & 3-Weather Bar */}
+            {/* Desktop 7-Theme & 3-Weather Bar */}
             <div className="hidden md:flex items-center gap-0.5 p-1 rounded-full bg-[#080d16]/85 backdrop-blur-xl border border-white/15 shadow-lg">
               {SKY_THEME_ORDER.map((id) => {
                 const active = skyTheme === id;

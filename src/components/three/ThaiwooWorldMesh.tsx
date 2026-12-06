@@ -23,15 +23,15 @@ import {
   type ThaiwooLiftData,
 } from '../../three/thaiwooTerrain';
 import {
-  applyColdSmokeSnowShader,
+  applyAlpineSnowShader,
   createSnowShaderUniforms,
-} from '../../three/coldsmoke/snowShader';
+} from '../../three/alpine/snowShader';
 import {
-  createColdSmokeTreeMaterial,
-  getColdSmokeTreeGeometries,
-  updateColdSmokeTreeUniforms,
-} from '../../three/coldsmoke/coldSmokeTrees';
-import { SKY_THEMES, type SkyThemeConfig } from '../../three/coldsmoke/skyThemes';
+  createAlpineTreeMaterial,
+  getAlpineTreeGeometries,
+  updateAlpineTreeUniforms,
+} from '../../three/alpine/alpineTrees';
+import { SKY_THEMES, type SkyThemeConfig } from '../../three/alpine/skyThemes';
 
 interface ThaiwooWorldMeshProps {
   mode: 'map' | 'play';
@@ -68,11 +68,11 @@ const InstancedForest: React.FC<{
   const tScale = xzScale * mapTreeBoost;
 
   const geos = useMemo(
-    () => getColdSmokeTreeGeometries(mode === 'play' ? 'play' : 'map'),
+    () => getAlpineTreeGeometries(mode === 'play' ? 'play' : 'map'),
     [mode]
   );
   const treeMat = useMemo(
-    () => createColdSmokeTreeMaterial(theme, mode === 'map'),
+    () => createAlpineTreeMaterial(theme, mode === 'map'),
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [mode]
   );
@@ -84,11 +84,11 @@ const InstancedForest: React.FC<{
   }, [treeMat]);
 
   useEffect(() => {
-    updateColdSmokeTreeUniforms(treeMat, theme, treeMat.uniforms.uTime.value, mode === 'map');
+    updateAlpineTreeUniforms(treeMat, theme, treeMat.uniforms.uTime.value, mode === 'map');
   }, [treeMat, theme, mode]);
 
   useFrame(({ clock }) => {
-    updateColdSmokeTreeUniforms(treeMat, theme, clock.getElapsedTime(), mode === 'map');
+    updateAlpineTreeUniforms(treeMat, theme, clock.getElapsedTime(), mode === 'map');
   });
 
   const tallRef = useRef<THREE.InstancedMesh>(null);
@@ -705,10 +705,10 @@ export const ThaiwooWorldMesh: React.FC<ThaiwooWorldMeshProps> = ({
       roughness: mode === 'play' ? 0.72 : 0.78,
       metalness: 0.02,
     });
-    applyColdSmokeSnowShader(
+    applyAlpineSnowShader(
       mat,
       snowUniformsRef.current,
-      `coldsmoke-thaiwoo-snow-v2-${mode}`
+      `alpine-thaiwoo-snow-v2-${mode}`
     );
     return mat;
   }, [terrainTex, mode]);
@@ -762,7 +762,7 @@ export const ThaiwooWorldMesh: React.FC<ThaiwooWorldMeshProps> = ({
 
   return (
     <group>
-      {/* Real Bicubic DEM Thaiwoo Mountain Terrain + Cold Smoke Glint/Corduroy Snow Shader */}
+      {/* Real Bicubic DEM Thaiwoo Mountain Terrain + Glint/Corduroy Snow Shader */}
       <mesh geometry={terrainGeo} material={terrainMaterial} receiveShadow castShadow />
 
       {/* Watertight Geological Strata Diorama Cutaway Plinth (eliminates any floating slab gap) */}
@@ -775,7 +775,7 @@ export const ThaiwooWorldMesh: React.FC<ThaiwooWorldMeshProps> = ({
       {/* Distant Surrounding Chongli Peaks Ring in Play Mode */}
       {mode === 'play' && <SurroundingAlpineRing />}
 
-      {/* Cold Smoke 4-Variant Multi-Tier Drooping Snow-Pillow Chongli Forest */}
+      {/* 4-Variant Multi-Tier Drooping Snow-Pillow Chongli Forest */}
       <InstancedForest mode={mode} xzScale={xzScale} yScale={yScale} theme={theme} />
 
       {/* Ming Dynasty Great Wall & 5 Watchtowers along 2122m ridge crest */}

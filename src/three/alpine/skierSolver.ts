@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 
-/** Exact 28-bone indices matching Cold Smoke Skier/TripoSkin */
+/** Exact 28-bone indices for articulated freeride & freestyle alpine rig */
 export const BONES = {
   pelvis: 0,
   spine: 1,
@@ -167,6 +167,9 @@ function ik2(a: Vec3, c: Vec3, l1: number, l2: number, pole: Vec3): Vec3 {
 export interface SolverInput {
   discipline: 'ski' | 'snowboard';
   goofy?: boolean;
+  fem?: number; // 0..1 anatomical feminine silhouette & stance
+  kid?: number; // 0..1 youth proportions & relaxed posture
+  relaxed?: boolean; // natural casual showcase pose vs athletic carve pose
   lean?: number; // -1..1
   edge?: number; // rad
   crouch?: number; // 0..1
@@ -184,8 +187,11 @@ export interface SolvedRig {
   boardMatrix?: number[];
 }
 
-/** Analytical 28-bone ski solver faithfully ported from Cold Smoke 08_skier.js */
+/** Analytical 28-bone alpine ski solver */
 export function solveSkiPose(inp: SolverInput): SolvedRig {
+  const fem = sat(inp.fem ?? 0);
+  const kid = sat(inp.kid ?? 0);
+  const relaxed = Boolean(inp.relaxed);
   const lean = clamp(inp.lean ?? 0, -0.85, 0.85);
   const sl = Math.sin(lean);
   const edge = inp.edge ?? lean * 0.72;
@@ -195,7 +201,9 @@ export function solveSkiPose(inp: SolverInput): SolvedRig {
   const vic = sat(inp.victory ?? 0);
   const br = inp.breath ?? 0;
 
-  const stance = 0.31;
+  const hipW = LEN.hipW * (1 + 0.08 * fem - 0.06 * kid);
+  const shW = LEN.shW * (1 - 0.14 * fem - 0.1 * kid);
+  const stance = 0.32 - 0.065 * fem - 0.04 * kid;
   const lead = lean * 0.085;
   const c = lerp(sat(inp.crouch ?? 0.24), 1, grab * 0.85);
   const H0 = 1.07 - 0.34 * c - 0.1 * tuck - 0.05 * grab + 0.01 * br;
@@ -209,7 +217,11 @@ export function solveSkiPose(inp: SolverInput): SolvedRig {
   J.ankleL = vmad(J.footL, fb.Y, LEN.ankle);
   J.ankleR = vmad(J.footR, fb.Y, LEN.ankle);
 
-  const hinge = clamp(0.32 + 0.42 * c + 0.65 * tuck + 0.36 * grab - 0.14 * vic, 0.08, 1.38);
+  const hinge = clamp(
+    0.32 + 0.42 * c + 0.65 * tuck + 0.36 * grab - 0.14 * vic - (relaxed ? 0.1 * (fem + kid * 0.6) : 0),
+    0.08,
+    1.38
+  );
   const pb = basis(0, hinge * 0.5, lean * 0.62);
 
   let H = H0;
@@ -223,8 +235,8 @@ export function solveSkiPose(inp: SolverInput): SolvedRig {
     const dy = D0 - LEN.shin * Math.cos(flex);
     const zP = -LEN.shin * Math.sin(flex) + Math.sqrt(Math.max(0, LEN.thigh * LEN.thigh - dy * dy)) - 0.015;
     pel = [H * Math.sin(lean) + 0.06 * sl, H * Math.cos(lean), zP];
-    hipL = vadd(vmad(pel, pb.X, -LEN.hipW), vmul(pb.Y, -LEN.hipD));
-    hipR = vadd(vmad(pel, pb.X, LEN.hipW), vmul(pb.Y, -LEN.hipD));
+    hipL = vadd(vmad(pel, pb.X, -hipW), vmul(pb.Y, -LEN.hipD));
+    hipR = vadd(vmad(pel, pb.X, hipW), vmul(pb.Y, -LEN.hipD));
     const over =
       Math.max(vlen(vsub(hipL, J.ankleL)), vlen(vsub(hipR, J.ankleR))) -
       (LEN.thigh + LEN.shin) * 0.975;
@@ -237,7 +249,7 @@ export function solveSkiPose(inp: SolverInput): SolvedRig {
   J.hipR = hipR;
 
   const kneePole = (side: number): Vec3 =>
-    vnorm(vadd(vmul(fb.Z, -1), [side * 0.12 - sl * 0.18, 0.08, 0]));
+    vnorm(vadd(vmul(fb.Z, -1), [side * (0.12 - 0.04 * fem) - sl * 0.18, 0.08, 0]));
   J.kneeL = ik2(hipL, J.ankleL, LEN.thigh, LEN.shin, kneePole(-1));
   J.kneeR = ik2(hipR, J.ankleR, LEN.thigh, LEN.shin, kneePole(1));
 
@@ -246,17 +258,20 @@ export function solveSkiPose(inp: SolverInput): SolvedRig {
 
   J.chest = vmad(pel, t1.Y, LEN.spine);
   J.neck = vmad(J.chest, t2.Y, LEN.chest);
-  J.shL = vadd(vmad(J.neck, t2.X, -LEN.shW), vmul(t2.Y, -LEN.shD));
-  J.shR = vadd(vmad(J.neck, t2.X, LEN.shW), vmul(t2.Y, -LEN.shD));
+  J.shL = vadd(vmad(J.neck, t2.X, -shW), vmul(t2.Y, -LEN.shD));
+  J.shR = vadd(vmad(J.neck, t2.X, shW), vmul(t2.Y, -LEN.shD));
 
   const hb = basis(inp.headYaw ?? 0, clamp(0.06 + 0.1 * c, -0.2, 0.5), lean * 0.1);
   const nY = vnorm(vadd(t2.Y, hb.Y));
   J.skull = vmad(J.neck, nY, LEN.neck);
   J.head = vadd(vmad(J.skull, hb.Y, LEN.head), vmul(hb.Z, -0.015));
 
-  // Hands: dynamic carving spread, low aero tuck, airborne wide, or friendly right-hand salute wave
+  // Hands: relaxed slender silhouette for female/youth showcase vs athletic carve stance
   const handOffset = (side: number): Vec3 => {
-    const base: Vec3 = [side * 0.22, -0.42 + (side < 0 ? sl * 0.12 : -sl * 0.12), -0.34];
+    const slimX = relaxed ? lerp(0.22, 0.135, Math.max(fem, kid * 0.85)) : 0.22 - 0.03 * fem;
+    const baseY = relaxed && (fem > 0.5 || kid > 0.5) ? -0.47 : -0.42;
+    const baseZ = relaxed && (fem > 0.5 || kid > 0.5) ? -0.25 : -0.34;
+    const base: Vec3 = [side * slimX, baseY + (side < 0 ? sl * 0.12 : -sl * 0.12), baseZ];
     const tuckO = vlerp(base, [side * 0.12, -0.34, -0.44], tuck);
     const airO = vlerp(tuckO, [side * 0.36, -0.08, -0.26], air * (1 - grab));
     if (side > 0 && vic > 0.01) {
@@ -271,7 +286,8 @@ export function solveSkiPose(inp: SolverInput): SolvedRig {
     const d0 = vsub(grip, sh);
     const maxR = (LEN.uarm + LEN.farm + LEN.grip) * 0.96;
     if (vlen(d0) > maxR) grip = vmad(sh, d0, maxR / vlen(d0));
-    const elbow = ik2(sh, grip, LEN.uarm, LEN.farm + LEN.grip, fr(t2, side * 0.65, -0.35, 0.6));
+    const elbowFlare = relaxed && (fem > 0.5 || kid > 0.5) ? 0.38 : 0.65;
+    const elbow = ik2(sh, grip, LEN.uarm, LEN.farm + LEN.grip, fr(t2, side * elbowFlare, -0.35, 0.6));
     const wrist = vmad(elbow, vnorm(vsub(grip, elbow)), LEN.farm);
     const pDir = vnorm(fr(t2, side * 0.18, -0.82 + 0.55 * tuck, 0.52 + 0.4 * tuck));
     return { grip, elbow, wrist, pDir };
@@ -324,8 +340,11 @@ export function solveSkiPose(inp: SolverInput): SolvedRig {
   return { F, J };
 }
 
-/** Analytical 28-bone snowboard solver faithfully ported from Cold Smoke 08a_board.js */
+/** Analytical 28-bone snowboard solver */
 export function solveBoardPose(inp: SolverInput): SolvedRig {
+  const fem = sat(inp.fem ?? 0);
+  const kid = sat(inp.kid ?? 0);
+  const relaxed = Boolean(inp.relaxed);
   const goofy = Boolean(inp.goofy);
   const rawLean = clamp(inp.lean ?? 0, -0.95, 0.95);
   // In regular stance: leaning toward +X turn (right in figure space) = toeside (+lean in board space).
@@ -337,6 +356,8 @@ export function solveBoardPose(inp: SolverInput): SolvedRig {
   const vic = sat(inp.victory ?? 0);
   const br = inp.breath ?? 0;
 
+  const hipW = LEN.hipW * (1 + 0.08 * fem - 0.06 * kid);
+  const shW = LEN.shW * (1 - 0.14 * fem - 0.1 * kid);
   const ts = smooth(0, 0.85, lean);
   const hs = smooth(0, 0.85, -lean);
   let c = sat(inp.crouch ?? 0.24);
@@ -344,7 +365,7 @@ export function solveBoardPose(inp: SolverInput): SolvedRig {
   c = lerp(c, Math.max(c, 0.5), air * 0.7);
   c = lerp(c, 0.9, grab);
 
-  const halfStance = 0.26;
+  const halfStance = 0.26 - 0.025 * fem - 0.025 * kid;
   const hw = 0.13;
   const bb = basis(0, edge, 0);
   const O: Vec3 = [0, hw * Math.abs(Math.sin(edge)), 0];
@@ -362,7 +383,13 @@ export function solveBoardPose(inp: SolverInput): SolvedRig {
   J.ankleL = vmad(J.footL, fbL.Y, LEN.ankle);
   J.ankleR = vmad(J.footR, fbR.Y, LEN.ankle);
 
-  const hinge = 0.16 + 0.24 * c + (lean > 0 ? 0.5 * lean : 0.42 * lean) + 0.5 * tuck + 0.24 * grab;
+  const hinge =
+    0.16 +
+    0.24 * c +
+    (lean > 0 ? 0.5 * lean : 0.42 * lean) +
+    0.5 * tuck +
+    0.24 * grab -
+    (relaxed ? 0.08 * (fem + kid * 0.5) : 0);
   const up2 = Math.min(hinge * 1.08 + 0.05 - 0.03 * br, 1.55);
   const yawP = -0.28;
   const yawC = -0.4 + 0.12 * vic;
@@ -385,8 +412,8 @@ export function solveBoardPose(inp: SolverInput): SolvedRig {
     const cy = 0.85 * H + up[1] + 0.15 * aM[1];
     const tz = -Math.tan(clamp(lean, -1.25, 1.25)) * (cy - O[1]);
     pel = [(-up[0] - 0.15 * aM[0]) / 0.85, H, (tz - up[2] - 0.15 * aM[2]) / 0.85];
-    hipL = vadd(vmad(pel, pb.X, -LEN.hipW), vmul(pb.Y, -LEN.hipD));
-    hipR = vadd(vmad(pel, pb.X, LEN.hipW), vmul(pb.Y, -LEN.hipD));
+    hipL = vadd(vmad(pel, pb.X, -hipW), vmul(pb.Y, -LEN.hipD));
+    hipR = vadd(vmad(pel, pb.X, hipW), vmul(pb.Y, -LEN.hipD));
     const over =
       Math.max(vlen(vsub(hipL, J.ankleL)), vlen(vsub(hipR, J.ankleR))) -
       (LEN.thigh + LEN.shin) * 0.96;
@@ -406,8 +433,8 @@ export function solveBoardPose(inp: SolverInput): SolvedRig {
 
   J.chest = vadd(pel, oC);
   J.neck = vadd(pel, oN);
-  J.shL = vadd(vmad(J.neck, t2.X, -LEN.shW), vmul(t2.Y, -LEN.shD));
-  J.shR = vadd(vmad(J.neck, t2.X, LEN.shW), vmul(t2.Y, -LEN.shD));
+  J.shL = vadd(vmad(J.neck, t2.X, -shW), vmul(t2.Y, -LEN.shD));
+  J.shR = vadd(vmad(J.neck, t2.X, shW), vmul(t2.Y, -LEN.shD));
 
   const yawH = -1.12 + 0.18 * ts - 0.15 * hs + (inp.headYaw ?? 0) * 0.5;
   const hp = Math.max(0.1 + 0.08 * c, up2 - 1.0);
@@ -420,7 +447,11 @@ export function solveBoardPose(inp: SolverInput): SolvedRig {
   const reach = (LEN.uarm + LEN.farm + LEN.grip) * 0.97;
   const makeHand = (side: number) => {
     const sh = side < 0 ? J.shL : J.shR;
-    let o: Vec3 = side < 0 ? [-0.24, -0.48, -0.14] : [0.14, -0.52, -0.04];
+    const armClose = relaxed && (fem > 0.5 || kid > 0.5) ? 0.68 : 1.0;
+    let o: Vec3 =
+      side < 0
+        ? [-0.24 * armClose, -0.48, -0.14]
+        : [0.14 * armClose, -0.52, -0.04];
     o = vadd(o, vmul(side < 0 ? [-0.06, -0.06, -0.12] : [0.02, -0.04, -0.1], ts));
     o = vadd(o, vmul(side < 0 ? [0.06, 0.1, -0.22] : [-0.06, 0.12, -0.22], hs));
     o = vadd(o, vmul(side < 0 ? [-0.2, 0.24, -0.02] : [0.22, 0.22, 0.06], air * (1 - grab)));
@@ -434,7 +465,8 @@ export function solveBoardPose(inp: SolverInput): SolvedRig {
     }
     const d0 = vsub(w, sh);
     if (vlen(d0) > reach) w = vmad(sh, d0, reach / vlen(d0));
-    const e = ik2(sh, w, LEN.uarm, LEN.farm + LEN.grip, fr(hl, side * 0.7, -0.2, 0.7));
+    const elbowFlare = relaxed && (fem > 0.5 || kid > 0.5) ? 0.42 : 0.7;
+    const e = ik2(sh, w, LEN.uarm, LEN.farm + LEN.grip, fr(hl, side * elbowFlare, -0.2, 0.7));
     return {
       w,
       e,
@@ -541,10 +573,10 @@ function matToQuat(m: THREE.Matrix4): [number, number, number, number] {
 }
 
 /**
- * Computes all 28 runtime bone transform matrices (mapping BINDA vertices -> solved pose)
- * including Cold Smoke's crease-helper half-frames [18..25] + [27] tail.
+ * Computes all 28 runtime bone transform matrices (mapping rest vertices -> solved pose)
+ * including crease-helper half-frames [18..25] + [27] tail.
  */
-export function computeTripoSkinMatrices(
+export function computeRiderSkinMatrices(
   solved: SolvedRig,
   bindAInverses: (THREE.Matrix4 | null)[],
   jointsA: Record<string, [number, number, number]>,

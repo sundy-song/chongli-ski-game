@@ -34,14 +34,14 @@ export function createSnowShaderUniforms(): SnowShaderUniforms {
 }
 
 /**
- * Injects Cold Smoke screen-stable micro-crystal snow glints (Wang & Bowles 2016),
+ * Injects screen-stable micro-crystal snow glints (Wang & Bowles 2016),
  * glacial blue shadow scattering, sculpted off-piste drifts, and directional
  * snowcat corduroy ribs (aligned along each piste's trail direction) into MeshStandardMaterial.
  */
-export function applyColdSmokeSnowShader(
+export function applyAlpineSnowShader(
   material: THREE.MeshStandardMaterial,
   uniforms: SnowShaderUniforms,
-  cacheKey = 'coldsmoke-snow-v2'
+  cacheKey = 'alpine-snow-v2'
 ): void {
   material.onBeforeCompile = (shader) => {
     shader.uniforms.uSunDir = uniforms.uSunDir;
@@ -132,7 +132,7 @@ vec3 sparkCell(vec2 wxz, vec2 cell, vec3 N, vec3 Hh, vec2 ja, vec2 jb, float ide
   // Cool glacial sky-blue tint in snow shadows
   reflectedLight.indirectDiffuse *= mix(vec3(1.0), mix(vec3(1.0), uShadowTint * 1.48, 0.42), snowMask);
 
-  // Play Mode: Sculpted Cold Smoke groomed corduroy & wind-worked off-piste drifts
+  // Play Mode: Sculpted alpine groomed corduroy & wind-worked off-piste drifts
   if (uIsPlayMode > 0.5 && snowMask > 0.25) {
     vec2 maskUv = vec2(
       clamp((vSnowWorldPos.x - uGridBounds.x) / max(uGridBounds.z, 1.0), 0.0, 1.0),

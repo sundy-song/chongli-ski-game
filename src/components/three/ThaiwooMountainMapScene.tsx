@@ -4,9 +4,9 @@ import { ContactShadows, Html, OrbitControls } from '@react-three/drei';
 import * as THREE from 'three';
 import type { OrbitControls as OrbitControlsImpl } from 'three-stdlib';
 import { ThaiwooWorldMesh } from './ThaiwooWorldMesh';
-import { ColdSmokeAtmosphere } from './ColdSmokeAtmosphere';
+import { AlpineAtmosphere } from './AlpineAtmosphere';
 import { useGameStore } from '../../store/useGameStore';
-import { SKY_THEMES } from '../../three/coldsmoke/skyThemes';
+import { SKY_THEMES } from '../../three/alpine/skyThemes';
 import { getCompiledTrail, sampleLocalY } from '../../three/thaiwooTerrain';
 
 interface MapCameraRigProps {
@@ -167,7 +167,7 @@ export const ThaiwooMountainMapScene: React.FC<ThaiwooMountainMapSceneProps> = (
       camera={{ position: [-3.0, 15.2, 29.0], fov: 42, near: 0.1, far: 180 }}
       className="w-full h-full"
     >
-      <ColdSmokeAtmosphere theme={activeTheme} weather={weather} scaleMode="diorama" />
+      <AlpineAtmosphere theme={activeTheme} weather={weather} scaleMode="diorama" />
 
       <ThaiwooWorldMesh
         mode="map"
@@ -186,7 +186,7 @@ export const ThaiwooMountainMapScene: React.FC<ThaiwooMountainMapSceneProps> = (
         color="#05080d"
       />
 
-      {/* Sleek Fixed Screen-Size Cold Smoke Micro-Pills + 3D Pin Stems */}
+      {/* Sleek Fixed Screen-Size Micro-Pills + 3D Pin Stems */}
       {showLandmarks &&
         labelPins.map((pin) => (
           <group key={pin.id} position={pin.pos}>

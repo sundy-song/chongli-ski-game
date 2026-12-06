@@ -342,7 +342,7 @@ export const OutfitterWorkspace: React.FC = () => {
         </div>
 
         {/* Bottom-Center Floating Cinema Stage Bar */}
-        <div className="absolute bottom-3 sm:bottom-4 left-1/2 -translate-x-1/2 z-20 max-w-[94vw]">
+        <div className="absolute bottom-3 sm:bottom-4 left-1/2 -translate-x-1/2 z-20 w-max max-w-[calc(100%-24px)]">
           <div className="flex flex-col items-center gap-1.5">
             <div className="flex items-center gap-1 p-1 rounded-full bg-[#080d16]/85 border border-white/15 backdrop-blur-xl shadow-2xl overflow-x-auto no-scrollbar max-w-full">
               <div className="flex items-center gap-0.5 pr-1.5 mr-0.5 border-r border-white/15 shrink-0">
@@ -356,7 +356,7 @@ export const OutfitterWorkspace: React.FC = () => {
                   <button
                     key={t.id}
                     onClick={() => setStageControlTab(t.id)}
-                    className={`px-2.5 py-1 rounded-full text-[11px] font-medium transition ${
+                    className={`px-2 py-1 rounded-full text-[11px] font-medium transition ${
                       stageControlTab === t.id
                         ? 'bg-white/15 text-[#ffd08a]'
                         : 'text-[#f4f7fb]/60 hover:text-[#f4f7fb]'
@@ -372,7 +372,7 @@ export const OutfitterWorkspace: React.FC = () => {
                   <button
                     key={cam.id}
                     onClick={() => triggerCameraPreset(cam.id)}
-                    className="px-2.5 py-1 rounded-full text-[11px] text-[#f4f7fb]/80 hover:bg-white/10 hover:text-[#ffd08a] transition shrink-0"
+                    className="px-2 py-1 rounded-full text-[11px] text-[#f4f7fb]/80 hover:bg-white/10 hover:text-[#ffd08a] transition shrink-0"
                   >
                     {cam.label}
                   </button>

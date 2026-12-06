@@ -4,7 +4,7 @@ import { OrbitControls } from '@react-three/drei';
 import * as THREE from 'three';
 import { RiderAvatar } from './RiderAvatar';
 import { ThaiwooWorldMesh } from './ThaiwooWorldMesh';
-import { ColdSmokeAtmosphere } from './ColdSmokeAtmosphere';
+import { AlpineAtmosphere } from './AlpineAtmosphere';
 import { CarvedTracksMesh } from './CarvedTracksMesh';
 import { PowderSpraySystem } from './PowderSpraySystem';
 import { CinematicPostFX } from './CinematicPostFX';
@@ -14,8 +14,8 @@ import {
   SKY_THEMES,
   sampleCycleTheme,
   type SkyThemeConfig,
-} from '../../three/coldsmoke/skyThemes';
-import { coldSmokeAudio } from '../../audio/coldSmokeAudio';
+} from '../../three/alpine/skyThemes';
+import { alpineAudio } from '../../audio/alpineAudio';
 import {
   BASE_ELEVATION,
   findNearestTrail,
@@ -265,7 +265,7 @@ const ThaiwooRunLoop: React.FC<TrailObjectProps> = ({
 
   useEffect(() => {
     return () => {
-      coldSmokeAudio.silence();
+      alpineAudio.silence();
     };
   }, []);
 
@@ -351,7 +351,7 @@ const ThaiwooRunLoop: React.FC<TrailObjectProps> = ({
     }
 
     if (photoMode) {
-      coldSmokeAudio.update({
+      alpineAudio.update({
         enabled: audioEnabled,
         speedKmh: 0,
         lean: 0,
@@ -654,8 +654,8 @@ const ThaiwooRunLoop: React.FC<TrailObjectProps> = ({
       sprayStateRef.current.speedMps = p.speed;
       sprayStateRef.current.airborne = p.airborne;
 
-      // Update Cold Smoke Procedural WebAudio
-      coldSmokeAudio.update({
+      // Update Procedural WebAudio
+      alpineAudio.update({
         enabled: audioEnabled,
         speedKmh,
         lean: p.lean,
@@ -667,7 +667,7 @@ const ThaiwooRunLoop: React.FC<TrailObjectProps> = ({
       const distToEnd = Math.hypot(p.x - endSample.x, p.z - endSample.z);
       if (p.progressT >= 0.965 || (distToEnd < 32 && p.elapsed > 6)) {
         p.finished = true;
-        coldSmokeAudio.silence();
+        alpineAudio.silence();
         onFinish(buildCurrentRunResult());
       }
 
@@ -738,7 +738,7 @@ const ThaiwooRunLoop: React.FC<TrailObjectProps> = ({
       riderGroupRef.current.rotation.set(slopePitch, p.yaw + p.spinAngle, 0, 'YXZ');
     }
 
-    // 4 Cold Smoke Cinematic Camera Views (chase / low / fpv / tip)
+    // 4 Cinematic Camera Views (chase / low / fpv / tip)
     // Chase & low cameras blend velocity travel direction so skidding turns clearly reveal sideways board slip
     const vLen = Math.hypot(p.vx, p.vz);
     const velYaw = vLen > 0.5 ? Math.atan2(p.vx, p.vz) : p.yaw;
@@ -785,14 +785,14 @@ const ThaiwooRunLoop: React.FC<TrailObjectProps> = ({
 
   return (
     <>
-      <ColdSmokeAtmosphere
+      <AlpineAtmosphere
         theme={activeTheme}
         weather={weather}
         scaleMode="world"
         focusPos={[phys.current.x, phys.current.y, phys.current.z]}
       />
 
-      {/* Unified Full-Scale Thaiwoo Mountain World (1:1 real meters + Cold Smoke snow shader & trees) */}
+      {/* Unified Full-Scale Thaiwoo Mountain World (1:1 real meters + snow shader & trees) */}
       <ThaiwooWorldMesh mode="play" selectedTrailId={compiled.data.id} theme={activeTheme} />
 
       {/* Real-Time Carved Snow Trenches */}
@@ -803,7 +803,7 @@ const ThaiwooRunLoop: React.FC<TrailObjectProps> = ({
         shadowTint={activeTheme.snowShadowTint}
       />
 
-      {/* Cold Smoke Backlit Powder Spray & Glinting Ice Crystals */}
+      {/* Backlit Powder Spray & Glinting Ice Crystals */}
       <PowderSpraySystem
         emitterRef={sprayStateRef}
         plumeColor={activeTheme.cloudSeaTop}
@@ -872,7 +872,7 @@ const ThaiwooRunLoop: React.FC<TrailObjectProps> = ({
         </mesh>
       </group>
 
-      {/* Playable Dual-Style Rider (28-bone PBR Tripo OR 64-MBTI Chibi) */}
+      {/* Playable Dual-Style Rider (28-bone PBR OR 64-MBTI Chibi) */}
       <group ref={riderGroupRef} visible={cameraView !== 'fpv'}>
         <RiderAvatar
           profile={profile}
@@ -899,7 +899,7 @@ const ThaiwooRunLoop: React.FC<TrailObjectProps> = ({
         />
       )}
 
-      {/* Subtle Cold Smoke HDR Bloom + ACES Output */}
+      {/* Subtle HDR Bloom + ACES Output */}
       <CinematicPostFX bloomStrength={activeTheme.bloomStrength} bloomThreshold={0.9} bloomRadius={0.45} />
 
       <group name={`base-${BASE_ELEVATION}`} />

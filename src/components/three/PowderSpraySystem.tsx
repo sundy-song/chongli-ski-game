@@ -1,7 +1,7 @@
 import React, { useMemo, useRef } from 'react';
 import { useFrame } from '@react-three/fiber';
 import * as THREE from 'three';
-import { getSoftParticleTexture } from '../../three/coldsmoke/particleTexture';
+import { getSoftParticleTexture } from '../../three/alpine/particleTexture';
 
 export interface PowderSpraySystemProps {
   emitterRef: React.MutableRefObject<{
@@ -43,7 +43,7 @@ function createPool(n: number): ParticlePool {
 }
 
 /**
- * Cold Smoke backlit powder spray billowing plumes & glittering edge ice crystals
+ * Backlit powder spray billowing plumes & glittering edge ice crystals
  */
 export const PowderSpraySystem: React.FC<PowderSpraySystemProps> = ({
   emitterRef,

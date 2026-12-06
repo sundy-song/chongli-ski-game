@@ -69,7 +69,7 @@ interface GameState {
   selectedTrailId: string;
   lastRunResult: RunResult | null;
 
-  // Cold Smoke Atmosphere, Camera, Audio & Photo Mode state
+  // Alpine Atmosphere, Camera, Audio & Photo Mode state
   skyTheme: SkyThemeId;
   autoTimeCycle: boolean;
   weather: WeatherMode;

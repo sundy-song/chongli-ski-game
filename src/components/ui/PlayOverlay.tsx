@@ -18,7 +18,7 @@ import {
 import { getResortAndTrail } from '../../data/catalog';
 import { getCharacterById } from '../../data/characters';
 import { type RunResult, useGameStore } from '../../store/useGameStore';
-import { SKY_THEMES, SKY_THEME_ORDER } from '../../three/coldsmoke/skyThemes';
+import { SKY_THEMES, SKY_THEME_ORDER } from '../../three/alpine/skyThemes';
 import {
   COMPILED_TRAILS,
   GRID,

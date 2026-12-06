@@ -1,8 +1,8 @@
 import * as THREE from 'three';
 import type { SkyThemeConfig } from './skyThemes';
 
-export type ColdSmokeTreeVariant = 'spruceTall' | 'spruceBroad' | 'birchWinter' | 'larchCopper';
-export type ColdSmokeTreeLod = 'hero' | 'play' | 'map';
+export type AlpineTreeVariant = 'spruceTall' | 'spruceBroad' | 'birchWinter' | 'larchCopper';
+export type AlpineTreeLod = 'hero' | 'play' | 'map';
 
 const TAU = Math.PI * 2;
 
@@ -62,7 +62,7 @@ function vnoise3(x: number, y: number, z: number, seed: number): number {
 }
 
 // ============================================================================
-// 1. Cold Smoke Snow Pillow Distance Field & Height-Field Mesher (from 14_trees.js)
+// 1. Alpine Snow Pillow Distance Field & Height-Field Mesher
 // ============================================================================
 const CL = [2.0, 1.25, 0.6];
 const CW = [0.52, 0.36, 0.2];
@@ -255,9 +255,9 @@ function makePillowLow(cls: number, seed: number, thin: number, nx: number, nz: 
 }
 
 type PillowBank = PillowMeshData[][]; // [cls][which]
-const pillowBankCache = new Map<ColdSmokeTreeLod, PillowBank>();
+const pillowBankCache = new Map<AlpineTreeLod, PillowBank>();
 
-function getPillowBank(lod: ColdSmokeTreeLod): PillowBank {
+function getPillowBank(lod: AlpineTreeLod): PillowBank {
   const existing = pillowBankCache.get(lod);
   if (existing) return existing;
   const grid =
@@ -290,11 +290,11 @@ function getPillowBank(lod: ColdSmokeTreeLod): PillowBank {
 }
 
 // ============================================================================
-// 2. Species Specifications & Bough Layout (Faithful to Cold Smoke 14_trees.js)
+// 2. Species Specifications & Bough Layout
 // ============================================================================
 interface SpeciesSpec {
   seedOffset: number;
-  K: Record<ColdSmokeTreeLod, number>;
+  K: Record<AlpineTreeLod, number>;
   y0: number;
   y1: number;
   R0: number;
@@ -311,8 +311,8 @@ interface SpeciesSpec {
   mode: 'evergreen' | 'larch' | 'birch';
 }
 
-const SPECIES: Record<ColdSmokeTreeVariant, SpeciesSpec> = {
-  // Iconic Cold Smoke snow-draped alpine spruce
+const SPECIES: Record<AlpineTreeVariant, SpeciesSpec> = {
+  // High-altitude snow-draped alpine spruce
   spruceTall: {
     seedOffset: 9001,
     K: { hero: 16, play: 12, map: 8 },
@@ -369,7 +369,7 @@ const SPECIES: Record<ColdSmokeTreeVariant, SpeciesSpec> = {
     lean: 0.38,
     mode: 'birch',
   },
-  // Cold Smoke larch: bare winter copper-ochre twig canopy with delicate snow flecks
+  // Autumn alpine larch: bare winter copper-ochre twig canopy with delicate snow flecks
   larchCopper: {
     seedOffset: 9419,
     K: { hero: 16, play: 12, map: 8 },
@@ -406,9 +406,9 @@ interface Bough {
   cur: number;
 }
 
-function buildColdSmokeTreeGeometry(
-  variant: ColdSmokeTreeVariant,
-  lod: ColdSmokeTreeLod
+function buildAlpineTreeGeometry(
+  variant: AlpineTreeVariant,
+  lod: AlpineTreeLod
 ): THREE.BufferGeometry {
   const spec = SPECIES[variant];
   const rnd = mulberry32(spec.seedOffset);
@@ -775,27 +775,27 @@ function buildColdSmokeTreeGeometry(
   return geo;
 }
 
-const geoCache = new Map<string, Record<ColdSmokeTreeVariant, THREE.BufferGeometry>>();
+const geoCache = new Map<string, Record<AlpineTreeVariant, THREE.BufferGeometry>>();
 
-export function getColdSmokeTreeGeometries(
-  lod: ColdSmokeTreeLod
-): Record<ColdSmokeTreeVariant, THREE.BufferGeometry> {
+export function getAlpineTreeGeometries(
+  lod: AlpineTreeLod
+): Record<AlpineTreeVariant, THREE.BufferGeometry> {
   const hit = geoCache.get(lod);
   if (hit) return hit;
-  const pack: Record<ColdSmokeTreeVariant, THREE.BufferGeometry> = {
-    spruceTall: buildColdSmokeTreeGeometry('spruceTall', lod),
-    spruceBroad: buildColdSmokeTreeGeometry('spruceBroad', lod),
-    birchWinter: buildColdSmokeTreeGeometry('birchWinter', lod),
-    larchCopper: buildColdSmokeTreeGeometry('larchCopper', lod),
+  const pack: Record<AlpineTreeVariant, THREE.BufferGeometry> = {
+    spruceTall: buildAlpineTreeGeometry('spruceTall', lod),
+    spruceBroad: buildAlpineTreeGeometry('spruceBroad', lod),
+    birchWinter: buildAlpineTreeGeometry('birchWinter', lod),
+    larchCopper: buildAlpineTreeGeometry('larchCopper', lod),
   };
   geoCache.set(lod, pack);
   return pack;
 }
 
 // ============================================================================
-// 3. Cold Smoke Tree Light & Needle-Cutout ShaderMaterial (14_trees.js port)
+// 3. Alpine Tree Light & Needle-Cutout ShaderMaterial
 // ============================================================================
-export function createColdSmokeTreeMaterial(
+export function createAlpineTreeMaterial(
   theme: SkyThemeConfig,
   isMapMode: boolean
 ): THREE.ShaderMaterial {
@@ -840,7 +840,7 @@ void main() {
 #endif
   vTreeSeed = seedVal;
 
-  // Gentle Cold Smoke wind sway in crown & tips
+  // Gentle wind sway in crown & tips
   float ph = seedVal * 6.2832;
   float q = clamp(pos.y * 0.1, 0.0, 1.0);
   if (kind < 2.5 || kind > 3.5) {
@@ -1015,7 +1015,7 @@ void main() {
 
   vec3 sky = uAmbSky * (0.34 + 0.66 * open);
 
-  // Sculpted snow pillow lighting (from Cold Smoke 14_trees.js treeLight)
+  // Sculpted snow pillow lighting
   vec3 ambSnow = sky * (0.95 + 0.85 * N.y) + uAmbGnd * (0.36 - 0.26 * N.y);
   vec3 colSnow = vec3(0.92, 0.95, 0.99) * (uSunCol * clamp((ndl + 0.30) / 1.30, 0.0, 1.0) + ambSnow * ao);
   colSnow += uSunCol * vec3(1.0, 0.93, 0.84) * (back * back * rim * 0.85 + 0.12 * clamp(-ndl + 0.25, 0.0, 1.0) * open);
@@ -1045,7 +1045,7 @@ void main() {
   // Keep tree snow below bloom threshold (0.9) so zero glowing white aura halos appear in Day mode
   vec3 finalCol = mix(colFol, colSnow, snow);
 
-  // Exponential distance fog matching Cold Smoke atmosphere
+  // Exponential atmospheric distance fog
   float fogFac = 1.0 - exp(-pow(max(dist * uFogDensity, 0.0001), 1.32));
   fogFac = clamp(fogFac, 0.0, uIsMapMode > 0.5 ? 0.32 : 0.78);
   finalCol = mix(finalCol, uFogCol, fogFac);
@@ -1059,7 +1059,7 @@ void main() {
   return mat;
 }
 
-export function updateColdSmokeTreeUniforms(
+export function updateAlpineTreeUniforms(
   mat: THREE.ShaderMaterial,
   theme: SkyThemeConfig,
   elapsedSec: number,

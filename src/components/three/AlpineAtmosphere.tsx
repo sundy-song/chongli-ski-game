@@ -2,10 +2,10 @@ import React, { useMemo, useRef } from 'react';
 import { useFrame, useThree } from '@react-three/fiber';
 import * as THREE from 'three';
 import type { WeatherMode } from '../../types';
-import type { SkyThemeConfig } from '../../three/coldsmoke/skyThemes';
-import { getSoftParticleTexture } from '../../three/coldsmoke/particleTexture';
+import type { SkyThemeConfig } from '../../three/alpine/skyThemes';
+import { getSoftParticleTexture } from '../../three/alpine/particleTexture';
 
-interface ColdSmokeAtmosphereProps {
+interface AlpineAtmosphereProps {
   theme: SkyThemeConfig;
   weather: WeatherMode;
   scaleMode: 'world' | 'diorama' | 'showcase';
@@ -118,7 +118,7 @@ const SKY_FRAG = `
       }
     }
 
-    // Domain-warped volumetric Aurora & Rose-Teal Cosmic Nebula (as in Cold Smoke night.jpg)
+    // Domain-warped volumetric Aurora & Rose-Teal Cosmic Nebula
     if ((uAurora > 0.02 || uNebula > 0.02) && y > 0.0) {
       vec2 suv = dir.xz / (dir.y + 0.36);
       vec2 wq = vec2(fbm(suv * 1.2 + uTime * 0.014), fbm(suv * 1.2 + vec2(5.2, 1.3) - uTime * 0.011));
@@ -207,7 +207,7 @@ const CLOUD_SEA_FRAG = `
   }
 `;
 
-export const ColdSmokeAtmosphere: React.FC<ColdSmokeAtmosphereProps> = ({
+export const AlpineAtmosphere: React.FC<AlpineAtmosphereProps> = ({
   theme,
   weather,
   scaleMode,
@@ -265,7 +265,7 @@ export const ColdSmokeAtmosphere: React.FC<ColdSmokeAtmosphereProps> = ({
     []
   );
 
-  // Far alpine cloud-sea spire towers (Cold Smoke signature background city!)
+  // Far alpine cloud-sea spire towers
   const cityTowers = useMemo(() => {
     const arr: { x: number; z: number; h: number; w: number }[] = [];
     for (let i = 0; i < 38; i++) {
