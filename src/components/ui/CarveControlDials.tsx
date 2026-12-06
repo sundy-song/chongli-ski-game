@@ -111,6 +111,22 @@ export const CarveControlDials: React.FC<CarveControlDialsProps> = ({
         ? `${weightLabel} · 外脚${outsideSki === 'left' ? '左板' : '右板'} ${outsideLoadPct}%`
         : weightLabel;
 
+  const skiWeightSummaryMobile =
+    isSki && wedgeFactor > 0.18
+      ? '犁式内八'
+      : isSki && outsideSki !== 'both'
+        ? `${outsideSki === 'left' ? '左脚' : '右脚'} ${outsideLoadPct}%`
+        : `重心 ${weightLabel}`;
+
+  const edgeSideLabelMobile =
+    isSki
+      ? wedgeFactor > 0.14
+        ? `内八 ${Math.round(wedgeFactor * 28)}°`
+        : absEdge < 5
+          ? '平刃 0°'
+          : `${edgeAngleDeg > 0 ? '右刃' : '左刃'} ${absEdge}°`
+      : `${absEdge}° ${edgeSideLabel}`;
+
   const statusBanner = (() => {
     if (carveMode === 'crash') {
       return {
@@ -174,14 +190,14 @@ export const CarveControlDials: React.FC<CarveControlDialsProps> = ({
 
   const bannerCard = statusBanner && (
     <div
-      className={`px-3.5 py-1 sm:px-4 sm:py-1.5 rounded-2xl backdrop-blur-xl border text-center shadow-2xl transition-all max-w-[90vw] ${
+      className={`px-3 py-1 sm:px-4 sm:py-1.5 rounded-2xl backdrop-blur-xl border text-center shadow-2xl transition-all max-w-[92vw] ${
         statusBanner.hot
           ? 'bg-[#0b111c]/85 border-[#ffd08a]/65 shadow-[0_0_24px_rgba(255,208,138,0.22)]'
           : 'bg-[#060b14]/80 border-white/15'
       }`}
     >
       <div
-        className={`font-editorial text-xs sm:text-base font-bold tracking-wide leading-tight ${
+        className={`font-editorial text-[11px] sm:text-base font-bold tracking-wide leading-tight ${
           statusBanner.hot ? 'text-[#ffd08a]' : 'text-white'
         }`}
       >
@@ -194,24 +210,24 @@ export const CarveControlDials: React.FC<CarveControlDialsProps> = ({
   );
 
   return (
-    <div className="pointer-events-none flex flex-col gap-2 w-full">
+    <div className="pointer-events-none flex flex-col gap-1.5 sm:gap-2 w-full">
       {/* Mobile-only Floating Technique Pill above dials so bottom row stays clean & unclipped */}
       {bannerCard && <div className="flex sm:hidden justify-center">{bannerCard}</div>}
 
       {/* Main Bottom Telemetry + Dual Dials Row */}
-      <div className="flex items-end justify-between gap-2 sm:gap-4 w-full">
+      <div className="flex items-end justify-between gap-1.5 sm:gap-4 w-full">
         {/* Bottom-Left Column: Speed Card + 「转板 / 双板 · 重心」 Dial */}
         <div className="flex flex-col items-start gap-1.5 sm:gap-2.5 shrink-0">
-          <div className="px-3 py-1.5 sm:px-4 sm:py-2.5 rounded-2xl bg-[#05080d]/80 backdrop-blur-xl border border-[#ffd08a]/20 shadow-2xl">
+          <div className="px-2.5 py-1 sm:px-4 sm:py-2.5 rounded-xl sm:rounded-2xl bg-[#05080d]/80 backdrop-blur-xl border border-[#ffd08a]/20 shadow-2xl">
             <div className="flex items-baseline gap-1 sm:gap-1.5">
               <span className="text-2xl sm:text-5xl font-light tracking-tight text-white leading-none">
                 {hud.speedKmh}
               </span>
-              <span className="text-[9px] sm:text-[11px] tracking-[0.18em] text-[#ffd08a]/85 font-medium">
+              <span className="text-[8.5px] sm:text-[11px] tracking-[0.16em] text-[#ffd08a]/85 font-medium">
                 KM/H
               </span>
             </div>
-            <div className="mt-1 flex items-center gap-2 text-[9px] sm:text-[10px] tracking-[0.12em] uppercase text-slate-300">
+            <div className="mt-0.5 sm:mt-1 flex items-center gap-1.5 sm:gap-2 text-[9px] sm:text-[10px] tracking-[0.1em] uppercase text-slate-300">
               <span>风格 {hud.styleScore}</span>
               {hud.airborne ? (
                 <span className="text-[#ffd08a] font-semibold">AIR</span>
@@ -222,9 +238,10 @@ export const CarveControlDials: React.FC<CarveControlDialsProps> = ({
           </div>
 
           <div className="flex flex-col items-center gap-1">
-            <div className="flex items-center gap-1 px-2 py-0.5 rounded-full bg-[#05080d]/70 border border-white/10 text-[9px] sm:text-[11px] tracking-wider text-white/90 shadow whitespace-nowrap">
-              <span className="font-medium">{isSki ? '双板 · 重心' : '转板 · 重心'}</span>
-              <span className="text-[#ffd08a]">{skiWeightSummary}</span>
+            <div className="flex items-center gap-1 px-2 py-0.5 rounded-full bg-[#05080d]/75 border border-white/10 text-[9.5px] sm:text-[11px] tracking-wider text-white/90 shadow whitespace-nowrap max-w-[126px] sm:max-w-none truncate">
+              <span className="hidden sm:inline font-medium">{isSki ? '双板 · 重心' : '转板 · 重心'}</span>
+              <span className="hidden sm:inline text-[#ffd08a]">{skiWeightSummary}</span>
+              <span className="sm:hidden font-medium text-[#ffd08a]">{skiWeightSummaryMobile}</span>
             </div>
 
             <div
@@ -248,7 +265,7 @@ export const CarveControlDials: React.FC<CarveControlDialsProps> = ({
                 if (turnPointerId.current === e.pointerId) releaseTurnDial();
               }}
               title="拖拽控制转向方向（左右）与前后重心（上下），键盘 A/D/W/S 同步反馈"
-              className={`pointer-events-auto relative w-[96px] h-[96px] sm:w-[130px] sm:h-[130px] rounded-full bg-[#060b14]/75 backdrop-blur-xl border shadow-2xl touch-none select-none cursor-grab active:cursor-grabbing transition-colors ${
+              className={`pointer-events-auto relative w-[104px] h-[104px] min-[390px]:w-[110px] min-[390px]:h-[110px] sm:w-[130px] sm:h-[130px] rounded-full bg-[#060b14]/75 backdrop-blur-xl border shadow-2xl touch-none select-none cursor-grab active:cursor-grabbing transition-colors ${
                 draggingTurn || absSlip > 12 || Math.abs(comFwd) > 0.2 || wedgeFactor > 0.15
                   ? 'border-[#ffd08a]/65'
                   : 'border-white/25'
@@ -345,7 +362,7 @@ export const CarveControlDials: React.FC<CarveControlDialsProps> = ({
               e.stopPropagation();
               controlInputRef.current.jumpQueued = true;
             }}
-            className="pointer-events-auto lg:hidden px-4 py-2 rounded-full bg-[#ffd08a] text-[#05080d] font-semibold text-xs shadow-xl active:scale-95 transition whitespace-nowrap"
+            className="pointer-events-auto lg:hidden w-14 h-14 sm:w-auto sm:h-auto sm:px-5 sm:py-2.5 rounded-full bg-[#ffd08a] text-[#05080d] font-semibold text-xs shadow-xl active:scale-95 transition flex items-center justify-center mb-3 whitespace-nowrap"
           >
             起跳
           </button>
@@ -371,29 +388,30 @@ export const CarveControlDials: React.FC<CarveControlDialsProps> = ({
 
         {/* Bottom-Right Column: Altitude Card + 「立刃」 Dial */}
         <div className="flex flex-col items-end gap-1.5 sm:gap-2.5 shrink-0">
-          <div className="px-3 py-1.5 sm:px-4 sm:py-2.5 rounded-2xl bg-[#05080d]/80 backdrop-blur-xl border border-[#ffd08a]/20 shadow-2xl text-right">
+          <div className="px-2.5 py-1 sm:px-4 sm:py-2.5 rounded-xl sm:rounded-2xl bg-[#05080d]/80 backdrop-blur-xl border border-[#ffd08a]/20 shadow-2xl text-right">
             <div className="flex items-baseline justify-end gap-1 sm:gap-1.5">
               <span className="text-xl sm:text-4xl font-light tracking-tight text-white leading-none">
                 {hud.altitudeM}
               </span>
-              <span className="text-[9px] sm:text-[11px] tracking-[0.16em] text-[#ffd08a]/85 font-medium">
+              <span className="text-[8.5px] sm:text-[11px] tracking-[0.14em] text-[#ffd08a]/85 font-medium">
                 M ALT
               </span>
             </div>
-            <div className="mt-1 flex items-center justify-end gap-2 text-[9px] sm:text-[10px] tracking-[0.1em] uppercase text-slate-300 whitespace-nowrap">
+            <div className="mt-0.5 sm:mt-1 flex items-center justify-end gap-1.5 sm:gap-2 text-[9px] sm:text-[10px] tracking-[0.08em] uppercase text-slate-300 whitespace-nowrap">
               <span>落差 {verticalDropEst}M</span>
               <span>{hud.elapsedSec.toFixed(1)}S</span>
             </div>
           </div>
 
           <div className="flex flex-col items-center gap-1">
-            <div className="flex items-center gap-1 px-2 py-0.5 rounded-full bg-[#05080d]/70 border border-white/10 text-[9px] sm:text-[11px] tracking-wider text-white/90 shadow whitespace-nowrap">
-              <span className="font-medium">{isSki ? '双板立刃' : '立刃'}</span>
-              <span className="text-[#ffd08a]">
+            <div className="flex items-center gap-1 px-2 py-0.5 rounded-full bg-[#05080d]/75 border border-white/10 text-[9.5px] sm:text-[11px] tracking-wider text-white/90 shadow whitespace-nowrap max-w-[126px] sm:max-w-none truncate">
+              <span className="hidden sm:inline font-medium">{isSki ? '双板立刃' : '立刃'}</span>
+              <span className="hidden sm:inline text-[#ffd08a]">
                 {isSki && wedgeFactor > 0.14
                   ? `内八 ${Math.round(wedgeFactor * 28)}°`
                   : `${absEdge}° ${edgeSideLabel}`}
               </span>
+              <span className="sm:hidden font-medium text-[#ffd08a]">{edgeSideLabelMobile}</span>
             </div>
 
             <div
@@ -417,7 +435,7 @@ export const CarveControlDials: React.FC<CarveControlDialsProps> = ({
                 if (edgePointerId.current === e.pointerId) releaseEdgeDial();
               }}
               title="左右拖拽主动压刃控制立刃角度（0°–62°），键盘 Q/E 与转向自动联动"
-              className={`pointer-events-auto relative w-[96px] h-[96px] sm:w-[130px] sm:h-[130px] rounded-full bg-[#060b14]/75 backdrop-blur-xl border shadow-2xl touch-none select-none cursor-grab active:cursor-grabbing transition-colors ${
+              className={`pointer-events-auto relative w-[104px] h-[104px] min-[390px]:w-[110px] min-[390px]:h-[110px] sm:w-[130px] sm:h-[130px] rounded-full bg-[#060b14]/75 backdrop-blur-xl border shadow-2xl touch-none select-none cursor-grab active:cursor-grabbing transition-colors ${
                 draggingEdge || absEdge > 15 || wedgeFactor > 0.15
                   ? 'border-[#ffd08a]/65'
                   : 'border-white/25'

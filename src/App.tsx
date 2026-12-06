@@ -27,12 +27,17 @@ export const App: React.FC = () => {
 
   return (
     <div className="w-screen h-[100dvh] flex flex-col bg-[#05080d] text-[#f4f7fb] overflow-hidden">
-      {/* Obsidian-Glass Minimal Cinema Header */}
-      <header className="h-14 px-3 sm:px-5 border-b border-white/10 bg-[#05080d]/85 backdrop-blur-xl flex items-center justify-between gap-2 shrink-0 z-30">
-        <div className="flex items-center gap-2.5 min-w-0">
-          <div className="w-8 h-8 rounded-full border border-[#ffd08a]/55 bg-[#0e1522] flex items-center justify-center shadow-[0_0_16px_rgba(255,208,138,0.20)] shrink-0">
-            <span className="font-editorial text-sm font-semibold text-[#ffd08a]">瘾</span>
+      {/* Obsidian-Glass Minimal Cinema Header (auto-hides on mobile Play view for 100dvh immersion) */}
+      <header
+        className={`h-12 sm:h-14 pt-safe px-2.5 sm:px-5 border-b border-white/10 bg-[#05080d]/85 backdrop-blur-xl items-center justify-between gap-2 shrink-0 z-30 ${
+          view === 'play' ? 'hidden lg:flex' : 'flex'
+        }`}
+      >
+        <div className="flex items-center gap-2 sm:gap-2.5 min-w-0">
+          <div className="w-7 h-7 sm:w-8 sm:h-8 rounded-full border border-[#ffd08a]/55 bg-[#0e1522] flex items-center justify-center shadow-[0_0_16px_rgba(255,208,138,0.20)] shrink-0">
+            <span className="font-editorial text-xs sm:text-sm font-semibold text-[#ffd08a]">瘾</span>
           </div>
+          <span className="font-editorial text-xs text-[#f4f7fb] sm:hidden truncate">过把雪瘾</span>
           <div className="min-w-0 hidden sm:block">
             <div className="font-editorial text-sm sm:text-base tracking-wide text-[#f4f7fb] leading-none truncate flex items-center gap-2">
               <span>过把雪瘾</span>
@@ -47,7 +52,7 @@ export const App: React.FC = () => {
         </div>
 
         {/* Hairline Cinema Stepper */}
-        <nav className="flex items-center gap-1 bg-white/[0.05] p-1 rounded-full border border-white/10 shrink-0">
+        <nav className="flex items-center gap-0.5 sm:gap-1 bg-white/[0.05] p-0.5 sm:p-1 rounded-full border border-white/10 shrink-0">
           {NAV_STEPS.map((step) => {
             const active = view === step.id;
             return (
@@ -60,7 +65,7 @@ export const App: React.FC = () => {
                   }
                   setView(step.id);
                 }}
-                className={`flex items-center gap-1.5 px-2.5 sm:px-3.5 py-1.5 rounded-full text-xs font-medium transition-all border ${
+                className={`flex items-center gap-1 sm:gap-1.5 px-2.5 sm:px-3.5 py-1 sm:py-1.5 rounded-full text-[11px] sm:text-xs font-medium transition-all border ${
                   active
                     ? 'border-[#ffd08a]/75 bg-[#ffd08a]/15 text-[#ffd08a] shadow-[0_0_14px_rgba(255,208,138,0.15)]'
                     : 'border-transparent text-[#f4f7fb]/65 hover:text-[#f4f7fb] hover:bg-white/[0.05]'

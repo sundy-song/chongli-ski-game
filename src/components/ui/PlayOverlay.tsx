@@ -414,23 +414,23 @@ export const PlayOverlay: React.FC = () => {
       {/* ====== PHOTO MODE MINIMAL OVERLAY ====== */}
       {photoMode ? (
         <>
-          <div className="absolute top-4 left-1/2 -translate-x-1/2 z-30 px-4 py-1.5 rounded-full bg-[#05080d]/80 backdrop-blur-xl border border-[#ffd08a]/25 text-[11px] tracking-wide text-slate-200 shadow-2xl whitespace-nowrap max-w-[92vw] truncate">
-            定格摄影 · 拖拽自由绕飞镜头 · 滚轮缩放 · <span className="text-[#ffd08a]">P / Esc</span> 返回
+          <div className="absolute top-[max(0.75rem,env(safe-area-inset-top))] sm:top-4 left-1/2 -translate-x-1/2 z-30 px-3 sm:px-4 py-1.5 rounded-full bg-[#05080d]/80 backdrop-blur-xl border border-[#ffd08a]/25 text-[10.5px] sm:text-[11px] tracking-wide text-slate-200 shadow-2xl whitespace-nowrap max-w-[92vw] truncate">
+            定格摄影 · 拖拽绕飞 · 滚轮缩放 · <span className="text-[#ffd08a]">P / Esc</span> 退出
           </div>
 
-          <div className="absolute bottom-5 left-1/2 -translate-x-1/2 z-30 flex items-center gap-2.5 px-3 py-2 rounded-full bg-[#05080d]/85 backdrop-blur-xl border border-[#ffd08a]/30 shadow-2xl">
+          <div className="absolute bottom-[max(1rem,env(safe-area-inset-bottom))] sm:bottom-5 left-1/2 -translate-x-1/2 z-30 flex items-center gap-1.5 sm:gap-2.5 px-2.5 sm:px-3 py-1.5 sm:py-2 rounded-full bg-[#05080d]/85 backdrop-blur-xl border border-[#ffd08a]/30 shadow-2xl max-w-[94vw]">
             {isThaiwoo && (
               <button
                 onClick={handleCapturePhoto}
-                className="flex items-center gap-1.5 px-4 py-2 rounded-full bg-[#ffd08a] hover:bg-[#ffe1b0] text-[#05080d] font-semibold text-xs tracking-wide transition cursor-pointer"
+                className="flex items-center gap-1.5 px-3 sm:px-4 py-1.5 sm:py-2 rounded-full bg-[#ffd08a] hover:bg-[#ffe1b0] text-[#05080d] font-semibold text-xs tracking-wide transition cursor-pointer whitespace-nowrap"
               >
                 <Camera className="w-3.5 h-3.5" />
-                <span>拍摄高清大片</span>
+                <span>拍摄剧照</span>
               </button>
             )}
             <button
               onClick={() => setSkyMenuOpen((v) => !v)}
-              className="flex items-center gap-1.5 px-3 py-2 rounded-full bg-white/10 hover:bg-white/15 border border-white/15 text-xs text-[#ffd08a] transition cursor-pointer"
+              className="flex items-center gap-1 px-2.5 sm:px-3 py-1.5 sm:py-2 rounded-full bg-white/10 hover:bg-white/15 border border-white/15 text-xs text-[#ffd08a] transition cursor-pointer whitespace-nowrap"
             >
               <Sun className="w-3.5 h-3.5" />
               <span>{hud.skyLabel ?? currentThemeCfg.shortLabel}</span>
@@ -440,34 +440,45 @@ export const PlayOverlay: React.FC = () => {
                 setPhotoPreviewUrl(null);
                 setPhotoMode(false);
               }}
-              className="flex items-center gap-1 px-3 py-2 rounded-full bg-white/10 hover:bg-white/15 border border-white/15 text-xs text-slate-200 transition cursor-pointer"
+              className="flex items-center gap-1 px-2.5 sm:px-3 py-1.5 sm:py-2 rounded-full bg-white/10 hover:bg-white/15 border border-white/15 text-xs text-slate-200 transition cursor-pointer whitespace-nowrap"
             >
               <X className="w-3.5 h-3.5" />
-              <span>退出拍照</span>
+              <span>退出</span>
             </button>
           </div>
         </>
       ) : (
         <>
+          {/* Mobile-Only Top Edge Trail Progress Hairline (replaces hidden radar) */}
+          <div className="sm:hidden absolute top-0 left-0 right-0 h-0.5 bg-white/10 z-30 pointer-events-none">
+            <div
+              className="h-full bg-[#ffd08a] transition-[width] duration-200"
+              style={{ width: `${progressPct}%` }}
+            />
+          </div>
+
           {/* ====== TOP BAR: LEFT TRAIL IDENTITY & RIGHT CINEMA CONTROLS ====== */}
-          <div className="absolute top-2.5 left-2.5 right-2.5 sm:top-4 sm:left-5 sm:right-5 z-20 flex items-start justify-between gap-1.5 sm:gap-2 pointer-events-none">
+          <div className="absolute top-[max(0.5rem,env(safe-area-inset-top))] left-2 right-2 sm:top-4 sm:left-5 sm:right-5 z-20 flex items-start justify-between gap-1.5 sm:gap-2 pointer-events-none">
             {/* Top-Left: Back + Trail Badge */}
             <div className="flex items-center gap-1.5 sm:gap-2 pointer-events-auto min-w-0">
               <button
                 onClick={() => setView('resorts')}
-                className="flex items-center gap-1.5 px-2.5 py-1.5 sm:px-3 sm:py-2 rounded-full bg-[#05080d]/80 hover:bg-[#05080d]/95 border border-[#ffd08a]/25 backdrop-blur-xl text-xs font-medium text-slate-100 shadow-2xl transition cursor-pointer shrink-0"
+                className="flex items-center gap-1.5 p-2 sm:px-3 sm:py-2 rounded-full bg-[#05080d]/80 hover:bg-[#05080d]/95 border border-[#ffd08a]/25 backdrop-blur-xl text-xs font-medium text-slate-100 shadow-2xl transition cursor-pointer shrink-0"
+                title={isThaiwoo ? '返回太舞山图' : '换雪道'}
               >
                 <ArrowLeft className="w-3.5 h-3.5 text-[#ffd08a]" />
                 <span className="hidden sm:inline">{isThaiwoo ? '太舞山图' : '换雪道'}</span>
               </button>
 
-              <div className="px-2.5 py-1 sm:px-3.5 sm:py-1.5 rounded-2xl bg-[#05080d]/80 border border-[#ffd08a]/25 backdrop-blur-xl shadow-2xl min-w-0">
-                <div className="text-[10px] tracking-[0.08em] sm:tracking-[0.12em] uppercase text-[#ffd08a]/85 truncate">
-                  <span className="hidden sm:inline">
-                    {activeCharacter.name} · {profile.avatarStyle === 'chibi' ? '潮玩' : '写实'} ·{' '}
-                    {profile.discipline === 'snowboard' ? '单板' : '双板'}
+              <div className="px-2.5 py-1 sm:px-3.5 sm:py-1.5 rounded-2xl bg-[#05080d]/80 border border-[#ffd08a]/25 backdrop-blur-xl shadow-2xl min-w-0 max-w-[155px] sm:max-w-none">
+                <div className="text-[9.5px] sm:text-[10px] tracking-[0.06em] sm:tracking-[0.12em] uppercase text-[#ffd08a]/85 truncate">
+                  <span>
+                    {activeCharacter.name} · {profile.discipline === 'snowboard' ? '单板' : '双板'}
                   </span>
-                  <span className="sm:hidden">{activeCharacter.name}</span>
+                  <span className="hidden sm:inline">
+                    {' '}
+                    · {profile.avatarStyle === 'chibi' ? '潮玩' : '写实'}
+                  </span>
                 </div>
                 <div
                   className="text-[11px] sm:text-sm font-semibold text-white flex items-center gap-1 sm:gap-1.5 truncate"
@@ -485,7 +496,7 @@ export const PlayOverlay: React.FC = () => {
                 {isThaiwoo && (
                   <button
                     onClick={() => setSkyMenuOpen((v) => !v)}
-                    title="7 时段光影与自动流转"
+                    title="光影时段与雪场工具"
                     className="flex items-center gap-1 p-1.5 sm:px-2.5 sm:py-1.5 rounded-full hover:bg-white/10 text-[11px] font-medium text-[#ffd08a] transition cursor-pointer"
                   >
                     <Sun className="w-3.5 h-3.5" />
@@ -499,7 +510,7 @@ export const PlayOverlay: React.FC = () => {
                   <button
                     onClick={cycleWeather}
                     title="切换雪况天气"
-                    className="flex items-center gap-1 p-1.5 sm:px-2.5 sm:py-1.5 rounded-full hover:bg-white/10 text-[11px] font-medium text-slate-200 transition cursor-pointer"
+                    className="hidden sm:flex items-center gap-1 p-1.5 sm:px-2.5 sm:py-1.5 rounded-full hover:bg-white/10 text-[11px] font-medium text-slate-200 transition cursor-pointer"
                   >
                     <CloudSnow className="w-3.5 h-3.5 text-sky-300" />
                     <span className="hidden md:inline">{WEATHER_SHORT[weather]}</span>
@@ -533,7 +544,7 @@ export const PlayOverlay: React.FC = () => {
                   <button
                     onClick={openLiveRouteCard}
                     title="生成太舞轨迹纪念卡"
-                    className="flex items-center gap-1 p-1.5 sm:px-2.5 sm:py-1.5 rounded-full hover:bg-white/10 text-[11px] font-medium text-slate-200 transition cursor-pointer"
+                    className="hidden sm:flex items-center gap-1 p-1.5 sm:px-2.5 sm:py-1.5 rounded-full hover:bg-white/10 text-[11px] font-medium text-slate-200 transition cursor-pointer"
                   >
                     <Route className="w-3.5 h-3.5 text-[#ffd08a]" />
                     <span className="hidden lg:inline">轨迹卡</span>
@@ -543,7 +554,7 @@ export const PlayOverlay: React.FC = () => {
                 <button
                   onClick={toggleAudio}
                   title="风雪环境音效 (M)"
-                  className="p-1.5 rounded-full hover:bg-white/10 text-slate-200 transition cursor-pointer"
+                  className="hidden sm:flex p-1.5 rounded-full hover:bg-white/10 text-slate-200 transition cursor-pointer"
                 >
                   {audioEnabled ? (
                     <Volume2 className="w-3.5 h-3.5 text-[#ffd08a]" />
@@ -574,13 +585,13 @@ export const PlayOverlay: React.FC = () => {
 
           {/* Center Live Event Toast */}
           {hud.noticeText && !lastRunResult && (
-            <div className="pointer-events-none absolute top-16 sm:top-20 left-1/2 -translate-x-1/2 z-20 px-4 py-1.5 rounded-full bg-[#05080d]/85 border border-[#ffd08a]/25 text-slate-100 font-medium text-xs shadow-2xl backdrop-blur-xl max-w-[88vw] truncate tracking-wide">
+            <div className="pointer-events-none absolute top-14 sm:top-20 left-1/2 -translate-x-1/2 z-20 px-3.5 sm:px-4 py-1 sm:py-1.5 rounded-full bg-[#05080d]/85 border border-[#ffd08a]/25 text-slate-100 font-medium text-[11px] sm:text-xs shadow-2xl backdrop-blur-xl max-w-[88vw] truncate tracking-wide">
               {hud.noticeText}
             </div>
           )}
 
           {/* ====== BOTTOM MINIMALIST TELEMETRY & DUAL CARVE / EDGE DIALS ====== */}
-          <div className="pointer-events-none absolute bottom-3 sm:bottom-5 left-2.5 right-2.5 sm:left-6 sm:right-6 z-20">
+          <div className="pointer-events-none absolute bottom-[max(0.75rem,env(safe-area-inset-bottom))] sm:bottom-5 left-2 right-2 sm:left-6 sm:right-6 z-20">
             <CarveControlDials
               discipline={profile.discipline}
               hud={hud}
@@ -594,7 +605,7 @@ export const PlayOverlay: React.FC = () => {
 
       {/* ====== 7-THEME & AUTO-CYCLE POPOVER ====== */}
       {skyMenuOpen && isThaiwoo && (
-        <div className="absolute top-16 right-4 z-30 w-64 rounded-2xl bg-[#070c14]/95 backdrop-blur-2xl border border-[#ffd08a]/30 p-3.5 shadow-2xl">
+        <div className="absolute top-[max(3.25rem,calc(env(safe-area-inset-top)+2.75rem))] sm:top-16 right-2.5 sm:right-4 z-30 w-64 max-w-[calc(100vw-20px)] rounded-2xl bg-[#070c14]/95 backdrop-blur-2xl border border-[#ffd08a]/30 p-3.5 shadow-2xl">
           <div className="flex items-center justify-between mb-2.5">
             <span className="text-xs font-medium tracking-[0.14em] uppercase text-[#ffd08a]">
               太舞光影时刻
@@ -641,13 +652,64 @@ export const PlayOverlay: React.FC = () => {
           >
             {autoTimeCycle ? '✓ 24H 光影自动流转中' : '开启 24H 光影自动流转'}
           </button>
+
+          {/* Mobile Quick Tools moved from compact top bar */}
+          <div className="sm:hidden mt-2.5 pt-2.5 border-t border-white/10 space-y-2">
+            <div className="grid grid-cols-3 gap-1.5">
+              {WEATHER_ORDER.map((wm) => (
+                <button
+                  key={wm}
+                  onClick={() => {
+                    setWeather(wm);
+                    setSkyMenuOpen(false);
+                  }}
+                  className={`py-1.5 rounded-xl text-[11px] border transition ${
+                    weather === wm
+                      ? 'bg-sky-500/20 border-sky-400/60 text-sky-200 font-medium'
+                      : 'bg-white/5 border-white/10 text-slate-300'
+                  }`}
+                >
+                  {WEATHER_SHORT[wm]}
+                </button>
+              ))}
+            </div>
+            <div className="grid grid-cols-3 gap-1.5">
+              <button
+                onClick={() => {
+                  setSkyMenuOpen(false);
+                  openLiveRouteCard();
+                }}
+                className="py-1.5 rounded-xl bg-white/5 border border-white/10 text-[11px] text-[#ffd08a] flex items-center justify-center gap-1"
+              >
+                <Route className="w-3 h-3" />
+                <span>轨迹卡</span>
+              </button>
+              <button
+                onClick={toggleAudio}
+                className="py-1.5 rounded-xl bg-white/5 border border-white/10 text-[11px] text-slate-200 flex items-center justify-center gap-1"
+              >
+                {audioEnabled ? <Volume2 className="w-3 h-3 text-[#ffd08a]" /> : <VolumeX className="w-3 h-3 text-slate-400" />}
+                <span>{audioEnabled ? '音效开' : '静音'}</span>
+              </button>
+              <button
+                onClick={() => {
+                  setSkyMenuOpen(false);
+                  setView('outfit');
+                }}
+                className="py-1.5 rounded-xl bg-white/5 border border-white/10 text-[11px] text-slate-200 flex items-center justify-center gap-1"
+              >
+                <Shirt className="w-3 h-3 text-[#ffd08a]" />
+                <span>换装</span>
+              </button>
+            </div>
+          </div>
         </div>
       )}
 
       {/* ====== PHOTO SNAPSHOT PREVIEW MODAL ====== */}
       {photoPreviewUrl && (
-        <div className="fixed inset-0 z-40 bg-[#04070c]/85 backdrop-blur-lg flex items-center justify-center p-4">
-          <div className="bg-[#080e18] border border-[#ffd08a]/30 rounded-3xl max-w-2xl w-full p-4 sm:p-5 shadow-2xl">
+        <div className="fixed inset-0 z-40 bg-[#04070c]/85 backdrop-blur-lg flex items-center justify-center p-3 sm:p-4">
+          <div className="bg-[#080e18] border border-[#ffd08a]/30 rounded-3xl max-w-2xl w-full p-4 sm:p-5 shadow-2xl max-h-[90dvh] overflow-y-auto">
             <div className="flex items-center justify-between mb-3">
               <div className="text-xs tracking-[0.16em] uppercase text-[#ffd08a]">
                 过把雪瘾 · 崇礼太舞雪场 // 实景剧照
@@ -691,7 +753,7 @@ export const PlayOverlay: React.FC = () => {
       {/* ====== THAIWOO ROUTE CARD & RUN COMPLETE MODAL ====== */}
       {activeRouteResult && (
         <div className="fixed inset-0 z-40 bg-[#04070c]/85 backdrop-blur-lg flex items-center justify-center p-3 sm:p-6 overflow-y-auto">
-          <div className="bg-[#080e18] border border-[#ffd08a]/30 rounded-3xl max-w-3xl w-full p-4 sm:p-6 shadow-2xl my-auto">
+          <div className="bg-[#080e18] border border-[#ffd08a]/30 rounded-3xl max-w-3xl w-full p-4 sm:p-6 shadow-2xl my-auto max-h-[90dvh] overflow-y-auto">
             <div className="flex items-start justify-between gap-3 mb-4">
               <div>
                 <div className="text-[11px] tracking-[0.18em] uppercase text-[#ffd08a]">

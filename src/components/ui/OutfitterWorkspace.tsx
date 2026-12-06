@@ -12,6 +12,7 @@ import {
   Share2,
   Shirt,
   Shuffle,
+  SlidersHorizontal,
   Sparkles,
   UserCheck,
   Users,
@@ -131,6 +132,8 @@ export const OutfitterWorkspace: React.FC = () => {
 
   const [drawerTab, setDrawerTab] = useState<'character' | 'gear'>('character');
   const [sheetSize, setSheetSize] = useState<'peek' | 'half' | 'tall'>('half');
+  const [mobileTuningOpen, setMobileTuningOpen] = useState(false);
+  const sheetTouchStartY = useRef<number | null>(null);
   const [mbtiFilter, setMbtiFilter] = useState<MbtiType | 'all'>('all');
   const [groupFilter, setGroupFilter] = useState<CharacterFilterKey>('all');
   const [syncOutfitOnCharPick, setSyncOutfitOnCharPick] = useState(true);
@@ -244,10 +247,15 @@ export const OutfitterWorkspace: React.FC = () => {
 
   const mobileSheetHeightClass =
     sheetSize === 'peek'
-      ? 'h-[124px]'
+      ? 'h-auto'
       : sheetSize === 'tall'
-        ? 'h-[72dvh]'
-        : 'h-[47dvh]';
+        ? 'h-[78dvh]'
+        : 'h-[52dvh]';
+
+  const cycleSheetSize = () =>
+    setSheetSize((prev) =>
+      prev === 'peek' ? 'half' : prev === 'half' ? 'tall' : 'peek'
+    );
 
   return (
     <div className="relative flex flex-col lg:flex-row w-full h-full overflow-hidden bg-[#05080d] text-[#f4f7fb]">
@@ -261,7 +269,7 @@ export const OutfitterWorkspace: React.FC = () => {
 
         {/* Shared Link Toast Banner */}
         {fromShareLink && (
-          <div className="absolute top-3 left-1/2 -translate-x-1/2 z-20 flex items-center gap-2 px-3.5 py-2 rounded-full bg-[#080d16]/90 text-[#f4f7fb] text-xs font-medium shadow-xl border border-[#ffd08a]/50 backdrop-blur max-w-[92vw]">
+          <div className="absolute top-2.5 sm:top-3 left-1/2 -translate-x-1/2 z-20 flex items-center gap-2 px-3 sm:px-3.5 py-1.5 sm:py-2 rounded-full bg-[#080d16]/90 text-[#f4f7fb] text-[11px] sm:text-xs font-medium shadow-xl border border-[#ffd08a]/50 backdrop-blur max-w-[92vw]">
             <Sparkles className="w-3.5 h-3.5 text-[#ffd08a] shrink-0" />
             <span className="truncate">已还原好友的 3D 雪场穿搭 · 可 360° 旋转查看</span>
             <button onClick={dismissShareBanner} className="p-0.5 rounded-full hover:bg-white/10">
@@ -271,32 +279,38 @@ export const OutfitterWorkspace: React.FC = () => {
         )}
 
         {/* Top-Left Collector Identity Card */}
-        <div className="absolute top-3 left-3 sm:top-4 sm:left-4 z-20 flex items-center gap-2 px-2.5 sm:px-3 py-1.5 sm:py-2 rounded-2xl bg-[#080d16]/85 border border-white/15 backdrop-blur-xl shadow-xl max-w-[190px] sm:max-w-[225px] xl:max-w-xs">
+        <div className="absolute top-2.5 left-2.5 sm:top-4 sm:left-4 z-20 flex items-center gap-1.5 sm:gap-2 px-2 sm:px-3 py-1.5 sm:py-2 rounded-xl sm:rounded-2xl bg-[#080d16]/85 border border-white/15 backdrop-blur-xl shadow-xl max-w-[168px] sm:max-w-[225px] xl:max-w-xs">
           <img
             src={getCharacterPortraitUrl(activeCharacter)}
             alt={activeCharacter.name}
-            className="w-8 h-8 sm:w-9 sm:h-9 rounded-xl object-cover border border-[#ffd08a]/40 shadow-sm shrink-0"
+            className="w-7 h-7 sm:w-9 sm:h-9 rounded-lg sm:rounded-xl object-cover border border-[#ffd08a]/40 shadow-sm shrink-0"
           />
           <div className="min-w-0">
-            <div className="flex items-center gap-1.5">
+            <div className="flex items-center gap-1 sm:gap-1.5">
               <span className="font-editorial text-xs sm:text-sm font-semibold text-[#f4f7fb] truncate">
                 {activeCharacter.name}
               </span>
               <span
-                className="text-[10px] font-display font-bold px-1.5 py-0.5 rounded border border-[#ffd08a]/45 text-[#ffd08a] bg-[#ffd08a]/10"
+                className="text-[9px] sm:text-[10px] font-display font-bold px-1 sm:px-1.5 py-0.5 rounded border border-[#ffd08a]/45 text-[#ffd08a] bg-[#ffd08a]/10 shrink-0"
               >
                 {activeCharacter.mbti}
               </span>
             </div>
-            <div className="text-[10px] text-[#f4f7fb]/65 font-display truncate mt-0.5">
-              {profile.avatarStyle === 'realistic' ? '28骨 PBR 写实' : '潮玩盲盒'} · {profile.heightCm}cm ·{' '}
-              {profile.discipline === 'snowboard' ? '单板' : '双板'}
+            <div className="text-[9.5px] sm:text-[10px] text-[#f4f7fb]/65 font-display truncate mt-0.5">
+              <span className="sm:hidden">
+                {profile.avatarStyle === 'realistic' ? '写实' : '盲盒'} · {profile.heightCm}cm ·{' '}
+                {profile.discipline === 'snowboard' ? '单板' : '双板'}
+              </span>
+              <span className="hidden sm:inline">
+                {profile.avatarStyle === 'realistic' ? '28骨 PBR 写实' : '潮玩盲盒'} · {profile.heightCm}cm ·{' '}
+                {profile.discipline === 'snowboard' ? '单板' : '双板'}
+              </span>
             </div>
           </div>
         </div>
 
         {/* Top-Right Avatar Switch + Share / Poster / Goggles */}
-        <div className="absolute top-3 right-3 sm:top-4 sm:right-4 z-20 flex items-center gap-1.5">
+        <div className="absolute top-2.5 right-2.5 sm:top-4 sm:right-4 z-20 flex items-center gap-1 sm:gap-1.5">
           <div className="hidden md:block">
             <AvatarSwitchPill value={profile.avatarStyle} onChange={setAvatarStyle} compact />
           </div>
@@ -306,7 +320,8 @@ export const OutfitterWorkspace: React.FC = () => {
               onClick={() =>
                 setGogglePosition(profile.gogglePosition === 'eyes' ? 'forehead' : 'eyes')
               }
-              className="flex items-center gap-1 px-2.5 py-1.5 rounded-full bg-[#080d16]/85 hover:bg-[#080d16] border border-white/15 backdrop-blur-xl text-[11px] font-medium text-[#f4f7fb]/85 shadow-lg transition"
+              className="flex items-center gap-1 p-2 sm:px-2.5 sm:py-1.5 rounded-full bg-[#080d16]/85 hover:bg-[#080d16] border border-white/15 backdrop-blur-xl text-[11px] font-medium text-[#f4f7fb]/85 shadow-lg transition"
+              title={profile.gogglePosition === 'eyes' ? '推起雪镜' : '戴上雪镜'}
             >
               <Eye className="w-3.5 h-3.5 text-[#ffd08a]" />
               <span className="hidden xl:inline">
@@ -317,7 +332,8 @@ export const OutfitterWorkspace: React.FC = () => {
 
           <button
             onClick={handleCopyShareLink}
-            className="flex items-center gap-1 px-2.5 sm:px-3 py-1.5 rounded-full bg-[#080d16]/85 hover:bg-[#080d16] border border-white/15 backdrop-blur-xl text-[11px] sm:text-xs font-medium text-[#f4f7fb]/85 shadow-lg transition"
+            className="flex items-center gap-1 p-2 sm:px-3 sm:py-1.5 rounded-full bg-[#080d16]/85 hover:bg-[#080d16] border border-white/15 backdrop-blur-xl text-[11px] sm:text-xs font-medium text-[#f4f7fb]/85 shadow-lg transition"
+            title="复制 3D 穿搭链接"
           >
             {copiedLink ? (
               <>
@@ -334,7 +350,7 @@ export const OutfitterWorkspace: React.FC = () => {
 
           <button
             onClick={handleExportPoster}
-            className="flex items-center gap-1 px-2.5 sm:px-3.5 py-1.5 rounded-full border border-[#ffd08a]/80 bg-[#ffd08a]/15 hover:bg-[#ffd08a]/25 text-[#ffd08a] text-[11px] sm:text-xs font-semibold shadow-lg transition backdrop-blur-xl"
+            className="flex items-center gap-1 px-2.5 py-1.5 sm:px-3.5 sm:py-1.5 rounded-full border border-[#ffd08a]/80 bg-[#ffd08a]/15 hover:bg-[#ffd08a]/25 text-[#ffd08a] text-[11px] sm:text-xs font-semibold shadow-lg transition backdrop-blur-xl"
           >
             <Camera className="w-3.5 h-3.5" />
             <span>海报</span>
@@ -342,10 +358,10 @@ export const OutfitterWorkspace: React.FC = () => {
         </div>
 
         {/* Bottom-Center Floating Cinema Stage Bar */}
-        <div className="absolute bottom-3 sm:bottom-4 left-1/2 -translate-x-1/2 z-20 w-max max-w-[calc(100%-24px)]">
+        <div className="absolute bottom-2 sm:bottom-4 left-1/2 -translate-x-1/2 z-20 w-max max-w-[calc(100%-20px)]">
           <div className="flex flex-col items-center gap-1.5">
-            <div className="flex items-center gap-1 p-1 rounded-full bg-[#080d16]/85 border border-white/15 backdrop-blur-xl shadow-2xl overflow-x-auto no-scrollbar max-w-full">
-              <div className="flex items-center gap-0.5 pr-1.5 mr-0.5 border-r border-white/15 shrink-0">
+            <div className="flex items-center gap-0.5 sm:gap-1 p-0.5 sm:p-1 rounded-full bg-[#080d16]/85 border border-white/15 backdrop-blur-xl shadow-2xl overflow-x-auto no-scrollbar max-w-full">
+              <div className="flex items-center gap-0.5 pr-1 sm:pr-1.5 mr-0.5 border-r border-white/15 shrink-0">
                 {(
                   [
                     { id: 'cam', label: '视角' },
@@ -356,7 +372,7 @@ export const OutfitterWorkspace: React.FC = () => {
                   <button
                     key={t.id}
                     onClick={() => setStageControlTab(t.id)}
-                    className={`px-2 py-1 rounded-full text-[11px] font-medium transition ${
+                    className={`px-1.5 sm:px-2 py-0.5 sm:py-1 rounded-full text-[10.5px] sm:text-[11px] font-medium transition ${
                       stageControlTab === t.id
                         ? 'bg-white/15 text-[#ffd08a]'
                         : 'text-[#f4f7fb]/60 hover:text-[#f4f7fb]'
@@ -372,7 +388,7 @@ export const OutfitterWorkspace: React.FC = () => {
                   <button
                     key={cam.id}
                     onClick={() => triggerCameraPreset(cam.id)}
-                    className="px-2 py-1 rounded-full text-[11px] text-[#f4f7fb]/80 hover:bg-white/10 hover:text-[#ffd08a] transition shrink-0"
+                    className="px-1.5 sm:px-2 py-0.5 sm:py-1 rounded-full text-[10.5px] sm:text-[11px] text-[#f4f7fb]/80 hover:bg-white/10 hover:text-[#ffd08a] transition shrink-0"
                   >
                     {cam.label}
                   </button>
@@ -383,7 +399,7 @@ export const OutfitterWorkspace: React.FC = () => {
                   <button
                     key={p.id}
                     onClick={() => setShowcasePose(p.id)}
-                    className={`px-2.5 py-1 rounded-full text-[11px] transition shrink-0 border ${
+                    className={`px-2 sm:px-2.5 py-0.5 sm:py-1 rounded-full text-[10.5px] sm:text-[11px] transition shrink-0 border ${
                       profile.showcasePose === p.id
                         ? 'border-[#ffd08a]/70 bg-[#ffd08a]/15 text-[#ffd08a]'
                         : 'border-transparent text-[#f4f7fb]/75 hover:bg-white/10'
@@ -398,7 +414,7 @@ export const OutfitterWorkspace: React.FC = () => {
                   <button
                     key={b.id}
                     onClick={() => setShowcaseBackdrop(b.id)}
-                    className={`px-2.5 py-1 rounded-full text-[11px] transition shrink-0 border ${
+                    className={`px-2 sm:px-2.5 py-0.5 sm:py-1 rounded-full text-[10.5px] sm:text-[11px] transition shrink-0 border ${
                       profile.showcaseBackdrop === b.id
                         ? 'border-[#ffd08a]/70 bg-[#ffd08a]/15 text-[#ffd08a]'
                         : 'border-transparent text-[#f4f7fb]/75 hover:bg-white/10'
@@ -416,32 +432,53 @@ export const OutfitterWorkspace: React.FC = () => {
       <aside
         className={`lg:order-1 w-full lg:w-[440px] xl:w-[478px] ${mobileSheetHeightClass} lg:h-full bg-[#070b13]/95 backdrop-blur-2xl border-t lg:border-t-0 lg:border-r border-white/10 rounded-t-3xl lg:rounded-none shadow-[0_-10px_40px_rgba(0,0,0,0.6)] lg:shadow-none flex flex-col z-20 transition-all duration-300 shrink-0`}
       >
-        {/* Mobile/Tablet Bottom Sheet Header */}
-        <div className="lg:hidden flex items-center justify-between px-4 pt-2.5 pb-2 border-b border-white/10 shrink-0 gap-2">
-          <div className="flex items-center gap-2 min-w-0">
-            <AvatarSwitchPill value={profile.avatarStyle} onChange={setAvatarStyle} compact />
-            <span className="text-[11px] font-display text-[#ffd08a] shrink-0">
-              {formatPriceCny(totalPrice)}
-            </span>
-          </div>
-          <button
-            onClick={() =>
-              setSheetSize((prev) =>
-                prev === 'peek' ? 'half' : prev === 'half' ? 'tall' : 'peek'
-              )
+        {/* Mobile/Tablet Bottom Sheet Header with Grabber & Swipe Gesture */}
+        <div
+          onTouchStart={(e) => {
+            sheetTouchStartY.current = e.touches[0]?.clientY ?? null;
+          }}
+          onTouchEnd={(e) => {
+            if (sheetTouchStartY.current === null) return;
+            const dy = (e.changedTouches[0]?.clientY ?? sheetTouchStartY.current) - sheetTouchStartY.current;
+            sheetTouchStartY.current = null;
+            if (dy < -28) {
+              setSheetSize((prev) => (prev === 'peek' ? 'half' : 'tall'));
+            } else if (dy > 28) {
+              setSheetSize((prev) => (prev === 'tall' ? 'half' : 'peek'));
             }
-            className="flex items-center gap-1 px-2.5 py-1 rounded-full bg-white/[0.05] border border-white/15 text-[11px] text-[#f4f7fb]/85 shrink-0"
+          }}
+          className="lg:hidden flex flex-col px-3.5 pt-2 pb-2 border-b border-white/10 shrink-0 gap-1.5"
+        >
+          <button
+            type="button"
+            onClick={cycleSheetSize}
+            className="w-full flex justify-center py-0.5"
+            aria-label="切换抽屉高度"
           >
-            {sheetSize === 'tall' ? (
-              <>
-                <ChevronDown className="w-3.5 h-3.5" /> 收起
-              </>
-            ) : (
-              <>
-                <ChevronUp className="w-3.5 h-3.5" /> {sheetSize === 'peek' ? '展开' : '放大'}
-              </>
-            )}
+            <span className="w-9 h-1 rounded-full bg-white/25" />
           </button>
+          <div className="flex items-center justify-between gap-2">
+            <div className="flex items-center gap-2 min-w-0">
+              <AvatarSwitchPill value={profile.avatarStyle} onChange={setAvatarStyle} compact />
+              <span className="text-[11px] font-display text-[#ffd08a] shrink-0">
+                {formatPriceCny(totalPrice)}
+              </span>
+            </div>
+            <button
+              onClick={cycleSheetSize}
+              className="flex items-center gap-1 px-2.5 py-1 rounded-full bg-white/[0.05] border border-white/15 text-[11px] text-[#f4f7fb]/85 shrink-0"
+            >
+              {sheetSize === 'tall' ? (
+                <>
+                  <ChevronDown className="w-3.5 h-3.5" /> 收起
+                </>
+              ) : (
+                <>
+                  <ChevronUp className="w-3.5 h-3.5" /> {sheetSize === 'peek' ? '展开' : '放大'}
+                </>
+              )}
+            </button>
+          </div>
         </div>
 
         {/* Desktop 1-Click Realistic <-> Chibi Style Switcher */}
@@ -454,14 +491,14 @@ export const OutfitterWorkspace: React.FC = () => {
         </div>
 
         {/* Main 2-Tab Switcher: 64 MBTI Personas vs Real Brand Gear */}
-        <div className="px-3 sm:px-4 pt-2.5 pb-2 border-b border-white/10 shrink-0 flex items-center justify-between gap-2">
-          <div className="flex flex-1 p-1 rounded-full bg-white/[0.05] border border-white/10">
+        <div className="px-3 sm:px-4 pt-2 pb-1.5 sm:pt-2.5 sm:pb-2 border-b border-white/10 shrink-0 flex items-center justify-between gap-2">
+          <div className="flex flex-1 p-0.5 sm:p-1 rounded-full bg-white/[0.05] border border-white/10">
             <button
               onClick={() => {
                 setDrawerTab('character');
                 if (sheetSize === 'peek') setSheetSize('half');
               }}
-              className={`flex-1 flex items-center justify-center gap-1.5 py-1.5 rounded-full text-xs font-medium transition border ${
+              className={`flex-1 flex items-center justify-center gap-1.5 py-1 sm:py-1.5 rounded-full text-[11px] sm:text-xs font-medium transition border ${
                 drawerTab === 'character'
                   ? 'border-[#ffd08a]/65 bg-[#ffd08a]/15 text-[#ffd08a]'
                   : 'border-transparent text-[#f4f7fb]/60 hover:text-[#f4f7fb]'
@@ -475,7 +512,7 @@ export const OutfitterWorkspace: React.FC = () => {
                 setDrawerTab('gear');
                 if (sheetSize === 'peek') setSheetSize('half');
               }}
-              className={`flex-1 flex items-center justify-center gap-1.5 py-1.5 rounded-full text-xs font-medium transition border ${
+              className={`flex-1 flex items-center justify-center gap-1.5 py-1 sm:py-1.5 rounded-full text-[11px] sm:text-xs font-medium transition border ${
                 drawerTab === 'gear'
                   ? 'border-[#ffd08a]/65 bg-[#ffd08a]/15 text-[#ffd08a]'
                   : 'border-transparent text-[#f4f7fb]/60 hover:text-[#f4f7fb]'
@@ -490,7 +527,7 @@ export const OutfitterWorkspace: React.FC = () => {
             onClick={() =>
               drawerTab === 'character' ? randomizeCharacter(syncOutfitOnCharPick) : randomizeOutfit()
             }
-            className="flex items-center gap-1 px-3 py-1.5 rounded-full bg-white/[0.05] hover:bg-white/[0.10] border border-white/15 text-xs font-medium text-[#ffd08a] transition shrink-0"
+            className="flex items-center gap-1 px-2.5 sm:px-3 py-1 sm:py-1.5 rounded-full bg-white/[0.05] hover:bg-white/[0.10] border border-white/15 text-[11px] sm:text-xs font-medium text-[#ffd08a] transition shrink-0"
             title={drawerTab === 'character' ? '随机抽一个 MBTI 角色' : '随机搭配真实装备'}
           >
             <Shuffle className="w-3.5 h-3.5" />
@@ -501,101 +538,144 @@ export const OutfitterWorkspace: React.FC = () => {
         {/* ====== TAB 1: 64 MBTI CHARACTERS ====== */}
         {drawerTab === 'character' && sheetSize !== 'peek' && (
           <div className="flex-1 min-h-0 flex flex-col">
-            <div className="px-3 sm:px-4 py-2.5 bg-white/[0.02] border-b border-white/10 space-y-2 shrink-0">
-              <div className="flex items-center justify-between gap-2 text-xs">
-                <div className="min-w-0 truncate">
-                  <span className="font-editorial font-semibold text-[#f4f7fb]">
-                    {activeCharacter.name}
-                  </span>
-                  <span className="text-[#f4f7fb]/50 ml-1.5 text-[11px]">
-                    {activeCharacter.tagline}
-                  </span>
-                </div>
-              </div>
-
-              {/* Headwear / Goggles / Discipline Controls */}
-              <div className="grid grid-cols-3 gap-1.5">
-                <div className="flex rounded-full bg-white/[0.04] p-0.5 border border-white/10">
-                  {(['beanie', 'helmet'] as const).map((hw) => (
-                    <button
-                      key={hw}
-                      onClick={() => setHeadwearMode(hw)}
-                      className={`flex-1 py-1 text-[11px] font-medium rounded-full transition ${
-                        profile.headwearMode === hw
-                          ? 'bg-[#ffd08a]/20 text-[#ffd08a] border border-[#ffd08a]/60'
-                          : 'text-[#f4f7fb]/55 hover:text-[#f4f7fb]'
-                      }`}
-                    >
-                      {hw === 'beanie' ? '毛线帽' : '头盔'}
-                    </button>
-                  ))}
-                </div>
-
-                <div className="flex rounded-full bg-white/[0.04] p-0.5 border border-white/10">
-                  {(['forehead', 'eyes'] as const).map((gp) => (
-                    <button
-                      key={gp}
-                      onClick={() => setGogglePosition(gp)}
-                      className={`flex-1 py-1 text-[11px] font-medium rounded-full transition ${
-                        profile.gogglePosition === gp
-                          ? 'bg-white/15 text-[#f4f7fb]'
-                          : 'text-[#f4f7fb]/55 hover:text-[#f4f7fb]'
-                      }`}
-                    >
-                      {gp === 'forehead' ? '露额头' : '戴雪镜'}
-                    </button>
-                  ))}
-                </div>
-
-                <div className="flex rounded-full bg-white/[0.04] p-0.5 border border-white/10">
+            <div className="px-3 sm:px-4 py-2 sm:py-2.5 bg-white/[0.02] border-b border-white/10 space-y-1.5 sm:space-y-2 shrink-0">
+              {/* Mobile Quick Tuning Strip: keeps 2+ full rows of portraits visible by default */}
+              <div className="flex lg:hidden items-center justify-between gap-1.5">
+                <div className="flex rounded-full bg-white/[0.04] p-0.5 border border-white/10 shrink-0">
                   {(['snowboard', 'ski'] as const).map((d) => (
                     <button
                       key={d}
                       onClick={() => setDiscipline(d)}
-                      className={`flex-1 py-1 text-[11px] font-medium rounded-full transition ${
+                      className={`px-2.5 py-0.5 text-[11px] font-medium rounded-full transition ${
                         profile.discipline === d
                           ? 'bg-[#ffd08a] text-[#05080d] font-semibold'
-                          : 'text-[#f4f7fb]/60 hover:text-[#f4f7fb]'
+                          : 'text-[#f4f7fb]/60'
                       }`}
                     >
                       {d === 'snowboard' ? '单板' : '双板'}
                     </button>
                   ))}
                 </div>
-              </div>
 
-              {/* Height Slider + Stance + Sync */}
-              <div className="flex items-center gap-2 text-[11px]">
-                <span className="text-[#f4f7fb]/75 font-display shrink-0">
+                <span className="text-[11px] font-display text-[#f4f7fb]/75 px-2 py-0.5 rounded-full bg-white/[0.04] border border-white/10 shrink-0">
                   {profile.heightCm}cm
                 </span>
-                <input
-                  type="range"
-                  min={125}
-                  max={200}
-                  value={profile.heightCm}
-                  onChange={(e) => setHeightCm(Number(e.target.value))}
-                  className="flex-1 accent-[#ffd08a] cursor-pointer h-1 bg-white/15 rounded-lg"
-                />
-                {profile.discipline === 'snowboard' && (
-                  <button
-                    onClick={() =>
-                      setStance(profile.stance === 'goofy' ? 'regular' : 'goofy')
-                    }
-                    className="px-2 py-0.5 rounded-full bg-white/[0.06] border border-white/15 text-[#f4f7fb]/80 text-[10px] shrink-0"
-                  >
-                    {profile.stance === 'goofy' ? '反脚 Goofy' : '正脚 Regular'}
-                  </button>
-                )}
-                <label className="flex items-center gap-1 text-[10px] text-[#f4f7fb]/55 shrink-0 cursor-pointer">
+
+                <button
+                  onClick={() => setMobileTuningOpen((v) => !v)}
+                  className={`flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] border transition shrink-0 ${
+                    mobileTuningOpen
+                      ? 'border-[#ffd08a]/70 bg-[#ffd08a]/15 text-[#ffd08a]'
+                      : 'border-white/15 bg-white/[0.04] text-[#f4f7fb]/80'
+                  }`}
+                >
+                  <SlidersHorizontal className="w-3 h-3" />
+                  <span>造型微调</span>
+                  {mobileTuningOpen ? (
+                    <ChevronUp className="w-3 h-3" />
+                  ) : (
+                    <ChevronDown className="w-3 h-3" />
+                  )}
+                </button>
+              </div>
+
+              {/* Detailed Tuning Block: Always visible on Desktop lg:+, collapsible on Mobile */}
+              <div className={`${mobileTuningOpen ? 'block' : 'hidden'} lg:block space-y-2`}>
+                <div className="flex items-center justify-between gap-2 text-xs">
+                  <div className="min-w-0 truncate">
+                    <span className="font-editorial font-semibold text-[#f4f7fb]">
+                      {activeCharacter.name}
+                    </span>
+                    <span className="text-[#f4f7fb]/50 ml-1.5 text-[11px]">
+                      {activeCharacter.tagline}
+                    </span>
+                  </div>
+                </div>
+
+                {/* Headwear / Goggles / Discipline Controls */}
+                <div className="grid grid-cols-3 gap-1.5">
+                  <div className="flex rounded-full bg-white/[0.04] p-0.5 border border-white/10">
+                    {(['beanie', 'helmet'] as const).map((hw) => (
+                      <button
+                        key={hw}
+                        onClick={() => setHeadwearMode(hw)}
+                        className={`flex-1 py-1 text-[11px] font-medium rounded-full transition ${
+                          profile.headwearMode === hw
+                            ? 'bg-[#ffd08a]/20 text-[#ffd08a] border border-[#ffd08a]/60'
+                            : 'text-[#f4f7fb]/55 hover:text-[#f4f7fb]'
+                        }`}
+                      >
+                        {hw === 'beanie' ? '毛线帽' : '头盔'}
+                      </button>
+                    ))}
+                  </div>
+
+                  <div className="flex rounded-full bg-white/[0.04] p-0.5 border border-white/10">
+                    {(['forehead', 'eyes'] as const).map((gp) => (
+                      <button
+                        key={gp}
+                        onClick={() => setGogglePosition(gp)}
+                        className={`flex-1 py-1 text-[11px] font-medium rounded-full transition ${
+                          profile.gogglePosition === gp
+                            ? 'bg-white/15 text-[#f4f7fb]'
+                            : 'text-[#f4f7fb]/55 hover:text-[#f4f7fb]'
+                        }`}
+                      >
+                        {gp === 'forehead' ? '露额头' : '戴雪镜'}
+                      </button>
+                    ))}
+                  </div>
+
+                  <div className="flex rounded-full bg-white/[0.04] p-0.5 border border-white/10">
+                    {(['snowboard', 'ski'] as const).map((d) => (
+                      <button
+                        key={d}
+                        onClick={() => setDiscipline(d)}
+                        className={`flex-1 py-1 text-[11px] font-medium rounded-full transition ${
+                          profile.discipline === d
+                            ? 'bg-[#ffd08a] text-[#05080d] font-semibold'
+                            : 'text-[#f4f7fb]/60 hover:text-[#f4f7fb]'
+                        }`}
+                      >
+                        {d === 'snowboard' ? '单板' : '双板'}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+
+                {/* Height Slider + Stance + Sync */}
+                <div className="flex items-center gap-2 text-[11px]">
+                  <span className="text-[#f4f7fb]/75 font-display shrink-0">
+                    {profile.heightCm}cm
+                  </span>
                   <input
-                    type="checkbox"
-                    checked={syncOutfitOnCharPick}
-                    onChange={(e) => setSyncOutfitOnCharPick(e.target.checked)}
-                    className="accent-[#ffd08a] rounded"
+                    type="range"
+                    min={125}
+                    max={200}
+                    value={profile.heightCm}
+                    onChange={(e) => setHeightCm(Number(e.target.value))}
+                    className="flex-1 accent-[#ffd08a] cursor-pointer h-1 bg-white/15 rounded-lg"
                   />
-                  <span>同步换装</span>
-                </label>
+                  {profile.discipline === 'snowboard' && (
+                    <button
+                      onClick={() =>
+                        setStance(profile.stance === 'goofy' ? 'regular' : 'goofy')
+                      }
+                      className="px-2 py-0.5 rounded-full bg-white/[0.06] border border-white/15 text-[#f4f7fb]/80 text-[10px] shrink-0"
+                    >
+                      {profile.stance === 'goofy' ? '反脚 Goofy' : '正脚 Regular'}
+                    </button>
+                  )}
+                  <label className="flex items-center gap-1 text-[10px] text-[#f4f7fb]/55 shrink-0 cursor-pointer">
+                    <input
+                      type="checkbox"
+                      checked={syncOutfitOnCharPick}
+                      onChange={(e) => setSyncOutfitOnCharPick(e.target.checked)}
+                      className="accent-[#ffd08a] rounded"
+                    />
+                    <span>同步换装</span>
+                  </label>
+                </div>
               </div>
 
               {/* MBTI 16-Type Strip */}
@@ -705,7 +785,7 @@ export const OutfitterWorkspace: React.FC = () => {
                 </span>
               </div>
 
-              <div className="flex flex-wrap gap-1.5">
+              <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar lg:flex-wrap pb-0.5">
                 {categories.map((cat) => {
                   const active = validActiveCategory === cat.category;
                   const eqItem = getGearById(getEquippedIdForCategory(cat.category));
@@ -728,7 +808,7 @@ export const OutfitterWorkspace: React.FC = () => {
                           triggerCameraPreset('full');
                         }
                       }}
-                      className={`flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] border transition ${
+                      className={`flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] border transition shrink-0 ${
                         active
                           ? 'border-[#ffd08a]/80 bg-[#ffd08a]/15 text-[#ffd08a]'
                           : 'bg-white/[0.04] text-[#f4f7fb]/65 border-white/10 hover:border-white/30'
@@ -754,7 +834,7 @@ export const OutfitterWorkspace: React.FC = () => {
                   <button
                     key={item.id}
                     onClick={() => selectGear(item.category, item.id)}
-                    className={`w-full text-left p-3 rounded-2xl border transition-all ${
+                    className={`w-full text-left p-2.5 sm:p-3 rounded-2xl border transition-all ${
                       isSelected
                         ? 'bg-[#ffd08a]/10 border-[#ffd08a]/75 shadow-[0_0_16px_rgba(255,208,138,0.12)]'
                         : 'bg-white/[0.03] border-white/10 hover:border-white/25'
@@ -809,10 +889,10 @@ export const OutfitterWorkspace: React.FC = () => {
         )}
 
         {/* Bottom Primary CTA */}
-        <div className="p-3 sm:p-4 border-t border-white/10 bg-[#070b13]/95 shrink-0">
+        <div className="p-2.5 sm:p-4 pb-[max(0.625rem,env(safe-area-inset-bottom))] border-t border-white/10 bg-[#070b13]/95 shrink-0">
           <button
             onClick={() => setView('resorts')}
-            className="w-full py-2.5 sm:py-3 px-4 rounded-full border border-[#ffd08a]/80 bg-[#ffd08a]/15 hover:bg-[#ffd08a]/25 text-[#ffd08a] font-semibold text-xs sm:text-sm flex items-center justify-center gap-2 transition shadow-[0_0_24px_rgba(255,208,138,0.14)]"
+            className="w-full py-2 sm:py-3 px-4 rounded-full border border-[#ffd08a]/80 bg-[#ffd08a]/15 hover:bg-[#ffd08a]/25 text-[#ffd08a] font-semibold text-xs sm:text-sm flex items-center justify-center gap-2 transition shadow-[0_0_24px_rgba(255,208,138,0.14)]"
           >
             <Mountain className="w-4 h-4" />
             <span>前往太舞 3D 山图选雪道</span>

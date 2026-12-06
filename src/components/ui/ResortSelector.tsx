@@ -288,23 +288,34 @@ export const ResortSelector: React.FC = () => {
         />
 
         {/* Unified Non-Overlapping Obsidian Top Bar over 3D Map */}
-        <div className="absolute top-3 left-3 right-3 sm:top-4 sm:left-4 sm:right-4 z-20 flex items-start justify-between gap-2 pointer-events-none">
-          <div className="pointer-events-auto px-2.5 sm:px-3.5 py-1.5 sm:py-2 rounded-2xl bg-[#05080d]/85 backdrop-blur-xl border border-[#ffd08a]/30 shadow-2xl min-w-0">
-            <div className="flex items-center gap-1 text-[10px] font-medium text-[#ffd08a] whitespace-nowrap">
+        <div className="absolute top-[max(0.5rem,env(safe-area-inset-top))] left-2.5 right-2.5 sm:top-4 sm:left-4 sm:right-4 z-20 flex items-start justify-between gap-1.5 sm:gap-2 pointer-events-none">
+          <div className="pointer-events-auto px-2 sm:px-3.5 py-1.5 sm:py-2 rounded-xl sm:rounded-2xl bg-[#05080d]/85 backdrop-blur-xl border border-[#ffd08a]/30 shadow-2xl min-w-0 max-w-[162px] sm:max-w-none">
+            <div className="flex items-center gap-1 text-[9.5px] sm:text-[10px] font-medium text-[#ffd08a] whitespace-nowrap truncate">
               <Compass className="w-3 h-3 shrink-0" />
-              <span className="xl:hidden">太舞官方 × DEM 3D</span>
+              <span className="xl:hidden">太舞 × DEM 3D</span>
               <span className="hidden xl:inline">太舞官方雪道图 × 卫星 DEM 3D</span>
             </div>
-            <div className="font-editorial text-xs sm:text-base text-[#f4f7fb] mt-0.5 whitespace-nowrap">
-              <span className="xl:hidden">太舞 · 玉石梁 2160m</span>
+            <div className="font-editorial text-[11px] sm:text-base text-[#f4f7fb] mt-0.5 whitespace-nowrap truncate">
+              <span className="sm:hidden">太舞 · 2160m</span>
+              <span className="hidden sm:inline xl:hidden">太舞 · 玉石梁 2160m</span>
               <span className="hidden xl:inline">太舞滑雪小镇 · 玉石梁 2160m</span>
             </div>
-            <div className="flex items-center gap-1.5 sm:gap-2 mt-1 text-[9px] sm:text-[10px] font-medium text-[#f4f7fb]/75 flex-wrap">
-              <span className="text-emerald-400">● 初级</span>
-              <span className="text-sky-400">■ 中级</span>
-              <span className="text-white/90">◆ 高级</span>
-              <span className="px-1.5 py-0.5 rounded border border-[#ffd08a]/65 bg-[#ffd08a]/15 text-[#ffd08a] font-semibold leading-none">
-                ◆◆ 专业
+            <div className="flex items-center gap-1 sm:gap-2 mt-1 text-[9px] sm:text-[10px] font-medium text-[#f4f7fb]/75 flex-wrap">
+              <span className="text-emerald-400">
+                <span className="sm:hidden">●初</span>
+                <span className="hidden sm:inline">● 初级</span>
+              </span>
+              <span className="text-sky-400">
+                <span className="sm:hidden">■中</span>
+                <span className="hidden sm:inline">■ 中级</span>
+              </span>
+              <span className="text-white/90">
+                <span className="sm:hidden">◆高</span>
+                <span className="hidden sm:inline">◆ 高级</span>
+              </span>
+              <span className="px-1 sm:px-1.5 py-0.5 rounded border border-[#ffd08a]/65 bg-[#ffd08a]/15 text-[#ffd08a] font-semibold leading-none">
+                <span className="sm:hidden">◆◆专</span>
+                <span className="hidden sm:inline">◆◆ 专业</span>
               </span>
             </div>
           </div>
@@ -314,7 +325,7 @@ export const ResortSelector: React.FC = () => {
               {/* Mobile/Desktop Time-of-Day Cycle Button */}
               <button
                 onClick={nextSkyTheme}
-                className="flex items-center gap-1 px-2 sm:px-2.5 py-1.5 rounded-full bg-[#080d16]/85 hover:bg-[#080d16] border border-[#ffd08a]/45 backdrop-blur-xl text-[11px] text-[#ffd08a] shadow-lg transition cursor-pointer"
+                className="flex items-center gap-1 px-2 sm:px-2.5 py-1.5 rounded-full bg-[#080d16]/85 hover:bg-[#080d16] border border-[#ffd08a]/45 backdrop-blur-xl text-[10.5px] sm:text-[11px] text-[#ffd08a] shadow-lg transition cursor-pointer"
                 title="切换太舞雪场时段光影主题"
               >
                 <Sun className="w-3 h-3" />
@@ -323,7 +334,7 @@ export const ResortSelector: React.FC = () => {
 
               <button
                 onClick={() => setShowLandmarks((v) => !v)}
-                className={`flex items-center gap-1 px-2 sm:px-2.5 py-1.5 rounded-full border backdrop-blur-xl text-[11px] shadow-lg transition cursor-pointer ${
+                className={`flex items-center gap-1 px-2 sm:px-2.5 py-1.5 rounded-full border backdrop-blur-xl text-[10.5px] sm:text-[11px] shadow-lg transition cursor-pointer ${
                   showLandmarks
                     ? 'border-[#ffd08a]/70 bg-[#080d16]/85 text-[#ffd08a]'
                     : 'bg-[#080d16]/85 text-[#f4f7fb]/65 border-white/15'
@@ -331,25 +342,38 @@ export const ResortSelector: React.FC = () => {
                 title="显示/隐藏山体地标"
               >
                 <MapPin className="w-3 h-3" />
-                <span>地标</span>
+                <span className="hidden sm:inline">地标</span>
               </button>
 
               <button
                 onClick={() => setFocusNonce(0)}
-                className="px-2 sm:px-2.5 py-1.5 rounded-full bg-[#080d16]/85 hover:bg-[#080d16] border border-white/15 backdrop-blur-xl text-[11px] text-[#f4f7fb]/85 shadow-lg transition cursor-pointer"
+                className="px-2 sm:px-2.5 py-1.5 rounded-full bg-[#080d16]/85 hover:bg-[#080d16] border border-white/15 backdrop-blur-xl text-[10.5px] sm:text-[11px] text-[#f4f7fb]/85 shadow-lg transition cursor-pointer"
               >
                 全景
               </button>
 
               <button
                 onClick={() => setShowOtherResortsModal(true)}
-                className="flex items-center gap-1 px-2 sm:px-3 py-1.5 rounded-full bg-[#080d16]/85 hover:bg-[#080d16] border border-white/15 backdrop-blur-xl text-[11px] text-[#f4f7fb]/85 shadow-lg transition cursor-pointer"
+                className="flex items-center gap-1 px-2 sm:px-3 py-1.5 rounded-full bg-[#080d16]/85 hover:bg-[#080d16] border border-white/15 backdrop-blur-xl text-[10.5px] sm:text-[11px] text-[#f4f7fb]/85 shadow-lg transition cursor-pointer"
               >
                 <Layers className="w-3.5 h-3.5 text-[#ffd08a]" />
                 <span className="hidden xl:inline">崇礼 8 雪场</span>
                 <span className="xl:hidden">雪场</span>
               </button>
             </div>
+
+            {/* Mobile Weather Cycle Micro-Pill */}
+            <button
+              onClick={() => {
+                const idx = WEATHER_BTNS.findIndex((w) => w.id === weather);
+                setWeather(WEATHER_BTNS[(idx + 1) % WEATHER_BTNS.length].id);
+              }}
+              className="md:hidden flex items-center gap-1 px-2 py-1 rounded-full bg-[#080d16]/85 border border-white/15 backdrop-blur-xl text-[10px] text-[#f4f7fb]/85 shadow-lg"
+              title="切换山体天气"
+            >
+              <CloudSnow className="w-3 h-3 text-sky-300" />
+              <span>{WEATHER_BTNS.find((w) => w.id === weather)?.label ?? '晴'}</span>
+            </button>
 
             {/* Desktop 7-Theme & 3-Weather Bar */}
             <div className="hidden md:flex items-center gap-0.5 p-1 rounded-full bg-[#080d16]/85 backdrop-blur-xl border border-white/15 shadow-lg">
@@ -467,37 +491,46 @@ export const ResortSelector: React.FC = () => {
       {/* ====== LEFT 22-TRAIL PANEL (Dark Obsidian Glass) ====== */}
       <aside
         className={`lg:order-1 w-full lg:w-[412px] xl:w-[440px] ${
-          mobileSheetExpanded ? 'h-[48dvh]' : 'h-[138px]'
+          mobileSheetExpanded ? 'h-[52dvh]' : 'h-auto'
         } lg:h-full bg-[#070b13]/95 backdrop-blur-2xl border-t lg:border-t-0 lg:border-r border-white/10 rounded-t-3xl lg:rounded-none shadow-[0_-10px_40px_rgba(0,0,0,0.6)] lg:shadow-none flex flex-col z-20 transition-all duration-300 shrink-0`}
       >
-        {/* Mobile/Tablet Quick Selected Trail Header */}
-        <div className="lg:hidden px-4 pt-2.5 pb-2 border-b border-white/10 flex items-center justify-between gap-2 shrink-0">
-          <div className="min-w-0">
-            <div className="text-xs font-medium text-[#f4f7fb] truncate">
-              已选：{activeThaiwooTrail.code} {activeThaiwooTrail.name}（{activeThaiwooTrail.lengthM}m · 落差 {activeThaiwooTrail.verticalDropM}m）
-            </div>
-            <div className="text-[10px] text-[#f4f7fb]/55">
-              {activeThaiwooTrail.lift} · 均坡 {activeThaiwooTrail.avgSlopeDeg}°
-            </div>
+        {/* Mobile/Tablet Quick Selected Trail Header with tactile grabber */}
+        <div
+          onClick={() => setMobileSheetExpanded((v) => !v)}
+          className="lg:hidden px-3.5 pt-2 pb-[max(0.625rem,env(safe-area-inset-bottom))] border-b border-white/10 flex flex-col gap-1.5 shrink-0 cursor-pointer"
+        >
+          <div className="flex justify-center">
+            <span className="w-9 h-1 rounded-full bg-white/25" />
           </div>
-          <div className="flex items-center gap-1.5 shrink-0">
-            <button
-              onClick={() => handleLaunchRun('thaiwoo', activeThaiwooTrail.id)}
-              className="px-3 py-1.5 rounded-full bg-[#ffd08a] text-[#05080d] text-xs font-semibold flex items-center gap-1 shadow-sm"
-            >
-              <Play className="w-3 h-3 fill-current" />
-              开滑
-            </button>
-            <button
-              onClick={() => setMobileSheetExpanded((v) => !v)}
-              className="p-1.5 rounded-full bg-white/[0.06] border border-white/15 text-[#f4f7fb]/80"
-            >
-              {mobileSheetExpanded ? (
-                <ChevronDown className="w-4 h-4" />
-              ) : (
-                <ChevronUp className="w-4 h-4" />
-              )}
-            </button>
+          <div className="flex items-center justify-between gap-2">
+            <div className="min-w-0">
+              <div className="text-xs font-medium text-[#f4f7fb] truncate">
+                {activeThaiwooTrail.code} {activeThaiwooTrail.name} · {activeThaiwooTrail.lengthM}m / 落差 {activeThaiwooTrail.verticalDropM}m
+              </div>
+              <div className="text-[10px] text-[#f4f7fb]/55 truncate">
+                {activeThaiwooTrail.lift} · 均坡 {activeThaiwooTrail.avgSlopeDeg}°
+              </div>
+            </div>
+            <div className="flex items-center gap-1.5 shrink-0" onClick={(e) => e.stopPropagation()}>
+              <button
+                onClick={() => handleLaunchRun('thaiwoo', activeThaiwooTrail.id)}
+                className="px-3 py-1.5 rounded-full bg-[#ffd08a] text-[#05080d] text-xs font-semibold flex items-center gap-1 shadow-sm"
+              >
+                <Play className="w-3 h-3 fill-current" />
+                开滑
+              </button>
+              <button
+                onClick={() => setMobileSheetExpanded((v) => !v)}
+                className="p-1.5 rounded-full bg-white/[0.06] border border-white/15 text-[#f4f7fb]/80"
+                aria-label={mobileSheetExpanded ? '收起雪道列表' : '展开雪道列表'}
+              >
+                {mobileSheetExpanded ? (
+                  <ChevronDown className="w-4 h-4" />
+                ) : (
+                  <ChevronUp className="w-4 h-4" />
+                )}
+              </button>
+            </div>
           </div>
         </div>
 
@@ -578,7 +611,7 @@ export const ResortSelector: React.FC = () => {
             </div>
 
             {/* Trail Cards List */}
-            <div className="flex-1 overflow-y-auto p-3 sm:p-4 space-y-2.5">
+            <div className="flex-1 overflow-y-auto p-2.5 sm:p-4 pb-[max(0.75rem,env(safe-area-inset-bottom))] space-y-2 sm:space-y-2.5">
               {filteredThaiwooTrails.map((trail) => {
                 const meta = DIFFICULTY_META[trail.difficulty];
                 const isSelected = trail.id === activeThaiwooTrail.id;
@@ -586,7 +619,7 @@ export const ResortSelector: React.FC = () => {
                   <div
                     key={trail.id}
                     onClick={() => handleSelectThaiwooTrail(trail.id)}
-                    className={`rounded-2xl p-3 border transition-all cursor-pointer ${
+                    className={`rounded-2xl p-2.5 sm:p-3 border transition-all cursor-pointer ${
                       isSelected
                         ? 'bg-[#ffd08a]/10 border-[#ffd08a]/75 shadow-[0_0_20px_rgba(255,208,138,0.12)]'
                         : 'bg-white/[0.03] border-white/10 hover:border-white/30'
