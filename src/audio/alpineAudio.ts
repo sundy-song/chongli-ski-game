@@ -186,6 +186,44 @@ class AlpineAudioEngine {
     src.stop(now + 0.28);
   }
 
+  public triggerCrashImpact(severity = 0.8): void {
+    if (!this.enabled) return;
+    const ctx = this.ensureInit();
+    if (!ctx || !this.masterGain || !this.noiseBuf) return;
+    const now = ctx.currentTime;
+    const s = Math.max(0.2, Math.min(1, severity));
+
+    // Punchy low-end trunk/barrier thud
+    const osc = ctx.createOscillator();
+    osc.type = 'triangle';
+    osc.frequency.setValueAtTime(110, now);
+    osc.frequency.exponentialRampToValueAtTime(38, now + 0.22);
+    const oscGain = ctx.createGain();
+    oscGain.gain.setValueAtTime(0.45 * s, now);
+    oscGain.gain.exponentialRampToValueAtTime(0.001, now + 0.24);
+    osc.connect(oscGain);
+    oscGain.connect(this.masterGain);
+    osc.start(now);
+    osc.stop(now + 0.25);
+
+    // Filtered snow/wood crunch burst
+    const src = ctx.createBufferSource();
+    src.buffer = this.noiseBuf;
+    const bp = ctx.createBiquadFilter();
+    bp.type = 'bandpass';
+    bp.frequency.setValueAtTime(750, now);
+    bp.frequency.exponentialRampToValueAtTime(180, now + 0.26);
+    bp.Q.value = 1.1;
+    const ng = ctx.createGain();
+    ng.gain.setValueAtTime(0.68 * s, now);
+    ng.gain.exponentialRampToValueAtTime(0.001, now + 0.28);
+    src.connect(bp);
+    bp.connect(ng);
+    ng.connect(this.masterGain);
+    src.start(now);
+    src.stop(now + 0.3);
+  }
+
   public update(params: {
     enabled: boolean;
     speedKmh: number;

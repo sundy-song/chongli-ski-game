@@ -9,6 +9,8 @@ interface RiderAvatarProps {
   edgeAngle?: number;
   boardSlipRad?: number;
   comFwd?: number;
+  wedgeFactor?: number;
+  stumbleFactor?: number;
   crouchFactor?: number;
   airborne?: boolean;
   speedKmh?: number;
@@ -27,6 +29,8 @@ export const RiderAvatar: React.FC<RiderAvatarProps> = ({
   edgeAngle,
   boardSlipRad = 0,
   comFwd = 0,
+  wedgeFactor = 0,
+  stumbleFactor = 0,
   crouchFactor = 0,
   airborne = false,
   speedKmh = 0,
@@ -41,6 +45,9 @@ export const RiderAvatar: React.FC<RiderAvatarProps> = ({
         carveLean={carveLean}
         edgeAngle={edgeAngle}
         boardSlipRad={boardSlipRad}
+        comFwd={comFwd}
+        wedgeFactor={wedgeFactor}
+        stumbleFactor={stumbleFactor}
         crouchFactor={crouchFactor}
         inGameMode={inGameMode}
       />
@@ -55,6 +62,8 @@ export const RiderAvatar: React.FC<RiderAvatarProps> = ({
       edgeAngle={edgeAngle}
       boardSlipRad={boardSlipRad}
       comFwd={comFwd}
+      wedgeFactor={wedgeFactor}
+      stumbleFactor={stumbleFactor}
       crouchFactor={crouchFactor}
       airborne={airborne}
       speedKmh={speedKmh}

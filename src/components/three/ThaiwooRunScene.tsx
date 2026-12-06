@@ -26,6 +26,10 @@ import {
   worldToMapNorm,
   type CompiledTrail,
 } from '../../three/thaiwooTerrain';
+import {
+  resolveThaiwooCollisions,
+  type ExtraCircleObstacle,
+} from '../../three/thaiwooCollisions';
 import type { LiveHudState, PlayControlInput } from './ChongliRunScene';
 import type { RunTraceSample } from '../../types';
 
@@ -62,6 +66,8 @@ const ThaiwooRunLoop: React.FC<TrailObjectProps> = ({
   const [edgeAngleState, setEdgeAngleState] = useState(0);
   const [boardSlipState, setBoardSlipState] = useState(0);
   const [comFwdState, setComFwdState] = useState(0);
+  const [wedgeState, setWedgeState] = useState(0);
+  const [stumbleState, setStumbleState] = useState(0);
   const [crouchState, setCrouchState] = useState(0);
   const [airborneState, setAirborneState] = useState(false);
   const [speedState, setSpeedState] = useState(0);
@@ -172,6 +178,32 @@ const ThaiwooRunLoop: React.FC<TrailObjectProps> = ({
   const startSample = compiled.samples[1];
   const endSample = compiled.samples[compiled.samples.length - 1];
 
+  const extraCircles = useMemo<ExtraCircleObstacle[]>(() => {
+    const list: ExtraCircleObstacle[] = [];
+    const rx = -endSample.tz;
+    const rz = endSample.tx;
+    for (const fx of [-12, 12]) {
+      list.push({
+        x: endSample.x + rx * fx,
+        z: endSample.z + rz * fx,
+        r: 0.55,
+        kind: 'pillar',
+        label: '终点拱门立柱',
+      });
+    }
+    for (const m of markers) {
+      list.push({
+        x: m.x,
+        z: m.z,
+        r: 0.25,
+        kind: 'post',
+        label: '雪道边界杆',
+        soft: true,
+      });
+    }
+    return list;
+  }, [endSample, markers]);
+
   const phys = useRef({
     x: startSample.x,
     y: sampleLocalY(startSample.x, startSample.z),
@@ -179,10 +211,13 @@ const ThaiwooRunLoop: React.FC<TrailObjectProps> = ({
     vx: startSample.tx * 7,
     vy: 0,
     vz: startSample.tz * 7,
-    speed: 8,
+    speed: 7,
     yaw: Math.atan2(startSample.tx, startSample.tz),
     airborne: false,
     spinAngle: 0,
+    spinVel: 0,
+    airOriginKicker: false,
+    jumpAirTime: 0,
     airTrickAwarded: false,
     elapsed: 0,
     airTimeSec: 0,
@@ -201,8 +236,19 @@ const ThaiwooRunLoop: React.FC<TrailObjectProps> = ({
     boardSlipRad: 0,
     comFwd: 0,
     comLat: 0,
+    wedgeFactor: 0,
+    outsideLoadPct: 50,
+    outsideSki: 'both' as 'left' | 'right' | 'both',
+    backseatWarn: false,
+    stumbleTimer: 0,
+    impactFlash: 0,
+    cameraShake: 0,
+    crashCount: 0,
+    collisionCooldown: 0,
+    brushedCooldown: 0,
+    railGrindCooldown: 0,
     skidIntensity: 0,
-    carveMode: 'straight' as 'straight' | 'carve' | 'skid' | 'air',
+    carveMode: 'straight' as 'straight' | 'carve' | 'skid' | 'wedge' | 'air' | 'crash',
     lensSplash: 0,
     activeTrailName: `${compiled.data.code} ${compiled.data.name}`,
     trace: [] as RunTraceSample[],
@@ -215,7 +261,7 @@ const ThaiwooRunLoop: React.FC<TrailObjectProps> = ({
     lean: 0,
     skidIntensity: 0,
     airborne: false,
-    speedMps: 8,
+    speedMps: 7,
   });
 
   const sprayStateRef = useRef({
@@ -225,7 +271,7 @@ const ThaiwooRunLoop: React.FC<TrailObjectProps> = ({
     yaw: Math.atan2(startSample.tx, startSample.tz),
     lean: 0,
     skidIntensity: 0,
-    speedMps: 8,
+    speedMps: 7,
     airborne: false,
     landingBurst: 0,
   });
@@ -280,10 +326,13 @@ const ThaiwooRunLoop: React.FC<TrailObjectProps> = ({
       vx: s.tx * 7,
       vy: 0,
       vz: s.tz * 7,
-      speed: 8,
+      speed: 7,
       yaw,
       airborne: false,
       spinAngle: 0,
+      spinVel: 0,
+      airOriginKicker: false,
+      jumpAirTime: 0,
       airTrickAwarded: false,
       elapsed: 0,
       airTimeSec: 0,
@@ -306,6 +355,17 @@ const ThaiwooRunLoop: React.FC<TrailObjectProps> = ({
       boardSlipRad: 0,
       comFwd: 0,
       comLat: 0,
+      wedgeFactor: 0,
+      outsideLoadPct: 50,
+      outsideSki: 'both',
+      backseatWarn: false,
+      stumbleTimer: 0,
+      impactFlash: 0,
+      cameraShake: 0,
+      crashCount: 0,
+      collisionCooldown: 0,
+      brushedCooldown: 0,
+      railGrindCooldown: 0,
       skidIntensity: 0,
       carveMode: 'straight',
       lensSplash: 0,
@@ -315,7 +375,7 @@ const ThaiwooRunLoop: React.FC<TrailObjectProps> = ({
           x: s.x,
           y: sampleElevation(s.x, s.z),
           z: s.z,
-          speedKmh: 28,
+          speedKmh: 25,
           airborne: false,
           t: 0,
         },
@@ -362,11 +422,22 @@ const ThaiwooRunLoop: React.FC<TrailObjectProps> = ({
       return;
     }
 
+    const isSki = profile.discipline === 'ski';
+
     if (!p.finished) {
       p.elapsed += dt;
       p.lensSplash = Math.max(0, p.lensSplash - dt * 0.65);
+      p.stumbleTimer = Math.max(0, p.stumbleTimer - dt);
+      p.impactFlash = Math.max(0, p.impactFlash - dt * 2.4);
+      p.cameraShake = Math.max(0, p.cameraShake - dt * 2.8);
+      p.collisionCooldown = Math.max(0, p.collisionCooldown - dt);
+      p.brushedCooldown = Math.max(0, p.brushedCooldown - dt);
+      p.railGrindCooldown = Math.max(0, p.railGrindCooldown - dt);
 
-      const turnSigned = Math.max(
+      const stumbling = p.stumbleTimer > 0;
+      const ctrlScale = stumbling ? 0.35 : 1.0;
+
+      const rawTurnSigned = Math.max(
         -1,
         Math.min(
           1,
@@ -375,31 +446,40 @@ const ThaiwooRunLoop: React.FC<TrailObjectProps> = ({
             : (inp.right ? 1 : 0) - (inp.left ? 1 : 0) + (inp.steerAxis ?? 0)
         )
       );
+      const turnSigned = rawTurnSigned * ctrlScale;
       const targetComFwd = Math.max(
         -1,
         Math.min(
           1,
           inp.dialActiveTurn
             ? (inp.weightFwd ?? 0)
-            : (inp.tuck ? 0.9 : 0) - (inp.brake ? 0.85 : 0)
+            : (inp.tuck ? 0.9 : 0) - (inp.brake ? 0.88 : 0)
         )
       );
       p.comFwd = THREE.MathUtils.lerp(p.comFwd, targetComFwd, dt * 10);
       p.comLat = THREE.MathUtils.lerp(p.comLat, turnSigned, dt * 10);
 
-      // Edge target: direct dial / Q-E manual edge, OR auto-coupled carve/brake edge
+      const rawBack = Math.max(0, -p.comFwd);
+      const manualEdge = Boolean(inp.dialActiveEdge || inp.edgeLeftKey || inp.edgeRightKey);
+      const wantsWedge =
+        isSki && !p.airborne && !stumbling && rawBack > 0.24 && Math.abs(turnSigned) < 0.24 && !manualEdge;
+      p.wedgeFactor = THREE.MathUtils.lerp(p.wedgeFactor, wantsWedge ? rawBack : 0, dt * 10);
+
+      // Edge target: direct dial / Q-E manual edge, dual-ski snowplow V-wedge, or coupled carve edge
       let targetEdgeRad = 0;
-      if (inp.dialActiveEdge) {
-        targetEdgeRad = (inp.edgeAxis ?? 0) * 1.08;
+      if (wantsWedge) {
+        targetEdgeRad = 0;
+      } else if (inp.dialActiveEdge) {
+        targetEdgeRad = (inp.edgeAxis ?? 0) * 1.08 * ctrlScale;
       } else if (inp.edgeLeftKey || inp.edgeRightKey) {
-        targetEdgeRad = ((inp.edgeRightKey ? 1 : 0) - (inp.edgeLeftKey ? 1 : 0)) * 0.96;
-      } else if (!p.airborne && p.comFwd < -0.25 && Math.abs(turnSigned) < 0.14) {
-        // Pulling CoM back to brake engages a clean speed-check edge bite automatically
+        targetEdgeRad = ((inp.edgeRightKey ? 1 : 0) - (inp.edgeLeftKey ? 1 : 0)) * 0.98 * ctrlScale;
+      } else if (!p.airborne && !isSki && p.comFwd < -0.25 && Math.abs(turnSigned) < 0.14) {
+        // Snowboard back-weight speed check engages heel/toe edge bite
         targetEdgeRad = 0.78 * (-p.comFwd);
       } else {
         targetEdgeRad = THREE.MathUtils.clamp(
-          turnSigned * 0.85 +
-            (p.comFwd < -0.25 ? (turnSigned >= 0 ? 1 : -1) * 0.42 * (-p.comFwd) : 0),
+          turnSigned * 0.88 +
+            (!isSki && p.comFwd < -0.25 ? (turnSigned >= 0 ? 1 : -1) * 0.4 * (-p.comFwd) : 0),
           -1.05,
           1.05
         );
@@ -412,23 +492,28 @@ const ThaiwooRunLoop: React.FC<TrailObjectProps> = ({
         dt * 10
       );
 
-      // Board / ski heading (turnSigned < 0 = left turn = +yaw; turnSigned > 0 = right turn = -yaw)
-      const backWeight = Math.max(0, -p.comFwd);
-      const pivotBoost = 1.0 + 0.95 * backWeight;
-      const turnRate = (p.airborne ? 0.65 : 2.35 * agilityMod * pivotBoost) * -turnSigned;
+      // Heading update (A = turnSigned < 0 = +yaw; D = turnSigned > 0 = -yaw)
+      const backWeight = isSki ? 0 : rawBack;
+      const pivotBoost = 1.0 + 0.85 * backWeight;
+      const airTurnScale = p.airborne ? 0.35 : 1.0;
+      const turnRate =
+        (p.airborne ? 0.8 : 2.25 * agilityMod * pivotBoost) * -turnSigned * airTurnScale;
       p.yaw += turnRate * dt;
 
-      const velYaw = Math.hypot(p.vx, p.vz) > 0.5 ? Math.atan2(p.vx, p.vz) : p.yaw;
-      if (!p.airborne && p.comFwd < -0.22 && Math.abs(turnSigned) < 0.16 && !inp.dialActiveEdge) {
-        // Standalone braking check swings board across fall line (~52 deg) for搓雪刹车
-        const brakeTargetYaw = velYaw - 0.92 * backWeight;
+      const curSpeedPre = Math.hypot(p.vx, p.vz);
+      const velYaw = curSpeedPre > 0.6 ? Math.atan2(p.vx, p.vz) : p.yaw;
+
+      // Snowboard-only standalone braking check swings board across fall line (~52 deg)
+      // Ski braking uses symmetrical V-wedge without involuntary sideways swing unless A/D+S hockey stop
+      if (!p.airborne && !stumbling && !isSki && p.comFwd < -0.22 && Math.abs(turnSigned) < 0.16 && !inp.dialActiveEdge) {
+        const brakeTargetYaw = velYaw - 0.92 * rawBack;
         const diff = wrapAngle(brakeTargetYaw - p.yaw);
         p.yaw += diff * Math.min(1, dt * 6.5);
       }
 
       // Clamp extreme ground slip so rider stays downslope without unintended backwards spins
       let rawSlip = wrapAngle(velYaw - p.yaw);
-      if (!p.airborne && Math.abs(rawSlip) > 1.25) {
+      if (!p.airborne && curSpeedPre > 1.2 && Math.abs(rawSlip) > 1.25) {
         const excess = rawSlip - Math.sign(rawSlip) * 1.25;
         p.yaw = wrapAngle(p.yaw + excess * 0.5);
         rawSlip = wrapAngle(velYaw - p.yaw);
@@ -436,46 +521,111 @@ const ThaiwooRunLoop: React.FC<TrailObjectProps> = ({
       p.boardSlipRad = THREE.MathUtils.lerp(p.boardSlipRad, rawSlip, dt * 16);
 
       sampleNormal(p.x, p.z, normalTmp);
-      const gx = 9.81 * normalTmp.x * normalTmp.y * (isIceTrack ? 2.45 : 2.15);
-      const gz = 9.81 * normalTmp.z * normalTmp.y * (isIceTrack ? 2.45 : 2.15);
+      const slopeMul = isIceTrack ? 2.45 : 2.15;
+      const gx = 9.81 * normalTmp.x * normalTmp.y * slopeMul;
+      const gz = 9.81 * normalTmp.z * normalTmp.y * slopeMul;
 
       const fwdX = Math.sin(p.yaw);
       const fwdZ = Math.cos(p.yaw);
+      const tuckMult = p.comFwd > 0.15 ? 1.0 + p.comFwd * 0.28 : 1.0;
 
-      const tuckMult = p.comFwd > 0.15 ? 1.0 + p.comFwd * 0.3 : 1.0;
-
+      // True slope gravity + aerodynamic & snow friction drag
       p.vx += gx * tuckMult * dt;
       p.vz += gz * tuckMult * dt;
+
+      const dragCoeff = p.airborne
+        ? 0.04
+        : 0.045 + (p.comFwd > 0.2 ? 0.0018 : 0.0032) * curSpeedPre;
+      const dragFactor = Math.max(0.75, 1 - dragCoeff * dt);
+      p.vx *= dragFactor;
+      p.vz *= dragFactor;
 
       const rawSpeed = Math.hypot(p.vx, p.vz);
       const slipAbs = Math.abs(p.boardSlipRad);
       const edgeMag = Math.sin(Math.min(1.12, Math.abs(p.edgeRad)));
 
-      // Back weight frees tail to pivot & skid across slope; neutral/forward weight bites into clean rails
-      const brakingCheck = backWeight > 0.22;
-      const gripRate = p.airborne
-        ? 0.6
-        : brakingCheck
-          ? 0.55 + 0.65 * edgeMag
-          : slipAbs < 0.42
-            ? (2.4 + 4.4 * edgeMag * edgeGripMod) * (1.0 + 0.25 * Math.max(0, p.comFwd))
-            : 1.05 + 1.0 * edgeMag;
-      const gripBlend = Math.min(1, dt * gripRate);
-      p.vx = THREE.MathUtils.lerp(p.vx, fwdX * rawSpeed, gripBlend);
-      p.vz = THREE.MathUtils.lerp(p.vz, fwdZ * rawSpeed, gripBlend);
+      // Ski-specific backseat washout & forward shin-pressure edge grip
+      const backseatWashout =
+        isSki && !p.airborne && p.comFwd < -0.3 && rawSpeed > 11 && Math.abs(turnSigned) > 0.35;
+      p.backseatWarn = backseatWashout;
+
+      const brakingCheck = isSki
+        ? p.wedgeFactor > 0.22 || (rawBack > 0.25 && Math.abs(turnSigned) > 0.24)
+        : rawBack > 0.22;
+
+      if (!p.airborne) {
+        if (isSki && p.wedgeFactor > 0.2) {
+          // V-wedge keeps skis aligned with fall line while dual inside edges scrub speed symmetrically
+          const gripBlend = Math.min(1, dt * 1.9);
+          p.vx = THREE.MathUtils.lerp(p.vx, fwdX * rawSpeed, gripBlend);
+          p.vz = THREE.MathUtils.lerp(p.vz, fwdZ * rawSpeed, gripBlend);
+        } else {
+          const shinMult = isSki
+            ? p.comFwd > 0.15
+              ? 1 + p.comFwd * 0.28
+              : backseatWashout
+                ? 0.65
+                : 1.0
+            : 1.0 + 0.25 * Math.max(0, p.comFwd);
+
+          const gripRate = brakingCheck
+            ? 0.6 + 0.65 * edgeMag
+            : slipAbs < 0.42
+              ? (2.5 + 4.5 * edgeMag * edgeGripMod) * shinMult
+              : 1.1 + 1.0 * edgeMag;
+          const gripBlend = Math.min(1, dt * gripRate);
+          p.vx = THREE.MathUtils.lerp(p.vx, fwdX * rawSpeed, gripBlend);
+          p.vz = THREE.MathUtils.lerp(p.vz, fwdZ * rawSpeed, gripBlend);
+
+          // Real sidecut carving centripetal curve when edges bite cleanly
+          if (Math.abs(p.edgeRad) > 0.12 && slipAbs < 0.5 && rawSpeed > 2.5) {
+            const carveBend =
+              (-p.edgeRad / 1.08) * (isSki ? 1.55 : 1.25) * shinMult * edgeGripMod * dt;
+            const cb = Math.cos(carveBend);
+            const sb = Math.sin(carveBend);
+            const nvx = p.vx * cb + p.vz * sb;
+            const nvz = -p.vx * sb + p.vz * cb;
+            p.vx = nvx;
+            p.vz = nvz;
+          }
+        }
+      }
+
+      // Compute outside-ski load share for dual-board telemetry
+      if (
+        !isSki ||
+        p.airborne ||
+        p.wedgeFactor > 0.24 ||
+        (Math.abs(p.edgeRad) < 0.08 && Math.abs(turnSigned) < 0.12)
+      ) {
+        p.outsideSki = 'both';
+        p.outsideLoadPct = 50;
+      } else {
+        const steerNet = Math.abs(p.edgeRad) > 0.08 ? p.edgeRad : turnSigned;
+        p.outsideSki = steerNet < 0 ? 'right' : 'left';
+        p.outsideLoadPct = Math.round(
+          50 + Math.min(44, (Math.abs(p.edgeRad) / 1.08) * 34 + Math.abs(turnSigned) * 12)
+        );
+      }
 
       const skidForce = !p.airborne
-        ? Math.sin(Math.min(Math.PI * 0.5, slipAbs)) *
-          (0.32 + 0.95 * edgeMag) *
-          (1.0 + 0.55 * backWeight)
+        ? isSki && p.wedgeFactor > 0.2
+          ? p.wedgeFactor * 0.68
+          : Math.sin(Math.min(Math.PI * 0.5, slipAbs)) *
+            (0.32 + 0.95 * edgeMag) *
+            (1.0 + 0.55 * rawBack)
         : 0;
       p.skidIntensity = THREE.MathUtils.lerp(p.skidIntensity, Math.min(1, skidForce), dt * 12);
 
       if (p.airborne) {
         p.carveMode = 'air';
+      } else if (stumbling && p.collisionCooldown > 0.1) {
+        p.carveMode = 'crash';
+      } else if (isSki && p.wedgeFactor > 0.22) {
+        p.carveMode = 'wedge';
       } else if (
-        (slipAbs >= 0.28 && (edgeMag > 0.22 || brakingCheck)) ||
-        (brakingCheck && Math.abs(turnSigned) > 0.2)
+        (slipAbs >= 0.3 && (edgeMag > 0.22 || brakingCheck)) ||
+        (brakingCheck && Math.abs(turnSigned) > 0.22)
       ) {
         p.carveMode = 'skid';
       } else if (edgeMag > 0.22 || Math.abs(turnSigned) > 0.18) {
@@ -485,23 +635,50 @@ const ThaiwooRunLoop: React.FC<TrailObjectProps> = ({
       }
 
       const speedCap =
-        (18 + compiled.data.avgSlopeDeg * 0.85 + (isIceTrack ? 3.5 : 0)) * tuckMult;
+        (19 + compiled.data.avgSlopeDeg * 0.88 + (isIceTrack ? 3.5 : 0)) * tuckMult;
 
       if (!p.airborne) {
-        if (p.carveMode === 'skid') {
-          const decel = 1 - Math.min(0.75, p.skidIntensity * (isIceTrack ? 1.55 : 2.35) * dt);
+        if (p.carveMode === 'wedge') {
+          const decel = Math.max(
+            0.15,
+            1 - Math.min(0.85, p.wedgeFactor * (isIceTrack ? 1.8 : 2.95) * dt)
+          );
+          p.vx *= decel;
+          p.vz *= decel;
+          if (rawSpeed > 11) {
+            p.lensSplash = Math.min(1, p.lensSplash + dt * 0.35 * p.wedgeFactor);
+          }
+        } else if (p.carveMode === 'skid') {
+          const decel = Math.max(
+            0.2,
+            1 - Math.min(0.8, p.skidIntensity * (isIceTrack ? 1.55 : 2.45) * dt)
+          );
           p.vx *= decel;
           p.vz *= decel;
           if (rawSpeed > 12) {
             p.lensSplash = Math.min(1, p.lensSplash + dt * 0.52 * p.skidIntensity);
           }
         } else if (p.carveMode === 'carve') {
-          p.vx *= 1 - 0.04 * edgeMag * dt;
-          p.vz *= 1 - 0.04 * edgeMag * dt;
-          if (rawSpeed > 10) p.styleScore += Math.round(18 * edgeMag * dt);
+          p.vx *= 1 - 0.035 * edgeMag * dt;
+          p.vz *= 1 - 0.035 * edgeMag * dt;
+          if (rawSpeed > 10 && !backseatWashout) {
+            p.styleScore += Math.round(18 * edgeMag * dt);
+          }
           if (edgeMag > 0.68 && rawSpeed > 16) {
             p.lensSplash = Math.min(1, p.lensSplash + dt * 0.35);
           }
+        }
+
+        // Realistic flat-slope skate/pole push when starting from slow speed (NEVER accelerates uphill!)
+        const slopeDot = fwdX * normalTmp.x + fwdZ * normalTmp.z; // > 0 means pointing downhill
+        const postDragSpeed = Math.hypot(p.vx, p.vz);
+        if (!brakingCheck && !stumbling && postDragSpeed < 3.4 && slopeDot > -0.18) {
+          const pushAccel = p.comFwd > 0.2 ? 5.2 : 3.2;
+          p.vx += fwdX * pushAccel * dt;
+          p.vz += fwdZ * pushAccel * dt;
+        } else if (slopeDot < -0.22 && postDragSpeed < 2.2 && Math.abs(turnSigned) > 0.15) {
+          // Gentle kick-turn assist if pointed straight uphill
+          p.yaw += -turnSigned * 1.15 * dt;
         }
       }
 
@@ -524,15 +701,15 @@ const ThaiwooRunLoop: React.FC<TrailObjectProps> = ({
       p.activeTrailName = `${globalNearest.compiled.data.code} ${globalNearest.compiled.data.name}`;
 
       if (!onGroomedTrail && !p.airborne) {
-        p.vx *= 1 - 0.48 * dt;
-        p.vz *= 1 - 0.48 * dt;
+        p.vx *= 1 - 0.52 * dt;
+        p.vz *= 1 - 0.52 * dt;
         if (p.noticeTimer <= 0) {
           p.noticeText = '进入道外深粉雪区 · 可刻滑回压雪道';
           p.noticeTimer = 1.6;
         }
       }
 
-      if (globalNearest.distM > 125) {
+      if (globalNearest.distM > 140) {
         const toTrailX = globalNearest.sample.x - p.x;
         const toTrailZ = globalNearest.sample.z - p.z;
         const len = Math.hypot(toTrailX, toTrailZ) || 1;
@@ -541,23 +718,28 @@ const ThaiwooRunLoop: React.FC<TrailObjectProps> = ({
       }
 
       let spd = Math.hypot(p.vx, p.vz);
-      if (spd < 4.5) {
-        p.vx = fwdX * 4.5;
-        p.vz = fwdZ * 4.5;
-        spd = 4.5;
-      } else if (spd > speedCap) {
+      if (spd > speedCap) {
         const ratio = speedCap / spd;
         p.vx *= ratio;
         p.vz *= ratio;
         spd = speedCap;
+      } else if (brakingCheck && spd < 0.55) {
+        // Allow braking down to a realistic controlled halt / creeping crawl
+        const damp = Math.max(0, 1 - dt * 3.0);
+        p.vx *= damp;
+        p.vz *= damp;
+        spd = Math.hypot(p.vx, p.vz);
       }
-      p.speed = spd;
 
       if (inp.jumpQueued) {
         inp.jumpQueued = false;
-        if (!p.airborne) {
-          p.vy = 6.8 * agilityMod;
+        if (!p.airborne && !stumbling && spd >= 1.8) {
+          p.vy = 6.6 * agilityMod;
           p.airborne = true;
+          p.airOriginKicker = false;
+          p.jumpAirTime = 0;
+          p.spinVel = 0;
+          p.spinAngle = 0;
           p.airTrickAwarded = false;
         }
       }
@@ -565,43 +747,148 @@ const ThaiwooRunLoop: React.FC<TrailObjectProps> = ({
       p.x += p.vx * dt;
       p.z += p.vz * dt;
 
-      const groundY = sampleLocalY(p.x, p.z);
+      let groundY = sampleLocalY(p.x, p.z);
+
+      // Solid 3D obstacle collisions (trees, pylons, lodges, Great Wall, park rails, arch pillars, bounds)
+      const col = resolveThaiwooCollisions({
+        x: p.x,
+        z: p.z,
+        y: p.y,
+        groundY,
+        vx: p.vx,
+        vz: p.vz,
+        riderRadius: 0.62,
+        extraCircles,
+      });
+      p.x = col.x;
+      p.z = col.z;
+      p.vx = col.vx;
+      p.vz = col.vz;
+      groundY = sampleLocalY(p.x, p.z);
+      p.speed = Math.hypot(p.vx, p.vz);
+
+      if (col.hitKicker && !p.airborne) {
+        p.vy = Math.max(p.vy, 9.2 + p.speed * 0.14);
+        p.airborne = true;
+        p.airOriginKicker = true;
+        p.jumpAirTime = 0;
+        p.spinVel = 0;
+        p.spinAngle = 0;
+        p.airTrickAwarded = false;
+        p.noticeText = '公园大跳台起飞！按 A/D 空中转体';
+        p.noticeTimer = 1.8;
+      }
+
+      if (col.onRail) {
+        p.y = Math.max(p.y, groundY + 1.85);
+        p.vy = Math.max(p.vy, 1.5);
+        if (p.railGrindCooldown <= 0) {
+          p.railGrindCooldown = 1.8;
+          p.styleScore += 220;
+          p.noticeText = '公园铁杆平衡滑行 · +220';
+          p.noticeTimer = 1.4;
+        }
+      }
+
+      if (col.hitKind !== 'none') {
+        if (p.speed > 0.6) {
+          const bounceYaw = Math.atan2(p.vx, p.vz);
+          const dYaw = wrapAngle(bounceYaw - p.yaw);
+          p.yaw = wrapAngle(p.yaw + dYaw * 0.45);
+        }
+        if (!col.brushedSoft && col.impactSeverity >= 0.34 && p.collisionCooldown <= 0) {
+          p.stumbleTimer = Math.max(p.stumbleTimer, 0.55 + col.impactSeverity * 0.35);
+          p.impactFlash = Math.min(1, 0.42 + col.impactSeverity * 0.55);
+          p.cameraShake = Math.max(p.cameraShake, 0.28 + col.impactSeverity * 0.42);
+          sprayStateRef.current.landingBurst = 1.25;
+          alpineAudio.triggerCrashImpact(col.impactSeverity);
+          p.crashCount += 1;
+          p.collisionCooldown = 0.45;
+          p.carveMode = 'crash';
+          p.noticeText = `撞上${col.hitLabel}！急停避障`;
+          p.noticeTimer = 1.8;
+        } else if (col.brushedSoft && p.brushedCooldown <= 0) {
+          p.brushedCooldown = 0.65;
+          p.cameraShake = Math.max(p.cameraShake, 0.14);
+          alpineAudio.triggerCrashImpact(0.24);
+          p.noticeText = `擦碰${col.hitLabel} · 注意雪道边界`;
+          p.noticeTimer = 1.2;
+        }
+      }
 
       for (const k of kickers) {
         if (!k.triggered && Math.hypot(p.x - k.x, p.z - k.z) < 5.5) {
           k.triggered = true;
-          p.vy = Math.max(p.vy, 9.8 * agilityMod);
+          p.vy = Math.max(p.vy, 9.6 * agilityMod);
           p.airborne = true;
+          p.airOriginKicker = true;
+          p.jumpAirTime = 0;
+          p.spinVel = 0;
+          p.spinAngle = 0;
           p.airTrickAwarded = false;
-          p.noticeText = '腾空抓板 · 360°';
+          p.noticeText = '跳台腾空！按 A/D 完成转体抓板';
           p.noticeTimer = 1.8;
         }
       }
 
       if (p.airborne) {
         p.airTimeSec += dt;
+        p.jumpAirTime += dt;
         p.vy -= 18.5 * dt;
         p.y += p.vy * dt;
-        p.spinAngle += dt * 7.6;
+
+        // Only spin when player steers mid-air or launches off kicker (no forced spinning on flat ollie)
+        const targetSpin =
+          Math.abs(rawTurnSigned) > 0.18
+            ? -rawTurnSigned * 7.2
+            : p.airOriginKicker
+              ? 6.4
+              : 0;
+        p.spinVel = THREE.MathUtils.lerp(p.spinVel, targetSpin, dt * 6);
+        p.spinAngle += p.spinVel * dt;
 
         if (p.y <= groundY) {
           p.y = groundY;
           p.vy = 0;
           p.airborne = false;
+
+          const curTravelYaw = p.speed > 1.0 ? Math.atan2(p.vx, p.vz) : p.yaw;
+          const landMisalign = Math.abs(wrapAngle(curTravelYaw - p.yaw));
+          const spinErr = Math.abs(wrapAngle(p.spinAngle));
+
           p.spinAngle = 0;
-          p.lensSplash = Math.min(1, p.lensSplash + 0.72);
+          p.spinVel = 0;
+          p.lensSplash = Math.min(1, p.lensSplash + 0.65);
           sprayStateRef.current.landingBurst = 1.0;
-          if (!p.airTrickAwarded) {
+
+          if (landMisalign > 0.72 || spinErr > 0.85) {
+            p.vx *= 0.65;
+            p.vz *= 0.65;
+            p.speed = Math.hypot(p.vx, p.vz);
+            p.stumbleTimer = Math.max(p.stumbleTimer, 0.45);
+            p.impactFlash = Math.max(p.impactFlash, 0.35);
+            p.cameraShake = Math.max(p.cameraShake, 0.24);
+            alpineAudio.triggerLandingImpact(0.95);
+            p.noticeText = '落地偏刃！稳住重心';
+            p.noticeTimer = 1.4;
+          } else if (
+            !p.airTrickAwarded &&
+            (p.airOriginKicker || p.jumpAirTime > 0.55)
+          ) {
             p.airTrickAwarded = true;
-            p.tricksLanded += 1;
-            p.styleScore += 350;
-            p.noticeText = '完美落地 · +350';
+            const bonus = p.airOriginKicker ? 350 : 120;
+            if (p.airOriginKicker) p.tricksLanded += 1;
+            p.styleScore += bonus;
+            p.noticeText = p.airOriginKicker ? '完美落地 · +350' : '稳健跃雪落地 · +120';
             p.noticeTimer = 1.5;
           }
+          p.airOriginKicker = false;
+          p.jumpAirTime = 0;
         }
       } else {
         p.y = groundY;
         p.spinAngle = 0;
+        p.spinVel = 0;
       }
 
       for (const g of gates) {
@@ -680,6 +967,8 @@ const ThaiwooRunLoop: React.FC<TrailObjectProps> = ({
         setEdgeAngleState(normEdge);
         setBoardSlipState(p.boardSlipRad);
         setComFwdState(p.comFwd);
+        setWedgeState(p.wedgeFactor);
+        setStumbleState(Math.min(1, p.stumbleTimer / 0.75));
         setCrouchState(
           p.comFwd > 0.2
             ? 0.24 + p.comFwd * 0.62
@@ -720,6 +1009,12 @@ const ThaiwooRunLoop: React.FC<TrailObjectProps> = ({
           comFwd: Number(p.comFwd.toFixed(2)),
           comLat: Number(p.comLat.toFixed(2)),
           carveMode: p.carveMode,
+          wedgeFactor: Number(p.wedgeFactor.toFixed(2)),
+          outsideLoadPct: p.outsideLoadPct,
+          outsideSki: p.outsideSki,
+          backseatWarn: p.backseatWarn,
+          impactFlash: Number(p.impactFlash.toFixed(2)),
+          crashCount: p.crashCount,
         });
       }
     }
@@ -738,8 +1033,7 @@ const ThaiwooRunLoop: React.FC<TrailObjectProps> = ({
       riderGroupRef.current.rotation.set(slopePitch, p.yaw + p.spinAngle, 0, 'YXZ');
     }
 
-    // 4 Cinematic Camera Views (chase / low / fpv / tip)
-    // Chase & low cameras blend velocity travel direction so skidding turns clearly reveal sideways board slip
+    // 4 Cinematic Camera Views (chase / low / fpv / tip) with collision camera shake
     const vLen = Math.hypot(p.vx, p.vz);
     const velYaw = vLen > 0.5 ? Math.atan2(p.vx, p.vz) : p.yaw;
     const camYaw = Math.atan2(
@@ -750,33 +1044,36 @@ const ThaiwooRunLoop: React.FC<TrailObjectProps> = ({
     const camFwdZ = Math.cos(camYaw);
     const fwdX = Math.sin(p.yaw);
     const fwdZ = Math.cos(p.yaw);
+    const shakeX = p.cameraShake > 0.01 ? Math.sin(p.elapsed * 46) * p.cameraShake * 0.28 : 0;
+    const shakeY = p.cameraShake > 0.01 ? Math.cos(p.elapsed * 58) * p.cameraShake * 0.22 : 0;
+
     if (cameraView === 'fpv') {
       const eyeY = p.y + 1.48 * (profile.heightCm / 176);
-      camera.position.set(p.x + fwdX * 0.22, eyeY, p.z + fwdZ * 0.22);
+      camera.position.set(p.x + fwdX * 0.22 + shakeX * 0.4, eyeY + shakeY * 0.4, p.z + fwdZ * 0.22);
       const lookY = sampleLocalY(p.x + fwdX * 22, p.z + fwdZ * 22) + 0.9;
       camera.lookAt(p.x + fwdX * 22, lookY, p.z + fwdZ * 22);
     } else if (cameraView === 'tip') {
       const tipX = p.x + fwdX * 0.9;
       const tipZ = p.z + fwdZ * 0.9;
-      const camX = tipX - fwdX * 2.1;
+      const camX = tipX - fwdX * 2.1 + shakeX * 0.5;
       const camZ = tipZ - fwdZ * 2.1;
-      const camY = Math.max(p.y + 0.75, sampleLocalY(camX, camZ) + 0.6);
+      const camY = Math.max(p.y + 0.75, sampleLocalY(camX, camZ) + 0.6) + shakeY * 0.5;
       camTargetTmp.set(camX, camY, camZ);
       camera.position.lerp(camTargetTmp, 0.2);
       camera.lookAt(p.x + fwdX * 16, sampleLocalY(p.x + fwdX * 16, p.z + fwdZ * 16) + 0.8, p.z + fwdZ * 16);
     } else if (cameraView === 'low') {
-      const camX = p.x - camFwdX * 4.9;
+      const camX = p.x - camFwdX * 4.9 + shakeX;
       const camZ = p.z - camFwdZ * 4.9;
       const camGround = sampleLocalY(camX, camZ);
-      const camY = Math.max(p.y + 1.55, camGround + 1.2) + (p.airborne ? 0.35 : 0);
+      const camY = Math.max(p.y + 1.55, camGround + 1.2) + (p.airborne ? 0.35 : 0) + shakeY;
       camTargetTmp.set(camX, camY, camZ);
       camera.position.lerp(camTargetTmp, 0.16);
       camera.lookAt(p.x + camFwdX * 11, p.y + 1.25, p.z + camFwdZ * 11);
     } else {
-      const camX = p.x - camFwdX * 6.3;
+      const camX = p.x - camFwdX * 6.3 + shakeX;
       const camZ = p.z - camFwdZ * 6.3;
       const camGround = sampleLocalY(camX, camZ);
-      const camY = Math.max(p.y + 2.95, camGround + 2.2) + (p.airborne ? 0.45 : 0);
+      const camY = Math.max(p.y + 2.95, camGround + 2.2) + (p.airborne ? 0.45 : 0) + shakeY;
       camTargetTmp.set(camX, camY, camZ);
       camera.position.lerp(camTargetTmp, 0.15);
       camera.lookAt(p.x + camFwdX * 9.5, p.y + 1.0, p.z + camFwdZ * 9.5);
@@ -881,6 +1178,8 @@ const ThaiwooRunLoop: React.FC<TrailObjectProps> = ({
           edgeAngle={edgeAngleState}
           boardSlipRad={boardSlipState}
           comFwd={comFwdState}
+          wedgeFactor={wedgeState}
+          stumbleFactor={stumbleState}
           crouchFactor={crouchState}
           airborne={airborneState}
           speedKmh={speedState}

@@ -17,6 +17,9 @@ interface ChibiRiderModelProps {
   carveLean?: number;
   edgeAngle?: number;
   boardSlipRad?: number;
+  comFwd?: number;
+  wedgeFactor?: number;
+  stumbleFactor?: number;
   crouchFactor?: number;
 }
 
@@ -417,6 +420,9 @@ export const ChibiRiderModel: React.FC<ChibiRiderModelProps> = ({
   carveLean = 0,
   edgeAngle,
   boardSlipRad = 0,
+  comFwd = 0,
+  wedgeFactor = 0,
+  stumbleFactor = 0,
   crouchFactor = 0,
 }) => {
   const rootRef = useRef<THREE.Group>(null);
@@ -477,19 +483,21 @@ export const ChibiRiderModel: React.FC<ChibiRiderModelProps> = ({
     if (!bodyRef.current) return;
     if (inGameMode) {
       const targetEdge = edgeAngle !== undefined ? edgeAngle : carveLean;
+      const t = state.clock.elapsedTime;
+      const stumbleRoll = stumbleFactor > 0.01 ? Math.sin(t * 24) * 0.24 * stumbleFactor : 0;
       bodyRef.current.rotation.z = THREE.MathUtils.lerp(
         bodyRef.current.rotation.z,
-        targetEdge * 0.42,
+        targetEdge * 0.42 + stumbleRoll,
         0.18
       );
       bodyRef.current.rotation.x = THREE.MathUtils.lerp(
         bodyRef.current.rotation.x,
-        Math.abs(boardSlipRad) * 0.12,
+        Math.abs(boardSlipRad) * 0.12 + comFwd * 0.16 - stumbleFactor * 0.22,
         0.16
       );
       bodyRef.current.position.y = THREE.MathUtils.lerp(
         bodyRef.current.position.y,
-        -crouchFactor * 0.11,
+        -crouchFactor * 0.11 - wedgeFactor * 0.04,
         0.16
       );
     } else {
@@ -558,8 +566,16 @@ export const ChibiRiderModel: React.FC<ChibiRiderModelProps> = ({
         {/* ====== TWIN SKIS UNDER FEET ====== */}
         {!isSnowboard && !holdingGear && (
           <group position={[0, 0.02, 0]}>
-            {[-0.125, 0.125].map((xPos, idx) => (
-              <group key={idx} position={[xPos, 0, 0]}>
+            {[-0.125, 0.125].map((xPos, idx) => {
+              const side = idx === 0 ? -1 : 1;
+              const wedgeYaw = inGameMode ? -side * wedgeFactor * 0.32 : 0;
+              const skiRoll = inGameMode ? side * wedgeFactor * 0.36 : 0;
+              return (
+              <group
+                key={idx}
+                position={[xPos + side * wedgeFactor * 0.05, 0, 0]}
+                rotation={[0, wedgeYaw, skiRoll]}
+              >
                 <mesh geometry={skiGeometry} castShadow receiveShadow>
                   <meshPhysicalMaterial
                     map={skiTex ?? undefined}
@@ -581,7 +597,8 @@ export const ChibiRiderModel: React.FC<ChibiRiderModelProps> = ({
                   />
                 </mesh>
               </group>
-            ))}
+              );
+            })}
           </group>
         )}
 

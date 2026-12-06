@@ -34,9 +34,16 @@ export const CarveControlDials: React.FC<CarveControlDialsProps> = ({
   const comFwd = hud.comFwd ?? 0;
   const comLat = hud.comLat ?? 0;
   const carveMode = hud.carveMode ?? 'straight';
+  const wedgeFactor = hud.wedgeFactor ?? 0;
+  const outsideLoadPct = hud.outsideLoadPct ?? 50;
+  const outsideSki = hud.outsideSki ?? 'both';
+  const backseatWarn = Boolean(hud.backseatWarn);
 
+  const isSki = discipline === 'ski';
   const absSlip = Math.abs(Math.round(boardSlipDeg));
   const absEdge = Math.abs(Math.round(edgeAngleDeg));
+  const wedgeDeg = Number((wedgeFactor * 22).toFixed(1));
+  const wedgeEdgeDeg = Number((wedgeFactor * 28).toFixed(1));
 
   const updateTurnDial = (clientX: number, clientY: number) => {
     const el = turnDialRef.current;
@@ -80,46 +87,90 @@ export const CarveControlDials: React.FC<CarveControlDialsProps> = ({
   };
 
   const edgeSideLabel =
-    absEdge < 5
-      ? '平刃'
-      : discipline === 'snowboard'
-        ? edgeAngleDeg > 0
-          ? '前刃'
-          : '后刃'
+    isSki
+      ? wedgeFactor > 0.14
+        ? '双板犁式内刃'
+        : absEdge < 5
+          ? '平刃直滑'
+          : edgeAngleDeg > 0
+            ? '平行右立刃'
+            : '平行左立刃'
+      : absEdge < 5
+        ? '平刃'
         : edgeAngleDeg > 0
-          ? '右刃'
-          : '左刃';
+          ? '前刃'
+          : '后刃';
 
   const weightLabel =
     comFwd > 0.25 ? '前压' : comFwd < -0.25 ? '后压' : '居中';
 
+  const skiWeightSummary =
+    isSki && wedgeFactor > 0.18
+      ? '犁式内八'
+      : isSki && outsideSki !== 'both'
+        ? `${weightLabel} · 外脚${outsideSki === 'left' ? '左板' : '右板'} ${outsideLoadPct}%`
+        : weightLabel;
+
   const statusBanner = (() => {
+    if (carveMode === 'crash') {
+      return {
+        title: '碰撞障碍 · 紧急减速稳住',
+        sub: '注意避开树木、缆车立柱与雪道边界',
+        hot: true,
+      };
+    }
     if (carveMode === 'air') {
       return { title: '腾空滞空', sub: '空中姿态保持 · 准备落地吸压', hot: true };
     }
+    if (carveMode === 'wedge' && isSki) {
+      return {
+        title: '双板犁式制动 · 双内刃切雪',
+        sub: `内八制动 ${Math.round(wedgeFactor * 100)}% · 控速稳滑`,
+        hot: true,
+      };
+    }
+    if (isSki && backseatWarn) {
+      return {
+        title: '重心偏后 · 易后坐飘板',
+        sub: 'W 前压胫骨顶紧雪鞋舌 · 恢复外脚咬刃',
+        hot: true,
+      };
+    }
     if (carveMode === 'skid') {
       return {
-        title: '搓雪：转板 + 压刃',
-        sub: `板偏 ${absSlip}° · ${absEdge}°${edgeSideLabel} · 说慢就慢`,
+        title: isSki ? '双板平行搓雪 · 侧刃急停' : '搓雪：转板 + 压刃',
+        sub: isSki
+          ? `双板横切 ${absSlip}° · ${absEdge}° ${edgeSideLabel}`
+          : `板偏 ${absSlip}° · ${absEdge}°${edgeSideLabel} · 说慢就慢`,
         hot: true,
       };
     }
     if (carveMode === 'carve') {
       return {
-        title: `走刃刻滑 · ${absEdge}°${edgeSideLabel}`,
-        sub: '雪刃咬合雪道 · 稳定抓地过弯',
+        title: isSki
+          ? `双板平行刻滑 · ${absEdge}° ${edgeSideLabel}`
+          : `走刃刻滑 · ${absEdge}°${edgeSideLabel}`,
+        sub: isSki
+          ? outsideSki !== 'both'
+            ? `外脚${outsideSki === 'left' ? '左板' : '右板'} ${outsideLoadPct}% 承重咬雪`
+            : '双刃同步切雪过弯'
+          : '雪刃咬合雪道 · 稳定抓地过弯',
         hot: false,
       };
     }
     if (comFwd > 0.35) {
-      return { title: '前压重心 · 平刃冲坡', sub: '重心前移 · 极速破风滑行', hot: false };
+      return {
+        title: isSki ? '前压胫骨 · 平刃破风冲坡' : '前压重心 · 平刃冲坡',
+        sub: isSki ? '重心压实鞋舌 · 双板高速直线滑行' : '重心前移 · 极速破风滑行',
+        hot: false,
+      };
     }
     return null;
   })();
 
   const haloX = 50 + comLat * 24;
   const haloY = 50 - comFwd * 24;
-  const edgeGlow = Math.min(1, absEdge / 48);
+  const edgeGlow = Math.min(1, Math.max(absEdge / 48, wedgeFactor * 0.85));
 
   const bannerCard = statusBanner && (
     <div
@@ -149,7 +200,7 @@ export const CarveControlDials: React.FC<CarveControlDialsProps> = ({
 
       {/* Main Bottom Telemetry + Dual Dials Row */}
       <div className="flex items-end justify-between gap-2 sm:gap-4 w-full">
-        {/* Bottom-Left Column: Speed Card + 「转板 · 重心」 Dial */}
+        {/* Bottom-Left Column: Speed Card + 「转板 / 双板 · 重心」 Dial */}
         <div className="flex flex-col items-start gap-1.5 sm:gap-2.5 shrink-0">
           <div className="px-3 py-1.5 sm:px-4 sm:py-2.5 rounded-2xl bg-[#05080d]/80 backdrop-blur-xl border border-[#ffd08a]/20 shadow-2xl">
             <div className="flex items-baseline gap-1 sm:gap-1.5">
@@ -172,8 +223,8 @@ export const CarveControlDials: React.FC<CarveControlDialsProps> = ({
 
           <div className="flex flex-col items-center gap-1">
             <div className="flex items-center gap-1 px-2 py-0.5 rounded-full bg-[#05080d]/70 border border-white/10 text-[9px] sm:text-[11px] tracking-wider text-white/90 shadow whitespace-nowrap">
-              <span className="font-medium">转板 · 重心</span>
-              <span className="text-[#ffd08a]">{weightLabel}</span>
+              <span className="font-medium">{isSki ? '双板 · 重心' : '转板 · 重心'}</span>
+              <span className="text-[#ffd08a]">{skiWeightSummary}</span>
             </div>
 
             <div
@@ -196,9 +247,9 @@ export const CarveControlDials: React.FC<CarveControlDialsProps> = ({
               onPointerCancel={(e) => {
                 if (turnPointerId.current === e.pointerId) releaseTurnDial();
               }}
-              title="拖拽控制转板方向（左右）与前后重心（上下），键盘 A/D/W/S 同步反馈"
+              title="拖拽控制转向方向（左右）与前后重心（上下），键盘 A/D/W/S 同步反馈"
               className={`pointer-events-auto relative w-[96px] h-[96px] sm:w-[130px] sm:h-[130px] rounded-full bg-[#060b14]/75 backdrop-blur-xl border shadow-2xl touch-none select-none cursor-grab active:cursor-grabbing transition-colors ${
-                draggingTurn || absSlip > 12 || Math.abs(comFwd) > 0.2
+                draggingTurn || absSlip > 12 || Math.abs(comFwd) > 0.2 || wedgeFactor > 0.15
                   ? 'border-[#ffd08a]/65'
                   : 'border-white/25'
               }`}
@@ -237,24 +288,31 @@ export const CarveControlDials: React.FC<CarveControlDialsProps> = ({
                     </>
                   ) : (
                     <>
-                      {[-7, 7].map((sx) => (
-                        <g key={sx}>
-                          <rect
-                            x={sx - 3.6}
-                            y="-37"
-                            width="7.2"
-                            height="74"
-                            rx="3.6"
-                            fill="rgba(18, 25, 38, 0.75)"
-                            stroke="#ffd08a"
-                            strokeWidth="1.5"
-                          />
-                          <path
-                            d={`M ${sx - 3.6} -28 A 3.6 7 0 0 1 ${sx + 3.6} -28 L ${sx + 3.6} -19 L ${sx - 3.6} -19 Z`}
-                            fill="#f59e0b"
-                          />
-                        </g>
-                      ))}
+                      {([-7, 7] as const).map((baseX, idx) => {
+                        const isLeft = idx === 0;
+                        const sx = baseX + (isLeft ? -wedgeFactor * 2.5 : wedgeFactor * 2.5);
+                        const skiAng = isLeft ? wedgeDeg : -wedgeDeg;
+                        const isLoaded =
+                          (isLeft && outsideSki === 'left') || (!isLeft && outsideSki === 'right');
+                        return (
+                          <g key={baseX} transform={`rotate(${skiAng} ${sx} 22)`}>
+                            <rect
+                              x={sx - 3.6}
+                              y="-37"
+                              width="7.2"
+                              height="74"
+                              rx="3.6"
+                              fill={isLoaded ? 'rgba(245, 158, 11, 0.34)' : 'rgba(18, 25, 38, 0.75)'}
+                              stroke="#ffd08a"
+                              strokeWidth={isLoaded ? '2.1' : '1.4'}
+                            />
+                            <path
+                              d={`M ${sx - 3.6} -28 A 3.6 7 0 0 1 ${sx + 3.6} -28 L ${sx + 3.6} -19 L ${sx - 3.6} -19 Z`}
+                              fill={isLoaded ? '#ffd08a' : '#f59e0b'}
+                            />
+                          </g>
+                        );
+                      })}
                     </>
                   )}
                 </g>
@@ -263,11 +321,16 @@ export const CarveControlDials: React.FC<CarveControlDialsProps> = ({
                   cx={haloX}
                   cy={haloY}
                   r={draggingTurn ? 19 : 16}
-                  fill="rgba(255, 255, 255, 0.14)"
-                  stroke="rgba(255, 255, 255, 0.75)"
+                  fill={backseatWarn ? 'rgba(248, 113, 113, 0.24)' : 'rgba(255, 255, 255, 0.14)'}
+                  stroke={backseatWarn ? 'rgba(248, 113, 113, 0.9)' : 'rgba(255, 255, 255, 0.75)'}
                   strokeWidth="1.6"
                 />
-                <circle cx={50 + comLat * 10} cy={50 - comFwd * 10} r="4.2" fill="#ffffff" />
+                <circle
+                  cx={50 + comLat * 10}
+                  cy={50 - comFwd * 10}
+                  r="4.2"
+                  fill={backseatWarn ? '#fca5a5' : '#ffffff'}
+                />
               </svg>
             </div>
           </div>
@@ -295,7 +358,7 @@ export const CarveControlDials: React.FC<CarveControlDialsProps> = ({
               <strong className="text-[#ffd08a] font-medium">W / S</strong> 前后重心
             </span>
             <span>
-              <strong className="text-[#ffd08a] font-medium">Q / E</strong> 立刃
+              <strong className="text-[#ffd08a] font-medium">Q / E</strong> {isSki ? '双板立刃' : '立刃'}
             </span>
             <span>
               <strong className="text-[#ffd08a] font-medium">SPACE</strong> 起跳
@@ -325,9 +388,11 @@ export const CarveControlDials: React.FC<CarveControlDialsProps> = ({
 
           <div className="flex flex-col items-center gap-1">
             <div className="flex items-center gap-1 px-2 py-0.5 rounded-full bg-[#05080d]/70 border border-white/10 text-[9px] sm:text-[11px] tracking-wider text-white/90 shadow whitespace-nowrap">
-              <span className="font-medium">立刃</span>
+              <span className="font-medium">{isSki ? '双板立刃' : '立刃'}</span>
               <span className="text-[#ffd08a]">
-                {absEdge}° {edgeSideLabel}
+                {isSki && wedgeFactor > 0.14
+                  ? `内八 ${Math.round(wedgeFactor * 28)}°`
+                  : `${absEdge}° ${edgeSideLabel}`}
               </span>
             </div>
 
@@ -353,7 +418,9 @@ export const CarveControlDials: React.FC<CarveControlDialsProps> = ({
               }}
               title="左右拖拽主动压刃控制立刃角度（0°–62°），键盘 Q/E 与转向自动联动"
               className={`pointer-events-auto relative w-[96px] h-[96px] sm:w-[130px] sm:h-[130px] rounded-full bg-[#060b14]/75 backdrop-blur-xl border shadow-2xl touch-none select-none cursor-grab active:cursor-grabbing transition-colors ${
-                draggingEdge || absEdge > 15 ? 'border-[#ffd08a]/65' : 'border-white/25'
+                draggingEdge || absEdge > 15 || wedgeFactor > 0.15
+                  ? 'border-[#ffd08a]/65'
+                  : 'border-white/25'
               }`}
             >
               <svg viewBox="0 0 100 100" className="w-full h-full block">
@@ -383,34 +450,73 @@ export const CarveControlDials: React.FC<CarveControlDialsProps> = ({
                   strokeWidth="1.5"
                 />
 
-                <g transform={`translate(50 54) rotate(${edgeAngleDeg})`}>
-                  <path
-                    d="M -32 0 Q 0 -10 32 0"
-                    fill="none"
-                    stroke="#f59e0b"
-                    strokeOpacity={0.25 + edgeGlow * 0.65}
-                    strokeWidth="3"
-                  />
-                  <rect
-                    x="-36"
-                    y="-3.5"
-                    width="72"
-                    height="7"
-                    rx="3.5"
-                    fill="#0f172a"
-                    stroke="#ffd08a"
-                    strokeWidth={1.6 + edgeGlow * 0.8}
-                  />
-                  <line
-                    x1="-33"
-                    y1="3.5"
-                    x2="33"
-                    y2="3.5"
-                    stroke="#fbbf24"
-                    strokeWidth="2.2"
-                    strokeLinecap="round"
-                  />
-                </g>
+                {isSki ? (
+                  <>
+                    {([-18, 18] as const).map((cxOff, idx) => {
+                      const isLeft = idx === 0;
+                      const tilt =
+                        wedgeFactor > 0.12
+                          ? isLeft
+                            ? wedgeEdgeDeg
+                            : -wedgeEdgeDeg
+                          : edgeAngleDeg;
+                      const isLoaded =
+                        (isLeft && outsideSki === 'left') || (!isLeft && outsideSki === 'right');
+                      return (
+                        <g key={cxOff} transform={`translate(${50 + cxOff} 54) rotate(${tilt})`}>
+                          <rect
+                            x="-13"
+                            y="-3"
+                            width="26"
+                            height="6"
+                            rx="3"
+                            fill={isLoaded ? '#1e293b' : '#0f172a'}
+                            stroke="#ffd08a"
+                            strokeWidth={isLoaded ? '2.1' : 1.4 + edgeGlow * 0.6}
+                          />
+                          <line
+                            x1="-11"
+                            y1="3"
+                            x2="11"
+                            y2="3"
+                            stroke="#fbbf24"
+                            strokeWidth="2"
+                            strokeLinecap="round"
+                          />
+                        </g>
+                      );
+                    })}
+                  </>
+                ) : (
+                  <g transform={`translate(50 54) rotate(${edgeAngleDeg})`}>
+                    <path
+                      d="M -32 0 Q 0 -10 32 0"
+                      fill="none"
+                      stroke="#f59e0b"
+                      strokeOpacity={0.25 + edgeGlow * 0.65}
+                      strokeWidth="3"
+                    />
+                    <rect
+                      x="-36"
+                      y="-3.5"
+                      width="72"
+                      height="7"
+                      rx="3.5"
+                      fill="#0f172a"
+                      stroke="#ffd08a"
+                      strokeWidth={1.6 + edgeGlow * 0.8}
+                    />
+                    <line
+                      x1="-33"
+                      y1="3.5"
+                      x2="33"
+                      y2="3.5"
+                      stroke="#fbbf24"
+                      strokeWidth="2.2"
+                      strokeLinecap="round"
+                    />
+                  </g>
+                )}
               </svg>
             </div>
           </div>

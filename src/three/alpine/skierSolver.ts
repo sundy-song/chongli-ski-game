@@ -179,6 +179,9 @@ export interface SolverInput {
   headYaw?: number;
   victory?: number; // 0..1 showcase wave / peace pose
   breath?: number; // sin(t)
+  comFwd?: number; // -1..1 fore-aft center of mass weight
+  wedge?: number; // 0..1 dual-ski snowplow V-wedge braking
+  stumble?: number; // 0..1 collision stumble recovery
 }
 
 export interface SolvedRig {
@@ -192,6 +195,9 @@ export function solveSkiPose(inp: SolverInput): SolvedRig {
   const fem = sat(inp.fem ?? 0);
   const kid = sat(inp.kid ?? 0);
   const relaxed = Boolean(inp.relaxed);
+  const comFwd = clamp(inp.comFwd ?? 0, -1, 1);
+  const wedge = sat(inp.wedge ?? 0);
+  const stumble = sat(inp.stumble ?? 0);
   const lean = clamp(inp.lean ?? 0, -0.85, 0.85);
   const sl = Math.sin(lean);
   const edge = inp.edge ?? lean * 0.72;
@@ -203,26 +209,36 @@ export function solveSkiPose(inp: SolverInput): SolvedRig {
 
   const hipW = LEN.hipW * (1 + 0.08 * fem - 0.06 * kid);
   const shW = LEN.shW * (1 - 0.14 * fem - 0.1 * kid);
-  const stance = 0.32 - 0.065 * fem - 0.04 * kid;
+  const stance = 0.32 - 0.065 * fem - 0.04 * kid + wedge * 0.14;
   const lead = lean * 0.085;
   const c = lerp(sat(inp.crouch ?? 0.24), 1, grab * 0.85);
-  const H0 = 1.07 - 0.34 * c - 0.1 * tuck - 0.05 * grab + 0.01 * br;
+  const H0 = 1.07 - 0.34 * c - 0.1 * tuck - 0.05 * grab + 0.01 * br - 0.05 * wedge;
 
-  const fb = basis(0, 0, edge);
+  // Individual foot frames: parallel carving when wedge=0, inward V-wedge inside edges when wedge>0
+  const fbL = basis(wedge * 0.34, 0, edge + wedge * 0.44);
+  const fbR = basis(-wedge * 0.34, 0, edge - wedge * 0.44);
+  const fbC = basis(0, 0, edge);
   const liftY = 0.05 * Math.abs(Math.sin(edge));
 
   const J: Record<string, Vec3> = {};
   J.footL = [-stance * 0.5, liftY + air * 0.08 * grab, lead];
   J.footR = [stance * 0.5, liftY + air * 0.08 * grab, -lead];
-  J.ankleL = vmad(J.footL, fb.Y, LEN.ankle);
-  J.ankleR = vmad(J.footR, fb.Y, LEN.ankle);
+  J.ankleL = vmad(J.footL, fbL.Y, LEN.ankle);
+  J.ankleR = vmad(J.footR, fbR.Y, LEN.ankle);
 
   const hinge = clamp(
-    0.32 + 0.42 * c + 0.65 * tuck + 0.36 * grab - 0.14 * vic - (relaxed ? 0.1 * (fem + kid * 0.6) : 0),
-    0.08,
-    1.38
+    0.32 +
+      0.42 * c +
+      0.65 * tuck +
+      0.36 * grab +
+      0.14 * comFwd -
+      0.22 * stumble -
+      0.14 * vic -
+      (relaxed ? 0.1 * (fem + kid * 0.6) : 0),
+    0.04,
+    1.42
   );
-  const pb = basis(0, hinge * 0.5, lean * 0.62);
+  const pb = basis(0, hinge * 0.5, lean * 0.62 - stumble * 0.12 * br);
 
   let H = H0;
   let pel: Vec3 = [0, H, 0];
@@ -233,7 +249,12 @@ export function solveSkiPose(inp: SolverInput): SolvedRig {
     const D0 = smin(H - LEN.hipD - LEN.ankle, 0.8385, 0.1);
     const flex = smin(Math.acos(clamp(D0 / (LEN.thigh + LEN.shin), -1, 1)), 0.54, 0.15);
     const dy = D0 - LEN.shin * Math.cos(flex);
-    const zP = -LEN.shin * Math.sin(flex) + Math.sqrt(Math.max(0, LEN.thigh * LEN.thigh - dy * dy)) - 0.015;
+    const zP =
+      -LEN.shin * Math.sin(flex) +
+      Math.sqrt(Math.max(0, LEN.thigh * LEN.thigh - dy * dy)) -
+      0.015 -
+      0.048 * comFwd +
+      0.05 * stumble;
     pel = [H * Math.sin(lean) + 0.06 * sl, H * Math.cos(lean), zP];
     hipL = vadd(vmad(pel, pb.X, -hipW), vmul(pb.Y, -LEN.hipD));
     hipR = vadd(vmad(pel, pb.X, hipW), vmul(pb.Y, -LEN.hipD));
@@ -249,12 +270,12 @@ export function solveSkiPose(inp: SolverInput): SolvedRig {
   J.hipR = hipR;
 
   const kneePole = (side: number): Vec3 =>
-    vnorm(vadd(vmul(fb.Z, -1), [side * (0.12 - 0.04 * fem) - sl * 0.18, 0.08, 0]));
+    vnorm(vadd(vmul(fbC.Z, -1), [side * (0.12 - 0.04 * fem - 0.06 * wedge) - sl * 0.18, 0.08, 0]));
   J.kneeL = ik2(hipL, J.ankleL, LEN.thigh, LEN.shin, kneePole(-1));
   J.kneeR = ik2(hipR, J.ankleR, LEN.thigh, LEN.shin, kneePole(1));
 
-  const t1 = basis(0, hinge * 0.82, lean * 0.35);
-  const t2 = basis(0, clamp(hinge * 1.08 + 0.05 - 0.025 * br, 0.06, 1.5), lean * 0.2);
+  const t1 = basis(0, hinge * 0.82, lean * 0.35 + stumble * 0.14 * br);
+  const t2 = basis(0, clamp(hinge * 1.08 + 0.05 - 0.025 * br, 0.04, 1.5), lean * 0.2);
 
   J.chest = vmad(pel, t1.Y, LEN.spine);
   J.neck = vmad(J.chest, t2.Y, LEN.chest);
@@ -266,7 +287,7 @@ export function solveSkiPose(inp: SolverInput): SolvedRig {
   J.skull = vmad(J.neck, nY, LEN.neck);
   J.head = vadd(vmad(J.skull, hb.Y, LEN.head), vmul(hb.Z, -0.015));
 
-  // Hands: relaxed slender silhouette for female/youth showcase vs athletic carve stance
+  // Hands: relaxed slender silhouette for female/youth showcase vs athletic carve stance vs stumble flail
   const handOffset = (side: number): Vec3 => {
     const slimX = relaxed ? lerp(0.22, 0.135, Math.max(fem, kid * 0.85)) : 0.22 - 0.03 * fem;
     const baseY = relaxed && (fem > 0.5 || kid > 0.5) ? -0.47 : -0.42;
@@ -274,10 +295,11 @@ export function solveSkiPose(inp: SolverInput): SolvedRig {
     const base: Vec3 = [side * slimX, baseY + (side < 0 ? sl * 0.12 : -sl * 0.12), baseZ];
     const tuckO = vlerp(base, [side * 0.12, -0.34, -0.44], tuck);
     const airO = vlerp(tuckO, [side * 0.36, -0.08, -0.26], air * (1 - grab));
+    const stumbleO = stumble > 0.01 ? vlerp(airO, [side * 0.44, 0.06 + side * 0.12 * br, -0.18], stumble) : airO;
     if (side > 0 && vic > 0.01) {
-      return vlerp(airO, [0.34, 0.24 + 0.03 * br, -0.18], vic);
+      return vlerp(stumbleO, [0.34, 0.24 + 0.03 * br, -0.18], vic);
     }
-    return airO;
+    return stumbleO;
   };
 
   const makeArm = (side: number, sh: Vec3) => {
@@ -332,8 +354,8 @@ export function solveSkiPose(inp: SolverInput): SolvedRig {
   limb(BONES.thighL, hipL, J.kneeL, J.ankleL, [-1, 0, 0]);
   limb(BONES.thighR, hipR, J.kneeR, J.ankleR, [-1, 0, 0]);
 
-  F[BONES.footL] = fromBasis(fb.X, fb.Y, fb.Z, J.footL);
-  F[BONES.footR] = fromBasis(fb.X, fb.Y, fb.Z, J.footR);
+  F[BONES.footL] = fromBasis(fbL.X, fbL.Y, fbL.Z, J.footL);
+  F[BONES.footR] = fromBasis(fbR.X, fbR.Y, fbR.Z, J.footR);
   F[BONES.poleL] = frameXY(J.gripL, vmul(armL.pDir, -1), t2.X);
   F[BONES.poleR] = frameXY(J.gripR, vmul(armR.pDir, -1), t2.X);
 
@@ -347,6 +369,7 @@ export function solveBoardPose(inp: SolverInput): SolvedRig {
   const relaxed = Boolean(inp.relaxed);
   const goofy = Boolean(inp.goofy);
   const rawLean = clamp(inp.lean ?? 0, -0.95, 0.95);
+  const stumble = sat(inp.stumble ?? 0);
   // In regular stance: leaning toward +X turn (right in figure space) = toeside (+lean in board space).
   const lean = rawLean * (goofy ? -1 : 1);
   const edge = (inp.edge ?? rawLean * 0.72) * (goofy ? -1 : 1);
@@ -458,6 +481,9 @@ export function solveBoardPose(inp: SolverInput): SolvedRig {
     o = vadd(o, vmul([side < 0 ? 0.12 : -0.05, 0.05, -0.18], tuck));
     if (side < 0 && vic > 0.01) {
       o = vlerp(o, [-0.26, 0.3 + 0.03 * br, -0.22], vic);
+    }
+    if (stumble > 0.01) {
+      o = vlerp(o, [side * 0.44, 0.08 + side * 0.14 * br, -0.18], stumble);
     }
     let w = vadd(sh, fr(hl, o[0], o[1], o[2]));
     if (grab > 0) {

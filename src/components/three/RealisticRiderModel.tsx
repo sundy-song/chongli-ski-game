@@ -21,6 +21,8 @@ export interface RealisticRiderModelProps {
   edgeAngle?: number;
   boardSlipRad?: number;
   comFwd?: number;
+  wedgeFactor?: number;
+  stumbleFactor?: number;
   crouchFactor?: number;
   airborne?: boolean;
   speedKmh?: number;
@@ -423,6 +425,8 @@ export const RealisticRiderModel: React.FC<RealisticRiderModelProps> = ({
   edgeAngle,
   boardSlipRad = 0,
   comFwd = 0,
+  wedgeFactor = 0,
+  stumbleFactor = 0,
   crouchFactor = 0,
   airborne = false,
   speedKmh = 0,
@@ -947,6 +951,9 @@ metalnessFactor = mix(metalnessFactor, 0.04, csIsPack);`
         : THREE.MathUtils.clamp(-boardSlipRad * 0.35 + Math.sin(t * 0.55) * 0.03, -0.35, 0.35),
       victory,
       breath,
+      comFwd: inGameMode ? comFwd : 0,
+      wedge: inGameMode && profile.discipline === 'ski' ? wedgeFactor : 0,
+      stumble: inGameMode ? stumbleFactor : 0,
     };
 
     const solved: SolvedRig =

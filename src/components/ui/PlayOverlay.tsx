@@ -166,6 +166,12 @@ export const PlayOverlay: React.FC = () => {
     comFwd: 0,
     comLat: 0,
     carveMode: 'straight',
+    wedgeFactor: 0,
+    outsideLoadPct: 50,
+    outsideSki: 'both',
+    backseatWarn: false,
+    impactFlash: 0,
+    crashCount: 0,
   });
 
   const controlInputRef = useRef<PlayControlInput>({
@@ -389,6 +395,18 @@ export const PlayOverlay: React.FC = () => {
             opacity: lensSplashAlpha,
             background:
               'radial-gradient(circle at 18% 22%, rgba(255,255,255,0.45) 0%, transparent 11%), radial-gradient(circle at 82% 28%, rgba(224,242,254,0.42) 0%, transparent 13%), radial-gradient(circle at 74% 78%, rgba(255,255,255,0.35) 0%, transparent 12%), radial-gradient(ellipse at center, transparent 58%, rgba(219,234,254,0.28) 100%)',
+          }}
+        />
+      )}
+
+      {/* Obstacle collision red-amber radial warning flash */}
+      {(hud.impactFlash ?? 0) > 0.02 && (
+        <div
+          className="pointer-events-none absolute inset-0 transition-opacity duration-100"
+          style={{
+            opacity: Math.min(0.85, hud.impactFlash ?? 0),
+            background:
+              'radial-gradient(ellipse at center, transparent 42%, rgba(239,68,68,0.46) 82%, rgba(249,115,22,0.72) 100%)',
           }}
         />
       )}
