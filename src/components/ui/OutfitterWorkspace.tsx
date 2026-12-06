@@ -9,6 +9,7 @@ import {
   Download,
   Eye,
   Mountain,
+  Search,
   Share2,
   Shirt,
   Shuffle,
@@ -21,6 +22,8 @@ import {
 import { ShowcaseScene } from '../three/ShowcaseScene';
 import { useGameStore, type CameraPreset } from '../../store/useGameStore';
 import {
+  getBrandsForCategory,
+  getCatalogStats,
   getCategoriesForDiscipline,
   getGearByCategory,
   getGearById,
@@ -39,11 +42,58 @@ import type {
   AgeGroup,
   AvatarStyle,
   GearCategory,
+  GearSilhouette,
   Gender,
   MbtiType,
   ShowcaseBackdrop,
   ShowcasePose,
 } from '../../types';
+
+const SILHOUETTE_LABELS: Partial<Record<GearSilhouette, string>> = {
+  shell_alpine: '高山硬壳',
+  anorak_park: '套头罩衫',
+  puffer_down: '廓形羽绒',
+  freeride_long: '野雪长款',
+  race_slim: '修身竞速',
+  bib_overall: '高腰背带',
+  alpine_tailored: '立体修身',
+  baggy_cargo: '宽松工装',
+  freeride_shell: '全山硬壳',
+  brim_park: '帽檐街头',
+  aero_vent: '导流风道',
+  visor_shield: '一体护目',
+  fis_race: 'FIS全盔',
+  backcountry_light: '登山超轻',
+  frameless_spherical: '无框球面',
+  frameless_cylindrical: '无框柱面',
+  toric_mag: '磁吸复曲',
+  retro_framed: '复古镜框',
+  true_twin: '双向对称',
+  directional_freeride: '定向大山',
+  swallowtail_powder: '燕尾粉雪',
+  volume_shifted: '宽短冲浪',
+  alpine_carver: '刻滑长刃',
+  classic_strap: '双绑带',
+  step_on: 'Step-On快穿',
+  rear_entry: '后入快穿',
+  carbon_highback: '碳纤高背',
+  dual_boa: '双BOA旋钮',
+  speed_lace: '快拉绳',
+  classic_lace: '传统系带',
+  step_on_cleat: 'Step-On快穿',
+  race_slalom: '竞速雕刻',
+  all_mountain: '全地域全能',
+  twin_tip_park: '公园双翘',
+  powder_fat: '胖腰粉雪',
+  race_4buckle: '4扣竞技',
+  allmtn_4buckle: '4扣全山',
+  cabrio_3buckle: '3扣卡布里',
+  touring_tech: '山岳行走',
+  alpine_straight: '全山直杖',
+  race_gs_curved: 'S弯大回转',
+  telescopic_touring: '伸缩野雪',
+  carbon_ultralight: '极轻全碳',
+};
 
 const POSE_OPTIONS: { id: ShowcasePose; label: string }[] = [
   { id: 'victory_chill', label: '自在挥手' },
@@ -139,6 +189,8 @@ export const OutfitterWorkspace: React.FC = () => {
   const [syncOutfitOnCharPick, setSyncOutfitOnCharPick] = useState(true);
 
   const [activeCategory, setActiveCategory] = useState<GearCategory>('jacket');
+  const [gearBrandFilter, setGearBrandFilter] = useState<string>('all');
+  const [gearSearch, setGearSearch] = useState<string>('');
   const [copiedLink, setCopiedLink] = useState(false);
   const [posterPreviewUrl, setPosterPreviewUrl] = useState<string | null>(null);
   const [stageControlTab, setStageControlTab] = useState<'cam' | 'pose' | 'bg'>('cam');
@@ -175,10 +227,39 @@ export const OutfitterWorkspace: React.FC = () => {
     ? activeCategory
     : categories[0].category;
 
+  const catalogStats = useMemo(() => getCatalogStats(), []);
   const categoryItems = useMemo(
     () => getGearByCategory(validActiveCategory),
     [validActiveCategory]
   );
+  const categoryBrands = useMemo(
+    () => getBrandsForCategory(validActiveCategory),
+    [validActiveCategory]
+  );
+  const effectiveBrandFilter = categoryBrands.some((b) => b.brand === gearBrandFilter)
+    ? gearBrandFilter
+    : 'all';
+
+  const filteredGearItems = useMemo(() => {
+    const q = gearSearch.trim().toLowerCase();
+    return categoryItems.filter((item) => {
+      if (effectiveBrandFilter !== 'all' && item.brand !== effectiveBrandFilter) {
+        return false;
+      }
+      if (!q) return true;
+      const silLabel = item.visual.silhouette ? SILHOUETTE_LABELS[item.visual.silhouette] ?? '' : '';
+      const craft = item.specs.craftDetails?.join(' ') ?? '';
+      return (
+        item.brand.toLowerCase().includes(q) ||
+        item.brandCountry.toLowerCase().includes(q) ||
+        item.model.toLowerCase().includes(q) ||
+        item.visual.colorwayName.toLowerCase().includes(q) ||
+        item.description.toLowerCase().includes(q) ||
+        silLabel.toLowerCase().includes(q) ||
+        craft.toLowerCase().includes(q)
+      );
+    });
+  }, [categoryItems, effectiveBrandFilter, gearSearch]);
 
   const equippedItems = getEquippedItems();
   const totalPrice = getTotalPriceCny();
@@ -775,13 +856,15 @@ export const OutfitterWorkspace: React.FC = () => {
         {/* ====== TAB 2: REAL BRAND GEAR ====== */}
         {drawerTab === 'gear' && sheetSize !== 'peek' && (
           <div className="flex-1 min-h-0 flex flex-col">
-            <div className="px-3 sm:px-4 py-2.5 border-b border-white/10 bg-white/[0.02] shrink-0 space-y-2">
-              <div className="flex items-center justify-between text-xs">
-                <span className="text-[#f4f7fb]/75">
-                  推荐板长 <span className="font-display text-[#f4f7fb]">{recommendation.idealCm}cm</span> · 已选 {equippedItems.length} 件
+            <div className="px-3 sm:px-4 py-2 sm:py-2.5 border-b border-white/10 bg-white/[0.02] shrink-0 space-y-2">
+              <div className="flex items-center justify-between gap-2 text-[11px] sm:text-xs">
+                <span className="text-[#f4f7fb]/75 truncate">
+                  {catalogStats.totalItems} 款精工库 · 本类{' '}
+                  <span className="font-display text-[#f4f7fb]">{categoryItems.length}</span> 款 /{' '}
+                  <span className="font-display text-[#ffd08a]">{categoryBrands.length}</span> 品牌
                 </span>
-                <span className="font-display font-semibold text-[#ffd08a]">
-                  {formatPriceCny(totalPrice)}
+                <span className="font-display font-semibold text-[#ffd08a] shrink-0">
+                  推荐 {recommendation.idealCm}cm · {formatPriceCny(totalPrice)}
                 </span>
               </div>
 
@@ -794,6 +877,8 @@ export const OutfitterWorkspace: React.FC = () => {
                       key={cat.category}
                       onClick={() => {
                         setActiveCategory(cat.category);
+                        setGearBrandFilter('all');
+                        setGearSearch('');
                         if (cat.category === 'helmet' || cat.category === 'goggles') {
                           triggerCameraPreset('head');
                         } else if (
@@ -825,65 +910,178 @@ export const OutfitterWorkspace: React.FC = () => {
                   );
                 })}
               </div>
+
+              {/* Search Input + Brand Pill Filter */}
+              <div className="relative flex items-center">
+                <Search className="w-3.5 h-3.5 text-[#f4f7fb]/40 absolute left-2.5 pointer-events-none" />
+                <input
+                  type="text"
+                  value={gearSearch}
+                  onChange={(e) => setGearSearch(e.target.value)}
+                  placeholder="搜索品牌 / 型号 / 配色 / 工艺版型..."
+                  className="w-full min-w-0 pl-8 pr-7 py-1.5 rounded-xl bg-white/[0.05] border border-white/10 focus:border-[#ffd08a]/65 focus:outline-none text-[11px] sm:text-xs text-[#f4f7fb] placeholder:text-[#f4f7fb]/35 transition"
+                />
+                {gearSearch && (
+                  <button
+                    type="button"
+                    onClick={() => setGearSearch('')}
+                    aria-label="清除搜索"
+                    className="absolute right-2 p-0.5 rounded-full text-[#f4f7fb]/45 hover:text-[#f4f7fb]"
+                  >
+                    <X className="w-3 h-3" />
+                  </button>
+                )}
+              </div>
+
+              <div className="flex items-center gap-1 overflow-x-auto no-scrollbar pb-0.5">
+                <button
+                  type="button"
+                  onClick={() => setGearBrandFilter('all')}
+                  className={`px-2 py-0.5 rounded-full text-[10px] font-medium border shrink-0 transition ${
+                    effectiveBrandFilter === 'all'
+                      ? 'border-[#ffd08a]/80 bg-[#ffd08a]/15 text-[#ffd08a]'
+                      : 'border-white/10 bg-white/[0.03] text-[#f4f7fb]/60 hover:text-[#f4f7fb]'
+                  }`}
+                >
+                  全部品牌 ({categoryItems.length})
+                </button>
+                {categoryBrands.map((b) => {
+                  const active = effectiveBrandFilter === b.brand;
+                  return (
+                    <button
+                      key={b.brand}
+                      type="button"
+                      onClick={() => setGearBrandFilter(active ? 'all' : b.brand)}
+                      className={`px-2 py-0.5 rounded-full text-[10px] font-medium border shrink-0 transition ${
+                        active
+                          ? 'border-[#ffd08a]/80 bg-[#ffd08a]/15 text-[#ffd08a]'
+                          : 'border-white/10 bg-white/[0.03] text-[#f4f7fb]/65 hover:border-white/25'
+                      }`}
+                    >
+                      {b.brand} · {b.count}
+                    </button>
+                  );
+                })}
+              </div>
             </div>
 
             <div className="flex-1 overflow-y-auto p-3 sm:p-4 space-y-2.5">
-              {categoryItems.map((item) => {
-                const isSelected = getEquippedIdForCategory(item.category) === item.id;
-                return (
+              {filteredGearItems.length === 0 ? (
+                <div className="py-8 text-center space-y-2">
+                  <p className="text-xs text-[#f4f7fb]/55">未找到匹配的装备，试试切换品牌或清空关键词。</p>
                   <button
-                    key={item.id}
-                    onClick={() => selectGear(item.category, item.id)}
-                    className={`w-full text-left p-2.5 sm:p-3 rounded-2xl border transition-all ${
-                      isSelected
-                        ? 'bg-[#ffd08a]/10 border-[#ffd08a]/75 shadow-[0_0_16px_rgba(255,208,138,0.12)]'
-                        : 'bg-white/[0.03] border-white/10 hover:border-white/25'
-                    }`}
+                    type="button"
+                    onClick={() => {
+                      setGearBrandFilter('all');
+                      setGearSearch('');
+                    }}
+                    className="px-3 py-1 rounded-full text-[11px] border border-[#ffd08a]/65 text-[#ffd08a] bg-[#ffd08a]/10"
                   >
-                    <div className="flex items-start justify-between gap-2">
-                      <div className="flex items-center gap-2.5 min-w-0">
-                        <div className="w-10 h-10 rounded-xl border border-white/15 shrink-0 overflow-hidden flex flex-col">
-                          <div
-                            className="flex-1"
-                            style={{ backgroundColor: item.visual.primaryColor }}
-                          />
-                          <div
-                            className="h-3"
-                            style={{
-                              backgroundColor:
-                                item.visual.secondaryColor ?? item.visual.accentColor ?? '#1e293b',
-                            }}
-                          />
-                        </div>
-                        <div className="min-w-0">
-                          <div className="flex items-center gap-1.5">
-                            <span className="text-xs font-display font-semibold text-[#ffd08a]">
-                              {item.brand}
-                            </span>
-                            <span className="text-[10px] px-1.5 py-0.5 rounded bg-white/[0.06] text-[#f4f7fb]/55">
-                              {item.brandCountry}
-                            </span>
-                            {isSelected && (
-                              <span className="text-[10px] px-1.5 py-0.5 rounded bg-[#ffd08a] text-[#05080d] font-semibold">
-                                已穿戴
-                              </span>
+                    显示本类全部 {categoryItems.length} 款
+                  </button>
+                </div>
+              ) : (
+                filteredGearItems.map((item) => {
+                  const isSelected = getEquippedIdForCategory(item.category) === item.id;
+                  const silLabel = item.visual.silhouette
+                    ? SILHOUETTE_LABELS[item.visual.silhouette]
+                    : undefined;
+                  const metaTags: string[] = [];
+                  if (silLabel) metaTags.push(silLabel);
+                  if (item.visual.lensSpec) {
+                    metaTags.push(`VLT ${item.visual.lensSpec.vltPercent}%`);
+                  } else if (item.specs.waterproofRating) {
+                    metaTags.push(item.specs.waterproofRating.split(' ')[0]);
+                  } else if (item.specs.flexRating !== undefined) {
+                    metaTags.push(`硬度 ${item.specs.flexRating}/10`);
+                  }
+                  if (item.specs.craftDetails?.[0]) {
+                    metaTags.push(item.specs.craftDetails[0]);
+                  }
+
+                  return (
+                    <button
+                      key={item.id}
+                      onClick={() => {
+                        selectGear(item.category, item.id);
+                        if (item.category === 'helmet') {
+                          setHeadwearMode('helmet');
+                        }
+                      }}
+                      className={`w-full text-left p-2.5 sm:p-3 rounded-2xl border transition-all ${
+                        isSelected
+                          ? 'bg-[#ffd08a]/10 border-[#ffd08a]/75 shadow-[0_0_16px_rgba(255,208,138,0.12)]'
+                          : 'bg-white/[0.03] border-white/10 hover:border-white/25'
+                      }`}
+                    >
+                      <div className="flex items-start justify-between gap-2">
+                        <div className="flex items-center gap-2.5 min-w-0">
+                          <div className="w-10 h-10 rounded-xl border border-white/15 shrink-0 overflow-hidden flex relative">
+                            <div className="flex-1 flex flex-col">
+                              <div
+                                className="flex-1"
+                                style={{ backgroundColor: item.visual.primaryColor }}
+                              />
+                              <div
+                                className="h-3"
+                                style={{
+                                  backgroundColor:
+                                    item.visual.secondaryColor ?? item.visual.accentColor ?? '#1e293b',
+                                }}
+                              />
+                            </div>
+                            {item.visual.accentColor && (
+                              <div
+                                className="w-1.5 h-full"
+                                style={{ backgroundColor: item.visual.accentColor }}
+                              />
                             )}
                           </div>
-                          <div className="text-sm font-medium text-[#f4f7fb] truncate mt-0.5">
-                            {item.model}
+                          <div className="min-w-0">
+                            <div className="flex items-center gap-1.5 flex-wrap">
+                              <span className="text-xs font-display font-semibold text-[#ffd08a]">
+                                {item.brand}
+                              </span>
+                              <span className="text-[10px] px-1.5 py-0.5 rounded bg-white/[0.06] text-[#f4f7fb]/55">
+                                {item.brandCountry}
+                              </span>
+                              {isSelected && (
+                                <span className="text-[10px] px-1.5 py-0.5 rounded bg-[#ffd08a] text-[#05080d] font-semibold">
+                                  已穿戴
+                                </span>
+                              )}
+                            </div>
+                            <div className="text-sm font-medium text-[#f4f7fb] truncate mt-0.5">
+                              {item.model}
+                            </div>
+                            <div className="text-[10px] text-[#f4f7fb]/45 truncate">
+                              {item.visual.colorwayName}
+                            </div>
                           </div>
                         </div>
+                        <div className="text-xs font-display font-semibold text-[#ffd08a] shrink-0">
+                          {formatPriceCny(item.referencePriceCny)}
+                        </div>
                       </div>
-                      <div className="text-xs font-display font-semibold text-[#ffd08a] shrink-0">
-                        {formatPriceCny(item.referencePriceCny)}
-                      </div>
-                    </div>
-                    <p className="text-xs text-[#f4f7fb]/55 mt-1.5 leading-relaxed">
-                      {item.description}
-                    </p>
-                  </button>
-                );
-              })}
+                      {metaTags.length > 0 && (
+                        <div className="flex flex-wrap gap-1 mt-2">
+                          {metaTags.slice(0, 3).map((tag) => (
+                            <span
+                              key={tag}
+                              className="text-[10px] px-1.5 py-0.5 rounded-md bg-white/[0.05] border border-white/10 text-[#f4f7fb]/75"
+                            >
+                              {tag}
+                            </span>
+                          ))}
+                        </div>
+                      )}
+                      <p className="text-xs text-[#f4f7fb]/55 mt-1.5 leading-relaxed">
+                        {item.description}
+                      </p>
+                    </button>
+                  );
+                })
+              )}
             </div>
           </div>
         )}

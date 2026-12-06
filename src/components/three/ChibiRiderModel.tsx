@@ -7,9 +7,16 @@ import { getGearById } from '../../data/catalog';
 import { getChibiFaceTexture } from '../../three/chibiTextures';
 import {
   getBoardTopsheetTexture,
-  getGoggleLensTexture,
   getJacketTexture,
 } from '../../three/gearTextures';
+import { getSkiGeometry, getSnowboardGeometry } from '../../three/gearGeometries';
+import {
+  CraftedGogglesMesh,
+  CraftedHelmetMesh,
+  CraftedSkiBindingMesh,
+  CraftedSkiPoleMesh,
+  CraftedSnowboardBindingMesh,
+} from './CraftedGearMeshes';
 
 interface ChibiRiderModelProps {
   profile: RiderProfile;
@@ -93,158 +100,6 @@ function createChibiTorsoGeometry(
   geo.computeVertexNormals();
   return geo;
 }
-
-/** Rounded twin-tip snowboard geometry */
-function createSnowboardGeometry(length: number, width: number): THREE.ExtrudeGeometry {
-  const shape = new THREE.Shape();
-  const halfW = width / 2;
-  const waistW = halfW * 0.86;
-  const straightHalf = length * 0.34;
-  const tipRadius = halfW;
-
-  shape.moveTo(-waistW, 0);
-  shape.quadraticCurveTo(-halfW, straightHalf * 0.65, -halfW, straightHalf);
-  shape.absarc(0, straightHalf, tipRadius, Math.PI, 0, true);
-  shape.quadraticCurveTo(halfW, straightHalf * 0.65, waistW, 0);
-  shape.quadraticCurveTo(halfW, -straightHalf * 0.65, halfW, -straightHalf);
-  shape.absarc(0, -straightHalf, tipRadius, 0, Math.PI, true);
-  shape.quadraticCurveTo(-halfW, -straightHalf * 0.65, -waistW, 0);
-
-  const geo = new THREE.ExtrudeGeometry(shape, {
-    depth: 0.018,
-    bevelEnabled: true,
-    bevelThickness: 0.006,
-    bevelSize: 0.006,
-    bevelSegments: 2,
-  });
-  geo.center();
-  geo.rotateX(-Math.PI / 2);
-
-  const pos = geo.attributes.position;
-  for (let i = 0; i < pos.count; i++) {
-    const z = pos.getZ(i);
-    const absZ = Math.abs(z);
-    if (absZ > length * 0.32) {
-      const t = (absZ - length * 0.32) / (length * 0.18);
-      pos.setY(i, pos.getY(i) + t * t * 0.048);
-    }
-  }
-  geo.computeVertexNormals();
-  return geo;
-}
-
-/** Rounded alpine ski geometry */
-function createSkiGeometry(length: number, width: number): THREE.ExtrudeGeometry {
-  const shape = new THREE.Shape();
-  const halfW = width / 2;
-  const waistW = halfW * 0.82;
-  const halfL = length / 2;
-
-  shape.moveTo(-waistW, 0);
-  shape.quadraticCurveTo(-halfW, halfL * 0.55, -halfW, halfL * 0.85);
-  shape.quadraticCurveTo(-halfW * 0.8, halfL, 0, halfL + 0.06);
-  shape.quadraticCurveTo(halfW * 0.8, halfL, halfW, halfL * 0.85);
-  shape.quadraticCurveTo(halfW, halfL * 0.55, waistW, 0);
-  shape.quadraticCurveTo(halfW, -halfL * 0.6, halfW * 0.9, -halfL * 0.92);
-  shape.quadraticCurveTo(0, -halfL - 0.02, -halfW * 0.9, -halfL * 0.92);
-  shape.quadraticCurveTo(-halfW, -halfL * 0.6, -waistW, 0);
-
-  const geo = new THREE.ExtrudeGeometry(shape, {
-    depth: 0.015,
-    bevelEnabled: true,
-    bevelThickness: 0.004,
-    bevelSize: 0.004,
-    bevelSegments: 2,
-  });
-  geo.center();
-  geo.rotateX(-Math.PI / 2);
-
-  const pos = geo.attributes.position;
-  for (let i = 0; i < pos.count; i++) {
-    const z = pos.getZ(i);
-    if (z > length * 0.36) {
-      const t = (z - length * 0.36) / (length * 0.16);
-      pos.setY(i, pos.getY(i) + t * t * 0.065);
-    }
-  }
-  geo.computeVertexNormals();
-  return geo;
-}
-
-const SnowboardBindingMesh: React.FC<{
-  item?: GearItem;
-  position: [number, number, number];
-  rotationY: number;
-}> = ({ item, position, rotationY }) => {
-  const primary = item?.visual.primaryColor ?? '#1a1b1e';
-  const secondary = item?.visual.secondaryColor ?? '#475569';
-  const accent = item?.visual.accentColor ?? '#f8fafc';
-  const isStepOn = item?.id.includes('stepon');
-
-  return (
-    <group position={position} rotation={[0, rotationY, 0]}>
-      <mesh position={[0, 0.016, 0]} castShadow>
-        <boxGeometry args={[0.135, 0.022, 0.23]} />
-        <meshStandardMaterial color={primary} roughness={0.4} metalness={0.22} />
-      </mesh>
-      <mesh position={[0, 0.115, -0.105]} rotation={[-0.18, 0, 0]} castShadow>
-        <boxGeometry args={[0.125, 0.185, 0.02]} />
-        <meshStandardMaterial color={primary} roughness={0.35} metalness={0.18} />
-      </mesh>
-      <mesh position={[0, 0.15, -0.12]} rotation={[-0.18, 0, 0]}>
-        <boxGeometry args={[0.084, 0.044, 0.01]} />
-        <meshStandardMaterial color={secondary} roughness={0.32} />
-      </mesh>
-      <mesh position={[0, 0.048, -0.088]} castShadow>
-        <boxGeometry args={[0.14, 0.048, 0.036]} />
-        <meshStandardMaterial color={secondary} roughness={0.28} metalness={0.5} />
-      </mesh>
-      {!isStepOn && (
-        <>
-          <mesh position={[0, 0.09, 0.01]} rotation={[0.25, 0, 0]} castShadow>
-            <boxGeometry args={[0.145, 0.034, 0.056]} />
-            <meshStandardMaterial color={secondary} roughness={0.48} />
-          </mesh>
-          <mesh position={[0, 0.052, 0.088]} castShadow>
-            <boxGeometry args={[0.138, 0.028, 0.04]} />
-            <meshStandardMaterial color={accent} roughness={0.45} />
-          </mesh>
-        </>
-      )}
-    </group>
-  );
-};
-
-const SkiPoleMesh: React.FC<{ item?: GearItem; length: number }> = ({ item, length }) => {
-  const primary = item?.visual.primaryColor ?? '#ef4444';
-  const secondary = item?.visual.secondaryColor ?? '#18181b';
-  const accent = item?.visual.accentColor ?? '#fde047';
-
-  return (
-    <group>
-      <mesh position={[0, 0, 0]} castShadow>
-        <cylinderGeometry args={[0.018, 0.015, 0.13, 12]} />
-        <meshStandardMaterial color={secondary} roughness={0.7} />
-      </mesh>
-      <mesh position={[0, 0.028, 0.02]}>
-        <boxGeometry args={[0.018, 0.055, 0.024]} />
-        <meshStandardMaterial color={accent} roughness={0.4} />
-      </mesh>
-      <mesh position={[0, -length / 2, 0]} castShadow>
-        <cylinderGeometry args={[0.0085, 0.006, length, 10]} />
-        <meshStandardMaterial color={primary} roughness={0.26} metalness={0.68} />
-      </mesh>
-      <mesh position={[0, -length * 0.72, 0]}>
-        <cylinderGeometry args={[0.0095, 0.009, 0.11, 10]} />
-        <meshStandardMaterial color={accent} roughness={0.3} metalness={0.4} />
-      </mesh>
-      <mesh position={[0, -length + 0.06, 0]} castShadow>
-        <cylinderGeometry args={[0.042, 0.048, 0.01, 16]} />
-        <meshStandardMaterial color={secondary} roughness={0.55} />
-      </mesh>
-    </group>
-  );
-};
 
 /** 3D Sculpted Chibi Hair Component covering all 16 styles cleanly under hats/helmets */
 const ChibiHairMesh: React.FC<{
@@ -461,7 +316,6 @@ export const ChibiRiderModel: React.FC<ChibiRiderModelProps> = ({
   const jacketTex = useMemo(() => (jacket ? getJacketTexture(jacket) : null), [jacket]);
   const sbTex = useMemo(() => (snowboard ? getBoardTopsheetTexture(snowboard) : null), [snowboard]);
   const skiTex = useMemo(() => (skis ? getBoardTopsheetTexture(skis) : null), [skis]);
-  const goggleTex = useMemo(() => (goggles ? getGoggleLensTexture(goggles) : null), [goggles]);
 
   const headGeo = useMemo(() => createChibiHeadGeometry(headR), [headR]);
   const torsoGeo = useMemo(() => createChibiTorsoGeometry(0.39, shoulderScale), [shoulderScale]);
@@ -471,12 +325,12 @@ export const ChibiRiderModel: React.FC<ChibiRiderModelProps> = ({
   const poleLength = Math.max(0.84, Math.min(1.16, (profile.heightCm * 0.62) / 100));
 
   const sbGeometry = useMemo(
-    () => createSnowboardGeometry(snowboardLength, 0.255),
-    [snowboardLength]
+    () => getSnowboardGeometry(snowboard?.visual.silhouette, snowboardLength, 0.255),
+    [snowboard?.visual.silhouette, snowboardLength]
   );
   const skiGeometry = useMemo(
-    () => createSkiGeometry(skiLength, 0.11),
-    [skiLength]
+    () => getSkiGeometry(skis?.visual.silhouette, skiLength, 0.11),
+    [skis?.visual.silhouette, skiLength]
   );
 
   useFrame((state) => {
@@ -519,12 +373,9 @@ export const ChibiRiderModel: React.FC<ChibiRiderModelProps> = ({
 
   const jacketFinish = getFinishParams(jacket?.visual.finish);
   const pantsFinish = getFinishParams(pants?.visual.finish);
-  const helmetFinish = getFinishParams(helmet?.visual.finish);
   const bootFinish = getFinishParams(activeBoots?.visual.finish);
 
   const pantsPrimary = pants?.visual.primaryColor ?? '#1a1c1f';
-  const helmetPrimary = helmet?.visual.primaryColor ?? '#F4F5F7';
-  const helmetAccent = helmet?.visual.secondaryColor ?? '#2f343a';
   const bootPrimary = activeBoots?.visual.primaryColor ?? '#1a1c1f';
   const bootSecondary = activeBoots?.visual.secondaryColor ?? '#333840';
   const bootAccent = activeBoots?.visual.accentColor ?? '#a87c4f';
@@ -541,21 +392,26 @@ export const ChibiRiderModel: React.FC<ChibiRiderModelProps> = ({
         {/* ====== SNOWBOARD UNDER FEET ====== */}
         {isSnowboard && !holdingGear && (
           <group position={[0, 0.024, 0]} rotation={[0, boardYaw, 0]}>
-            <mesh geometry={sbGeometry} castShadow receiveShadow>
+            <mesh
+              geometry={sbGeometry}
+              rotation={[0, profile.stance === 'goofy' ? 0 : Math.PI, 0]}
+              castShadow
+              receiveShadow
+            >
               <meshPhysicalMaterial
                 map={sbTex ?? undefined}
                 roughness={0.22}
                 metalness={0.1}
-                clearcoat={0.72}
-                clearcoatRoughness={0.18}
+                clearcoat={0.78}
+                clearcoatRoughness={0.15}
               />
             </mesh>
-            <SnowboardBindingMesh
+            <CraftedSnowboardBindingMesh
               item={bindings}
               position={[0, 0.012, 0.2 * stanceSign]}
               rotationY={Math.PI / 2 + 0.22 * stanceSign}
             />
-            <SnowboardBindingMesh
+            <CraftedSnowboardBindingMesh
               item={bindings}
               position={[0, 0.012, -0.2 * stanceSign]}
               rotationY={Math.PI / 2 - 0.15 * stanceSign}
@@ -576,26 +432,25 @@ export const ChibiRiderModel: React.FC<ChibiRiderModelProps> = ({
                 position={[xPos + side * wedgeFactor * 0.05, 0, 0]}
                 rotation={[0, wedgeYaw, skiRoll]}
               >
-                <mesh geometry={skiGeometry} castShadow receiveShadow>
+                <mesh
+                  geometry={skiGeometry}
+                  rotation={[0, Math.PI, 0]}
+                  castShadow
+                  receiveShadow
+                >
                   <meshPhysicalMaterial
                     map={skiTex ?? undefined}
                     roughness={0.2}
                     metalness={0.16}
-                    clearcoat={0.72}
+                    clearcoat={0.78}
                   />
                 </mesh>
-                <mesh position={[0, 0.025, -0.02]} castShadow>
-                  <boxGeometry args={[0.068, 0.034, 0.28]} />
-                  <meshStandardMaterial color="#18181b" roughness={0.35} metalness={0.5} />
-                </mesh>
-                <mesh position={[0, 0.038, 0.095]}>
-                  <boxGeometry args={[0.052, 0.026, 0.07]} />
-                  <meshStandardMaterial
-                    color={skis?.visual.accentColor ?? '#ffffff'}
-                    roughness={0.3}
-                    metalness={0.4}
+                <group rotation={[0, Math.PI, 0]}>
+                  <CraftedSkiBindingMesh
+                    accentColor={skis?.visual.accentColor ?? '#ef4444'}
+                    position={[0, 0.016, 0]}
                   />
-                </mesh>
+                </group>
               </group>
               );
             })}
@@ -633,15 +488,34 @@ export const ChibiRiderModel: React.FC<ChibiRiderModelProps> = ({
                     />
                   </mesh>
                   {isSnowboard ? (
-                    <mesh position={[0, 0.082, 0.042]} rotation={[Math.PI / 2, 0, 0]}>
-                      <cylinderGeometry args={[0.017, 0.017, 0.017, 14]} />
-                      <meshStandardMaterial color={bootSecondary} roughness={0.28} metalness={0.65} />
-                    </mesh>
+                    activeBoots?.visual.silhouette === 'classic_lace' ||
+                    activeBoots?.visual.silhouette === 'speed_lace' ? (
+                      [0.035, 0.068, 0.098].map((ly, li) => (
+                        <mesh key={li} position={[0, ly, 0.048]} rotation={[0.1, 0, li % 2 === 0 ? 0.25 : -0.25]}>
+                          <boxGeometry args={[0.048, 0.008, 0.012]} />
+                          <meshStandardMaterial color={bootAccent} roughness={0.65} />
+                        </mesh>
+                      ))
+                    ) : (
+                      <>
+                        <mesh position={[0, 0.088, 0.044]} rotation={[Math.PI / 2, 0, 0]}>
+                          <cylinderGeometry args={[0.017, 0.017, 0.016, 14]} />
+                          <meshStandardMaterial color={bootAccent} roughness={0.26} metalness={0.75} />
+                        </mesh>
+                        <mesh position={[side * 0.052, 0.056, 0.012]} rotation={[0, 0, Math.PI / 2]}>
+                          <cylinderGeometry args={[0.015, 0.015, 0.015, 14]} />
+                          <meshStandardMaterial color={bootAccent} roughness={0.26} metalness={0.75} />
+                        </mesh>
+                      </>
+                    )
                   ) : (
-                    [0.02, 0.06, 0.102].map((by, bi) => (
+                    (activeBoots?.visual.silhouette === 'cabrio_3buckle'
+                      ? [0.018, 0.062, 0.105]
+                      : [0.005, 0.038, 0.072, 0.108]
+                    ).map((by, bi) => (
                       <mesh key={bi} position={[side * 0.046, by, 0.016]}>
-                        <boxGeometry args={[0.022, 0.014, 0.046]} />
-                        <meshStandardMaterial color={bootSecondary} roughness={0.22} metalness={0.82} />
+                        <boxGeometry args={[0.022, 0.012, 0.044]} />
+                        <meshStandardMaterial color={bootAccent} roughness={0.22} metalness={0.85} />
                       </mesh>
                     ))
                   )}
@@ -932,113 +806,31 @@ export const ChibiRiderModel: React.FC<ChibiRiderModelProps> = ({
                   )}
                 </group>
               ) : (
-                /* ====== REAL BRAND CHIBI SKI HELMET ====== */
-                <group position={[0, 0.068, -0.008]}>
-                  <mesh scale={[1.07, 0.94, 1.05]} castShadow>
-                    <sphereGeometry args={[headR * 1.08, 28, 22, 0, Math.PI * 2, 0, Math.PI * 0.58]} />
-                    <meshPhysicalMaterial
-                      color={helmetPrimary}
-                      roughness={helmetFinish.roughness}
-                      metalness={helmetFinish.metalness}
-                      clearcoat={0.35}
-                    />
-                  </mesh>
-                  {/* Contrast edge trim ring so light helmets pop cleanly against bright sky */}
-                  <mesh position={[0, -0.015, 0]} rotation={[Math.PI / 2 - 0.14, 0, 0]}>
-                    <torusGeometry args={[headR * 1.07, 0.01, 10, 32]} />
-                    <meshStandardMaterial color={helmetAccent} roughness={0.45} />
-                  </mesh>
-                  {[-1, 1].map((side) => (
-                    <mesh
-                      key={side}
-                      position={[side * (headR * 1.04), -0.075, -0.015]}
-                      scale={[0.52, 1.08, 0.9]}
-                      castShadow
-                    >
-                      <sphereGeometry args={[0.055, 14, 12]} />
-                      <meshStandardMaterial color="#181a1f" roughness={0.85} />
-                    </mesh>
-                  ))}
-                  <mesh position={[0, 0.062, headR * 1.01]} rotation={[0.25, 0, 0]} castShadow>
-                    <boxGeometry args={[0.17, 0.018, 0.052]} />
-                    <meshStandardMaterial color={helmetAccent} roughness={helmetFinish.roughness} />
-                  </mesh>
-                  <mesh position={[0, headR * 0.94, 0.015]}>
-                    <boxGeometry args={[0.055, 0.016, 0.14]} />
-                    <meshStandardMaterial color={helmetAccent} roughness={0.38} />
-                  </mesh>
+                /* ====== CRAFTED MULTI-SILHOUETTE SKI HELMET ====== */
+                <group position={[0, 0.074, -0.008]}>
+                  <CraftedHelmetMesh item={helmet} scale={headR / 0.142} facingSign={1} />
                 </group>
               )}
 
-              {/* ====== DUAL-POSITION REAL BRAND SKI GOGGLES (CENTERED STRICTLY AT +Z) ====== */}
-              <group
-                position={[
-                  0,
-                  goggleOnEyes ? -0.008 : 0.145,
-                  goggleOnEyes ? 0.008 : 0.024,
-                ]}
-                rotation={[goggleOnEyes ? 0 : -0.44, 0, 0]}
-              >
-                {/* Horizontal Elastic Brand Strap around head/helmet */}
-                <mesh>
-                  <cylinderGeometry
-                    args={[
-                      headR * (showHelmet ? 1.12 : 1.06),
-                      headR * (showHelmet ? 1.12 : 1.06),
-                      0.048,
-                      32,
-                      1,
-                      true,
-                    ]}
+              {/* ====== DUAL-POSITION CRAFTED IRIDESCENT GOGGLES ====== */}
+              {!(showHelmet && helmet?.visual.silhouette === 'visor_shield' && goggleOnEyes) && (
+                <group
+                  position={[
+                    0,
+                    goggleOnEyes ? -0.008 : 0.145,
+                    goggleOnEyes ? 0.008 : 0.024,
+                  ]}
+                >
+                  <CraftedGogglesMesh
+                    item={goggles}
+                    inHelmet={showHelmet}
+                    onEyes={goggleOnEyes}
+                    strapRadius={headR * 1.02}
+                    lensScale={headR / 0.122}
+                    facingSign={1}
                   />
-                  <meshStandardMaterial
-                    color={goggles?.visual.primaryColor ?? '#181a1d'}
-                    roughness={0.85}
-                    side={THREE.DoubleSide}
-                  />
-                </mesh>
-
-                {/* Goggle Frame Backing (phiStart = PI/2 - arc/2 -> centered at +Z!) */}
-                <mesh position={[0, 0, headR * 0.62]} scale={[1.22, 0.65, 0.7]} castShadow>
-                  <sphereGeometry
-                    args={[
-                      headR * 0.68,
-                      24,
-                      16,
-                      Math.PI * 0.08,
-                      Math.PI * 0.84,
-                      Math.PI * 0.22,
-                      Math.PI * 0.56,
-                    ]}
-                  />
-                  <meshStandardMaterial
-                    color={goggles?.visual.primaryColor ?? '#181a1d'}
-                    roughness={0.48}
-                  />
-                </mesh>
-
-                {/* Mirror Iridium Clearcoat Lens (centered at +Z!) */}
-                <mesh position={[0, 0, headR * 0.66]} scale={[1.2, 0.6, 0.66]} castShadow>
-                  <sphereGeometry
-                    args={[
-                      headR * 0.69,
-                      24,
-                      18,
-                      Math.PI * 0.11,
-                      Math.PI * 0.78,
-                      Math.PI * 0.25,
-                      Math.PI * 0.5,
-                    ]}
-                  />
-                  <meshPhysicalMaterial
-                    map={goggleTex ?? undefined}
-                    roughness={0.07}
-                    metalness={0.86}
-                    clearcoat={1}
-                    clearcoatRoughness={0.05}
-                  />
-                </mesh>
-              </group>
+                </group>
+              )}
             </group>
 
             {/* === PLUMP ARMS & CUTE SKI MITTENS === */}
@@ -1105,7 +897,7 @@ export const ChibiRiderModel: React.FC<ChibiRiderModelProps> = ({
 
                     {!isSnowboard && !holdingGear && (
                       <group position={[0, -0.175, 0.02]} rotation={[0.72, 0, -side * 0.15]}>
-                        <SkiPoleMesh item={skiPoles} length={poleLength} />
+                        <CraftedSkiPoleMesh item={skiPoles} length={poleLength} />
                       </group>
                     )}
                   </group>
@@ -1117,20 +909,25 @@ export const ChibiRiderModel: React.FC<ChibiRiderModelProps> = ({
           {/* ====== HOLDING GEAR POSE ====== */}
           {holdingGear && isSnowboard && (
             <group position={[0.35, snowboardLength * 0.48, 0.1]} rotation={[Math.PI / 2, -0.16, -0.1]}>
-              <mesh geometry={sbGeometry} castShadow receiveShadow>
+              <mesh
+                geometry={sbGeometry}
+                rotation={[0, profile.stance === 'goofy' ? 0 : Math.PI, 0]}
+                castShadow
+                receiveShadow
+              >
                 <meshPhysicalMaterial
                   map={sbTex ?? undefined}
                   roughness={0.22}
                   metalness={0.1}
-                  clearcoat={0.72}
+                  clearcoat={0.78}
                 />
               </mesh>
-              <SnowboardBindingMesh
+              <CraftedSnowboardBindingMesh
                 item={bindings}
                 position={[0, 0.014, 0.2]}
                 rotationY={Math.PI / 2 + 0.2}
               />
-              <SnowboardBindingMesh
+              <CraftedSnowboardBindingMesh
                 item={bindings}
                 position={[0, 0.014, -0.2]}
                 rotationY={Math.PI / 2 - 0.15}
@@ -1141,17 +938,24 @@ export const ChibiRiderModel: React.FC<ChibiRiderModelProps> = ({
           {holdingGear && !isSnowboard && (
             <group position={[0.33, skiLength * 0.48, 0.1]} rotation={[Math.PI / 2, -0.14, -0.08]}>
               {[-0.058, 0.058].map((sx, idx) => (
-                <mesh key={idx} position={[sx, 0, 0]} geometry={skiGeometry} castShadow receiveShadow>
+                <mesh
+                  key={idx}
+                  position={[sx, 0, 0]}
+                  geometry={skiGeometry}
+                  rotation={[0, Math.PI, 0]}
+                  castShadow
+                  receiveShadow
+                >
                   <meshPhysicalMaterial
                     map={skiTex ?? undefined}
                     roughness={0.2}
                     metalness={0.16}
-                    clearcoat={0.72}
+                    clearcoat={0.78}
                   />
                 </mesh>
               ))}
               <group position={[0.14, 0.02, -0.18]} rotation={[-Math.PI / 2, 0, 0]}>
-                <SkiPoleMesh item={skiPoles} length={poleLength} />
+                <CraftedSkiPoleMesh item={skiPoles} length={poleLength} />
               </group>
             </group>
           )}

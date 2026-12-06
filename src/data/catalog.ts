@@ -21,6 +21,53 @@ export function getGearByCategory(category: GearCategory): GearItem[] {
   return gearCatalog.items.filter((item) => item.category === category);
 }
 
+export function getBrandsForCategory(
+  category: GearCategory
+): { brand: string; country: string; count: number }[] {
+  const map = new Map<string, { brand: string; country: string; count: number }>();
+  for (const item of gearCatalog.items) {
+    if (item.category !== category) continue;
+    const prev = map.get(item.brand);
+    if (prev) {
+      prev.count += 1;
+    } else {
+      map.set(item.brand, { brand: item.brand, country: item.brandCountry, count: 1 });
+    }
+  }
+  return Array.from(map.values()).sort((a, b) =>
+    b.count !== a.count ? b.count - a.count : a.brand.localeCompare(b.brand)
+  );
+}
+
+export function getCatalogStats(): {
+  totalItems: number;
+  totalBrands: number;
+  byCategory: Record<string, { count: number; brands: number }>;
+} {
+  const allBrands = new Set<string>();
+  const catBrands = new Map<string, Set<string>>();
+  const catCounts = new Map<string, number>();
+  for (const item of gearCatalog.items) {
+    allBrands.add(item.brand);
+    catCounts.set(item.category, (catCounts.get(item.category) ?? 0) + 1);
+    let set = catBrands.get(item.category);
+    if (!set) {
+      set = new Set<string>();
+      catBrands.set(item.category, set);
+    }
+    set.add(item.brand);
+  }
+  const byCategory: Record<string, { count: number; brands: number }> = {};
+  for (const [cat, count] of catCounts.entries()) {
+    byCategory[cat] = { count, brands: catBrands.get(cat)?.size ?? 0 };
+  }
+  return {
+    totalItems: gearCatalog.items.length,
+    totalBrands: allBrands.size,
+    byCategory,
+  };
+}
+
 export function getGearById(id?: string): GearItem | undefined {
   if (!id) return undefined;
   return gearById[id];

@@ -5,6 +5,7 @@ import type { ChibiAppearance, RiderProfile } from '../../types';
 import { getGearById } from '../../data/catalog';
 import { getCharacterById } from '../../data/characters';
 import { getBoardTopsheetTexture } from '../../three/gearTextures';
+import { getSkiGeometry, getSnowboardGeometry } from '../../three/gearGeometries';
 import { loadRealisticRiderAsset, type LoadedRiderAsset } from '../../three/alpine/riderLoader';
 import {
   BONES,
@@ -14,6 +15,54 @@ import {
   type SolvedRig,
 } from '../../three/alpine/skierSolver';
 import { ChibiRiderModel } from './ChibiRiderModel';
+import {
+  CraftedGogglesMesh,
+  CraftedHelmetMesh,
+  CraftedSkiBindingMesh,
+  CraftedSkiPoleMesh,
+  CraftedSnowboardBindingMesh,
+} from './CraftedGearMeshes';
+
+function jacketPatternToInt(pattern?: string): number {
+  switch (pattern) {
+    case 'baffle_quilt':
+      return 2;
+    case 'camo':
+    case 'topographic':
+      return 3;
+    case 'chevron_alpine':
+    case 'racing_stripe':
+      return 4;
+    case 'gradient_aurora':
+    case 'carbon_weave':
+      return 5;
+    case 'colorblock':
+    case 'geometric_art':
+      return 1;
+    default:
+      return 0;
+  }
+}
+
+function jacketFinishRoughness(finish?: string): number {
+  switch (finish) {
+    case 'glossy':
+    case 'metallic':
+      return 0.24;
+    case 'satin':
+      return 0.42;
+    case 'goretex_shell':
+      return 0.62;
+    default:
+      return 0.78;
+  }
+}
+
+function pantsBaggyFactor(silhouette?: string, id?: string): number {
+  if (silhouette === 'baggy_cargo' || id?.includes('baggy')) return 1.0;
+  if (silhouette === 'alpine_tailored') return -0.25;
+  return 0.0;
+}
 
 export interface RealisticRiderModelProps {
   profile: RiderProfile;
@@ -463,19 +512,26 @@ export const RealisticRiderModel: React.FC<RealisticRiderModelProps> = ({
       ? profile.loadout.snowboardId
       : profile.loadout.skisId
   );
+  const bindingsGear = getGearById(profile.loadout.snowboardBindingsId);
+  const sbBootsGear = getGearById(profile.loadout.snowboardBootsId);
+  const skiBootsGear = getGearById(profile.loadout.skiBootsId);
+  const bootGear = profile.discipline === 'snowboard' ? sbBootsGear : skiBootsGear;
   const polesGear = getGearById(profile.loadout.skiPolesId);
 
   const jacketColorHex = jacketGear?.visual.primaryColor ?? '#f24b0a';
+  const jacketSecColorHex = jacketGear?.visual.secondaryColor ?? jacketColorHex;
   const accentColorHex = jacketGear?.visual.accentColor ?? jacketGear?.visual.secondaryColor ?? '#1d4ed8';
   const pantsColorHex = pantsGear?.visual.primaryColor ?? '#1e293b';
-  const helmetColorHex = helmetGear?.visual.primaryColor ?? '#f8fafc';
-  const helmetAccentHex = helmetGear?.visual.accentColor ?? helmetGear?.visual.secondaryColor ?? '#f59e0b';
+  const pantsSecColorHex = pantsGear?.visual.secondaryColor ?? pantsColorHex;
+  const bootColorHex = bootGear?.visual.primaryColor ?? '#1a1c1f';
+  const bootAccentHex = bootGear?.visual.accentColor ?? bootGear?.visual.secondaryColor ?? '#f59e0b';
   const goggleLensHex = gogglesGear?.visual.lensSpec?.mirrorColor ?? gogglesGear?.visual.secondaryColor ?? '#f97316';
-  const goggleFrameHex = gogglesGear?.visual.primaryColor ?? '#1e293b';
-  const poleColorHex = polesGear?.visual.primaryColor ?? '#18181b';
-  const boardPrimaryHex = boardGear?.visual.primaryColor ?? '#0f172a';
   const beanieColorHex = character.appearance.headwearColor;
   const packAccentHex = isFemale || isKid ? character.appearance.headwearAccent : '#f04a10';
+
+  const jacketPatternNum = jacketPatternToInt(jacketGear?.visual.pattern);
+  const jacketRoughNum = jacketFinishRoughness(jacketGear?.visual.finish);
+  const pantsBaggyNum = pantsBaggyFactor(pantsGear?.visual.silhouette, pantsGear?.id);
 
   const boardTex = useMemo(() => {
     const resolvedGear =
@@ -486,8 +542,15 @@ export const RealisticRiderModel: React.FC<RealisticRiderModelProps> = ({
 
   const shaderUniformsRef = useRef({
     uJacketCol: { value: new THREE.Color(jacketColorHex) },
+    uJacketSecCol: { value: new THREE.Color(jacketSecColorHex) },
     uAccentCol: { value: new THREE.Color(accentColorHex) },
+    uJacketPattern: { value: jacketPatternNum },
+    uJacketRough: { value: jacketRoughNum },
     uPantsCol: { value: new THREE.Color(pantsColorHex) },
+    uPantsSecCol: { value: new THREE.Color(pantsSecColorHex) },
+    uPantsBaggy: { value: pantsBaggyNum },
+    uBootCol: { value: new THREE.Color(bootColorHex) },
+    uBootAccentCol: { value: new THREE.Color(bootAccentHex) },
     uGoggleLensCol: { value: new THREE.Color(goggleLensHex) },
     uBeanieCol: { value: new THREE.Color(beanieColorHex) },
     uGaiterCol: { value: new THREE.Color('#202632') },
@@ -503,8 +566,15 @@ export const RealisticRiderModel: React.FC<RealisticRiderModelProps> = ({
   useEffect(() => {
     const u = shaderUniformsRef.current;
     u.uJacketCol.value.set(jacketColorHex).convertSRGBToLinear();
+    u.uJacketSecCol.value.set(jacketSecColorHex).convertSRGBToLinear();
     u.uAccentCol.value.set(accentColorHex).convertSRGBToLinear();
+    u.uJacketPattern.value = jacketPatternNum;
+    u.uJacketRough.value = jacketRoughNum;
     u.uPantsCol.value.set(pantsColorHex).convertSRGBToLinear();
+    u.uPantsSecCol.value.set(pantsSecColorHex).convertSRGBToLinear();
+    u.uPantsBaggy.value = pantsBaggyNum;
+    u.uBootCol.value.set(bootColorHex).convertSRGBToLinear();
+    u.uBootAccentCol.value.set(bootAccentHex).convertSRGBToLinear();
     u.uGoggleLensCol.value.set(goggleLensHex).convertSRGBToLinear();
     u.uBeanieCol.value.set(beanieColorHex).convertSRGBToLinear();
     u.uPackAccentCol.value.set(packAccentHex).convertSRGBToLinear();
@@ -523,8 +593,15 @@ export const RealisticRiderModel: React.FC<RealisticRiderModelProps> = ({
     u.uKid.value = isKid ? 1 : 0;
   }, [
     jacketColorHex,
+    jacketSecColorHex,
     accentColorHex,
+    jacketPatternNum,
+    jacketRoughNum,
     pantsColorHex,
+    pantsSecColorHex,
+    pantsBaggyNum,
+    bootColorHex,
+    bootAccentHex,
     goggleLensHex,
     beanieColorHex,
     packAccentHex,
@@ -570,8 +647,15 @@ export const RealisticRiderModel: React.FC<RealisticRiderModelProps> = ({
     const uRef = shaderUniformsRef.current;
     mat.onBeforeCompile = (shader) => {
       shader.uniforms.uJacketCol = uRef.uJacketCol;
+      shader.uniforms.uJacketSecCol = uRef.uJacketSecCol;
       shader.uniforms.uAccentCol = uRef.uAccentCol;
+      shader.uniforms.uJacketPattern = uRef.uJacketPattern;
+      shader.uniforms.uJacketRough = uRef.uJacketRough;
       shader.uniforms.uPantsCol = uRef.uPantsCol;
+      shader.uniforms.uPantsSecCol = uRef.uPantsSecCol;
+      shader.uniforms.uPantsBaggy = uRef.uPantsBaggy;
+      shader.uniforms.uBootCol = uRef.uBootCol;
+      shader.uniforms.uBootAccentCol = uRef.uBootAccentCol;
       shader.uniforms.uGoggleLensCol = uRef.uGoggleLensCol;
       shader.uniforms.uBeanieCol = uRef.uBeanieCol;
       shader.uniforms.uGaiterCol = uRef.uGaiterCol;
@@ -589,26 +673,25 @@ export const RealisticRiderModel: React.FC<RealisticRiderModelProps> = ({
           `#include <common>
 varying vec3 vRestPos;
 uniform float uFem;
-uniform float uKid;`
+uniform float uKid;
+uniform float uPantsBaggy;`
         )
         .replace(
           '#include <begin_vertex>',
           `vRestPos = position;
 #include <begin_vertex>
 {
-  // Anatomical silhouette shaping for distinct male / female / youth proportions in rest pose before skinning
+  // Anatomical silhouette shaping + tailored vs baggy snow pants cut
   float ry = position.y;
   float torsoMask = 1.0 - smoothstep(0.16, 0.24, abs(position.x));
   float slim = max(uFem, uKid * 0.92);
 
-  // Shoulders: narrow & gently sloped for female/youth vs athletic broad male build
   float shBand = smoothstep(1.22, 1.38, ry) * (1.0 - smoothstep(1.44, 1.56, ry));
   float maleMask = (1.0 - uFem) * (1.0 - uKid);
   transformed.x *= mix(1.0, 0.80, shBand * slim);
   transformed.x *= mix(1.0, 1.06, shBand * maleMask);
   transformed.y -= smoothstep(0.10, 0.24, abs(position.x)) * 0.026 * shBand * uFem;
 
-  // Tailored waist cinch & subtle feminine hip curve on ski jacket & trousers
   float waistBand = exp(-pow((ry - 1.11) / 0.115, 2.0));
   transformed.x *= mix(1.0, 0.74, waistBand * uFem * torsoMask);
   transformed.z = mix(transformed.z, -0.09 + (transformed.z + 0.09) * 0.85, waistBand * uFem * torsoMask);
@@ -617,13 +700,12 @@ uniform float uKid;`
   float hipBand = exp(-pow((ry - 0.94) / 0.105, 2.0));
   transformed.x *= mix(1.0, 1.10, hipBand * uFem * torsoMask);
 
-  // Sleek tapered ski pants on female/youth vs wide freeride baggy fit on adult male
   float legBand = smoothstep(0.18, 0.34, ry) * (1.0 - smoothstep(0.84, 0.98, ry));
   float legCx = sign(position.x) * 0.125;
   transformed.x = mix(transformed.x, legCx + (transformed.x - legCx) * 0.82, legBand * slim);
   transformed.x = mix(transformed.x, legCx + (transformed.x - legCx) * 1.04, legBand * maleMask);
+  transformed.x = mix(transformed.x, legCx + (transformed.x - legCx) * (1.0 + uPantsBaggy * 0.14), legBand);
 
-  // Youth proportion: ~18% larger head volume relative to body (excludes rear backpack at z > -0.06)
   float headMask = smoothstep(1.43, 1.51, ry) * step(position.z, -0.06);
   vec3 headAnchor = vec3(0.0, 1.56, -0.295);
   transformed = mix(transformed, headAnchor + (transformed - headAnchor) * 1.18, headMask * uKid);
@@ -636,8 +718,14 @@ uniform float uKid;`
           `#include <common>
 varying vec3 vRestPos;
 uniform vec3 uJacketCol;
+uniform vec3 uJacketSecCol;
 uniform vec3 uAccentCol;
+uniform float uJacketPattern;
+uniform float uJacketRough;
 uniform vec3 uPantsCol;
+uniform vec3 uPantsSecCol;
+uniform vec3 uBootCol;
+uniform vec3 uBootAccentCol;
 uniform vec3 uGoggleLensCol;
 uniform vec3 uBeanieCol;
 uniform vec3 uGaiterCol;
@@ -652,6 +740,7 @@ uniform mat4 uHeadBindInv;`
           `#include <map_fragment>
 float csIsGogLens = 0.0;
 float csIsPack = 0.0;
+float csIsJacket = 0.0;
 {
   vec3 sc = diffuseColor.rgb;
   vec3 ts = pow(max(sc, vec3(0.0001)), vec3(0.454545));
@@ -691,7 +780,7 @@ float csIsPack = 0.0;
   csIsGogLens = isGogLens;
   float headFeatureMask = clamp(isBeanie + gogStrap + isGogLens + isGaiter, 0.0, 1.0);
 
-  // 3. Outerwear recoloring matching equipped brand jacket, trim & trousers
+  // 3. Outerwear recoloring + crafted pattern overlays (yoke/baffle/camo/chevron/aurora)
   float orangeMask = smoothstep(0.16, 0.45, ts.r - ts.b)
     * smoothstep(0.35, 0.62, sat)
     * smoothstep(0.06, 0.25, ts.r - ts.g * 1.15)
@@ -699,25 +788,53 @@ float csIsPack = 0.0;
   float blueMask = smoothstep(0.06, 0.22, ts.b - ts.r * 1.2)
     * smoothstep(0.32, 0.62, sat)
     * (1.0 - isBrownPack) * (1.0 - headFeatureMask);
+  csIsJacket = clamp(orangeMask + blueMask * 0.7, 0.0, 1.0);
   float lum = dot(sc, vec3(0.299, 0.587, 0.114));
   float pantMask = (1.0 - smoothstep(0.14, 0.28, sat))
     * smoothstep(0.018, 0.06, lum)
     * (1.0 - smoothstep(0.16, 0.34, lum))
+    * step(0.23, vRestPos.y)
+    * (1.0 - isBrownPack) * (1.0 - headFeatureMask);
+  float bootMask = (1.0 - smoothstep(0.16, 0.25, vRestPos.y))
     * (1.0 - isBrownPack) * (1.0 - headFeatureMask);
 
-  float jRatio = lum / max(0.24, dot(uJacketCol, vec3(0.299, 0.587, 0.114)));
-  vec3 reJ = mix(uJacketCol * clamp(jRatio * 0.96, 0.44, 1.55), uJacketCol, 0.36);
+  vec3 baseJCol = uJacketCol;
+  float jPatShade = 1.0;
+  if (uJacketPattern > 0.5 && uJacketPattern < 1.5) {
+    float yoke = smoothstep(0.14, 0.21, tl.y);
+    baseJCol = mix(baseJCol, uJacketSecCol, yoke * 0.85);
+  } else if (uJacketPattern > 1.5 && uJacketPattern < 2.5) {
+    float baf = 0.5 + 0.5 * cos(tl.y * 56.0);
+    jPatShade = 0.78 + 0.28 * baf;
+  } else if (uJacketPattern > 2.5 && uJacketPattern < 3.5) {
+    float cam = sin(vRestPos.x * 16.0 + vRestPos.y * 11.0) * cos(vRestPos.z * 14.0 - vRestPos.y * 8.0);
+    baseJCol = mix(baseJCol, uJacketSecCol, smoothstep(0.05, 0.38, cam) * 0.78);
+  } else if (uJacketPattern > 3.5 && uJacketPattern < 4.5) {
+    float chev = smoothstep(0.025, 0.006, abs(tl.y - 0.04 + abs(tl.x) * 0.65));
+    baseJCol = mix(baseJCol, uJacketSecCol, chev * 0.9);
+  } else if (uJacketPattern > 4.5) {
+    float gradT = clamp((vRestPos.y - 0.95) * 2.2, 0.0, 1.0);
+    float tw = 0.92 + 0.08 * step(0.5, fract((vRestPos.x + vRestPos.y) * 58.0));
+    baseJCol = mix(uJacketCol, uJacketSecCol, gradT * 0.75) * tw;
+  }
+
+  float jRatio = lum / max(0.24, dot(baseJCol, vec3(0.299, 0.587, 0.114)));
+  vec3 reJ = mix(baseJCol * clamp(jRatio * 0.96, 0.44, 1.55), baseJCol, 0.38) * jPatShade;
   vec3 reA = uAccentCol * clamp(lum / 0.22, 0.48, 1.45);
-  vec3 reP = mix(sc, uPantsCol * clamp(lum / 0.09, 0.55, 1.48), 0.65);
+  vec3 pMixCol = mix(uPantsCol, uPantsSecCol, smoothstep(0.16, 0.22, abs(vRestPos.x)) * 0.45);
+  vec3 reP = mix(sc, pMixCol * clamp(lum / 0.09, 0.55, 1.48), 0.72);
+  float buckleBand = smoothstep(0.015, 0.005, abs(vRestPos.y - 0.14));
+  vec3 reB = mix(uBootCol * clamp(lum / 0.08, 0.55, 1.45), uBootAccentCol, buckleBand * 0.65);
 
   sc = mix(sc, reJ, orangeMask * uTintStrength);
   sc = mix(sc, reA, blueMask * uTintStrength);
-  sc = mix(sc, reP, pantMask * 0.72);
+  sc = mix(sc, reP, pantMask * 0.76);
+  sc = mix(sc, reB, bootMask * 0.78);
 
-  // Subtle smooth frost dusting on lower pant cuffs
+  // Subtle frost dusting on lower pant cuffs
   float cuffWave = 0.5 + 0.5 * sin(vRestPos.x * 26.0 + vRestPos.z * 22.0);
   float cuffSnow = smoothstep(0.32, 0.17, vRestPos.y) * smoothstep(0.10, 0.17, vRestPos.y) * smoothstep(0.35, 0.85, cuffWave);
-  sc = mix(sc, vec3(0.76, 0.82, 0.90), cuffSnow * 0.24 * (1.0 - isBrownPack));
+  sc = mix(sc, vec3(0.76, 0.82, 0.90), cuffSnow * 0.20 * (1.0 - isBrownPack));
 
   // Per-character ribbed knit beanie
   if (isBeanie > 0.02) {
@@ -772,6 +889,7 @@ float csIsPack = 0.0;
         .replace(
           '#include <roughnessmap_fragment>',
           `#include <roughnessmap_fragment>
+roughnessFactor = mix(roughnessFactor, uJacketRough, csIsJacket * 0.68);
 roughnessFactor = mix(roughnessFactor, 0.12, csIsGogLens);
 roughnessFactor = mix(roughnessFactor, 0.86, csIsPack);`
         )
@@ -793,7 +911,7 @@ metalnessFactor = mix(metalnessFactor, 0.04, csIsPack);`
 }`
         );
     };
-    mat.customProgramCacheKey = () => 'realistic-rider-pbr-v4';
+    mat.customProgramCacheKey = () => 'realistic-rider-pbr-v5';
 
     const mesh = new THREE.SkinnedMesh(geo, mat);
     mesh.castShadow = true;
@@ -828,54 +946,21 @@ metalnessFactor = mix(metalnessFactor, 0.04, csIsPack);`
     []
   );
 
-  const boardGeometry = useMemo(() => {
-    const len = 1.56;
-    const width = 0.26;
-    const thick = 0.014;
-    const geo = new THREE.BoxGeometry(width, thick, len, 6, 1, 32);
-    const pos = geo.attributes.position;
-    for (let i = 0; i < pos.count; i++) {
-      const vx = pos.getX(i);
-      const vy = pos.getY(i);
-      const vz = pos.getZ(i);
-      const nz = Math.abs(vz) / (len * 0.5);
-      const waist = 1 - 0.08 * Math.cos(Math.min(1, nz) * Math.PI * 0.5);
-      const rocker = nz > 0.72 ? Math.pow((nz - 0.72) / 0.28, 2) * 0.07 : 0;
-      pos.setX(i, vx * waist);
-      pos.setY(i, vy + rocker);
-    }
-    geo.computeVertexNormals();
-    return geo;
-  }, []);
+  const boardLenScale =
+    boardGear?.visual.silhouette === 'volume_shifted'
+      ? 1.48
+      : boardGear?.visual.silhouette === 'alpine_carver'
+      ? 1.62
+      : 1.56;
+  const boardGeometry = useMemo(
+    () => getSnowboardGeometry(boardGear?.visual.silhouette, boardLenScale, 0.26),
+    [boardGear?.visual.silhouette, boardLenScale]
+  );
 
-  const skiGeometry = useMemo(() => {
-    const len = 1.66;
-    const width = 0.11;
-    const thick = 0.013;
-    const geo = new THREE.BoxGeometry(width, thick, len, 4, 1, 32);
-    const pos = geo.attributes.position;
-    for (let i = 0; i < pos.count; i++) {
-      const vx = pos.getX(i);
-      const vy = pos.getY(i);
-      const vz = pos.getZ(i);
-      const nz = vz / (len * 0.5);
-      const waist = 1 - 0.12 * Math.cos(Math.min(1, Math.abs(nz)) * Math.PI * 0.5);
-      let rocker = 0;
-      if (nz < -0.74) rocker = Math.pow((-0.74 - nz) / 0.26, 2) * 0.085;
-      else if (nz > 0.84) rocker = Math.pow((nz - 0.84) / 0.16, 2) * 0.035;
-      pos.setX(i, vx * waist);
-      pos.setY(i, vy + rocker);
-    }
-    geo.computeVertexNormals();
-    return geo;
-  }, []);
-
-  useEffect(() => {
-    return () => {
-      boardGeometry.dispose();
-      skiGeometry.dispose();
-    };
-  }, [boardGeometry, skiGeometry]);
+  const skiGeometry = useMemo(
+    () => getSkiGeometry(boardGear?.visual.silhouette, 1.66, 0.11),
+    [boardGear?.visual.silhouette]
+  );
 
   useFrame(({ clock }) => {
     if (!asset || !skinnedBundle) return;
@@ -1009,79 +1094,61 @@ metalnessFactor = mix(metalnessFactor, 0.04, csIsPack);`
     <group rotation={[0, heroYaw, 0]} scale={[heightScale, heightScale, heightScale]}>
       <primitive object={skinnedBundle.mesh} />
 
-      {/* Snowboard & Bindings */}
+      {/* Snowboard & Crafted Bindings (5 silhouettes × 4 binding archetypes) */}
       {profile.discipline === 'snowboard' && (
         <group ref={boardGroupRef}>
-          <mesh geometry={boardGeometry} position={[0, 0.01, 0]} castShadow receiveShadow>
+          <mesh
+            geometry={boardGeometry}
+            position={[0, 0.01, 0]}
+            rotation={[0, profile.stance === 'goofy' ? Math.PI : 0, 0]}
+            castShadow
+            receiveShadow
+          >
             <meshPhysicalMaterial
               map={boardTex}
               roughness={0.22}
-              clearcoat={0.85}
-              clearcoatRoughness={0.14}
+              clearcoat={0.88}
+              clearcoatRoughness={0.12}
             />
           </mesh>
           {[-0.26, 0.26].map((zOff, idx) => (
-            <group
+            <CraftedSnowboardBindingMesh
               key={idx}
-              position={[0, 0.032, zOff]}
-              rotation={[0, idx === 0 ? -0.26 : 0.15, 0]}
-            >
-              <mesh castShadow>
-                <boxGeometry args={[0.14, 0.04, 0.22]} />
-                <meshStandardMaterial color={boardPrimaryHex} roughness={0.4} metalness={0.3} />
-              </mesh>
-              <mesh position={[0.06, 0.07, 0]} rotation={[0, 0, -0.2]}>
-                <boxGeometry args={[0.025, 0.13, 0.14]} />
-                <meshStandardMaterial color={accentColorHex} roughness={0.35} />
-              </mesh>
-            </group>
+              item={bindingsGear}
+              position={[0, 0.018, zOff]}
+              rotationY={-Math.PI / 2 + (idx === 0 ? -0.26 : 0.15)}
+              scale={1}
+            />
           ))}
         </group>
       )}
 
-      {/* Twin-Tip Skis & Carbon Poles */}
+      {/* Twin-Tip / Slalom / Powder Skis, Crafted Bindings & Carbon/GS Poles */}
       {profile.discipline === 'ski' && (
         <>
           <group ref={skiLeftRef}>
             <mesh geometry={skiGeometry} position={[0, 0.01, -0.05]} castShadow receiveShadow>
-              <meshPhysicalMaterial map={boardTex} roughness={0.2} clearcoat={0.85} />
+              <meshPhysicalMaterial map={boardTex} roughness={0.2} clearcoat={0.88} />
             </mesh>
-            <mesh position={[0, 0.03, -0.02]} castShadow>
-              <boxGeometry args={[0.085, 0.04, 0.28]} />
-              <meshStandardMaterial color="#0f172a" metalness={0.45} roughness={0.3} />
-            </mesh>
+            <CraftedSkiBindingMesh accentColor={boardGear?.visual.accentColor ?? accentColorHex} />
           </group>
 
           <group ref={skiRightRef}>
             <mesh geometry={skiGeometry} position={[0, 0.01, -0.05]} castShadow receiveShadow>
-              <meshPhysicalMaterial map={boardTex} roughness={0.2} clearcoat={0.85} />
+              <meshPhysicalMaterial map={boardTex} roughness={0.2} clearcoat={0.88} />
             </mesh>
-            <mesh position={[0, 0.03, -0.02]} castShadow>
-              <boxGeometry args={[0.085, 0.04, 0.28]} />
-              <meshStandardMaterial color="#0f172a" metalness={0.45} roughness={0.3} />
-            </mesh>
+            <CraftedSkiBindingMesh accentColor={boardGear?.visual.accentColor ?? accentColorHex} />
           </group>
 
           {[poleLeftRef, poleRightRef].map((pRef, idx) => (
             <group key={idx} ref={pRef}>
-              <mesh position={[0, -0.49, 0]} castShadow>
-                <cylinderGeometry args={[0.0085, 0.007, 1.06, 8]} />
-                <meshStandardMaterial color={poleColorHex} metalness={0.6} roughness={0.28} />
-              </mesh>
-              <mesh position={[0, 0.01, 0]}>
-                <cylinderGeometry args={[0.018, 0.016, 0.15, 8]} />
-                <meshStandardMaterial color={jacketColorHex} roughness={0.5} />
-              </mesh>
-              <mesh position={[0, -0.96, 0]} rotation={[Math.PI / 2, 0, 0]}>
-                <cylinderGeometry args={[0.042, 0.042, 0.012, 12]} />
-                <meshStandardMaterial color="#334155" roughness={0.6} />
-              </mesh>
+              <CraftedSkiPoleMesh item={polesGear} length={1.06} />
             </group>
           ))}
         </>
       )}
 
-      {/* Distinct 3D Hairstyles, Beanie/Helmet Headwear, Goggles & Headlamp */}
+      {/* Distinct 3D Hairstyles, Crafted Multi-Silhouette Helmet, Iridescent Goggles & Headlamp */}
       <group ref={headAttachRef}>
         <group scale={[headAccScale, headAccScale, headAccScale]}>
           <RealisticHairAndHeadwear
@@ -1092,44 +1159,29 @@ metalnessFactor = mix(metalnessFactor, 0.04, csIsPack);`
           />
 
           {profile.headwearMode === 'helmet' && (
-            <group position={[0, 0.068, -0.012]}>
-              <mesh scale={[1.0, 0.94, 1.08]} castShadow>
-                <sphereGeometry args={[0.148, 24, 18, 0, Math.PI * 2, 0, Math.PI * 0.62]} />
-                <meshPhysicalMaterial
-                  color={helmetColorHex}
-                  roughness={0.22}
-                  clearcoat={0.9}
-                  clearcoatRoughness={0.1}
-                />
-              </mesh>
-              <mesh position={[0, 0.055, 0.005]} scale={[1.02, 0.9, 1.09]}>
-                <boxGeometry args={[0.048, 0.03, 0.28]} />
-                <meshStandardMaterial color={helmetAccentHex} roughness={0.35} />
-              </mesh>
-              <mesh
-                position={[0, -0.015, -0.118]}
-                rotation={[-0.08, 0, 0]}
-                scale={[1.05, 0.56, 0.72]}
-              >
-                <cylinderGeometry args={[0.105, 0.105, 0.095, 20, 1, false, -0.75, 1.5]} />
-                <meshPhysicalMaterial
-                  color={goggleLensHex}
-                  emissive={goggleLensHex}
-                  emissiveIntensity={0.14}
-                  metalness={0.85}
-                  roughness={0.12}
-                  clearcoat={1.0}
-                />
-              </mesh>
-              <mesh position={[0, -0.015, -0.105]} scale={[1.07, 0.59, 0.74]}>
-                <cylinderGeometry args={[0.106, 0.106, 0.085, 20, 1, true, -0.82, 1.64]} />
-                <meshStandardMaterial color={goggleFrameHex} roughness={0.5} side={THREE.DoubleSide} />
-              </mesh>
+            <group position={[0, 0.076, -0.004]}>
+              <CraftedHelmetMesh item={helmetGear} scale={1.0} facingSign={-1} />
+            </group>
+          )}
+
+          {!(
+            profile.headwearMode === 'helmet' &&
+            helmetGear?.visual.silhouette === 'visor_shield'
+          ) && (
+            <group position={[0, 0.028, -0.008]}>
+              <CraftedGogglesMesh
+                item={gogglesGear}
+                inHelmet={profile.headwearMode === 'helmet'}
+                onEyes={true}
+                strapRadius={0.116}
+                lensScale={1.0}
+                facingSign={-1}
+              />
             </group>
           )}
 
           {headlampIntensity > 0.05 && (
-            <group position={[0, 0.115, -0.128]}>
+            <group position={[0, 0.132, -0.136]}>
               <mesh>
                 <boxGeometry args={[0.055, 0.028, 0.028]} />
                 <meshStandardMaterial color="#0f172a" metalness={0.6} roughness={0.3} />

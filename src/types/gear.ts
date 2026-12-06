@@ -27,7 +27,66 @@ export type GraphicPattern =
   | 'racing_stripe'
   | 'geometric_art'
   | 'woodgrain'
-  | 'topographic';
+  | 'topographic'
+  | 'carbon_weave'
+  | 'gradient_aurora'
+  | 'baffle_quilt'
+  | 'chevron_alpine';
+
+export type GearSilhouette =
+  // Jacket
+  | 'shell_alpine'
+  | 'anorak_park'
+  | 'puffer_down'
+  | 'freeride_long'
+  | 'race_slim'
+  // Pants
+  | 'bib_overall'
+  | 'alpine_tailored'
+  | 'baggy_cargo'
+  | 'freeride_shell'
+  // Helmet
+  | 'brim_park'
+  | 'aero_vent'
+  | 'visor_shield'
+  | 'fis_race'
+  | 'backcountry_light'
+  // Goggles
+  | 'frameless_spherical'
+  | 'frameless_cylindrical'
+  | 'toric_mag'
+  | 'retro_framed'
+  // Snowboard
+  | 'true_twin'
+  | 'directional_freeride'
+  | 'swallowtail_powder'
+  | 'volume_shifted'
+  | 'alpine_carver'
+  // Snowboard Bindings
+  | 'classic_strap'
+  | 'step_on'
+  | 'rear_entry'
+  | 'carbon_highback'
+  // Snowboard Boots
+  | 'dual_boa'
+  | 'speed_lace'
+  | 'classic_lace'
+  | 'step_on_cleat'
+  // Skis
+  | 'race_slalom'
+  | 'all_mountain'
+  | 'twin_tip_park'
+  | 'powder_fat'
+  // Ski Boots
+  | 'race_4buckle'
+  | 'allmtn_4buckle'
+  | 'cabrio_3buckle'
+  | 'touring_tech'
+  // Ski Poles
+  | 'alpine_straight'
+  | 'race_gs_curved'
+  | 'telescopic_touring'
+  | 'carbon_ultralight';
 
 /** 视觉外观描述（用于首版 Three.js 程序化材质渲染与真实配色还原） */
 export interface GearVisualSpec {
@@ -43,6 +102,8 @@ export interface GearVisualSpec {
   finish: MaterialFinish;
   /** 图案风格 */
   pattern?: GraphicPattern;
+  /** 3D 廓形版型族 */
+  silhouette?: GearSilhouette;
   /** 雪镜镜片镀膜色与透光率 VLT%（仅 goggles 适用） */
   lensSpec?: {
     tintName: string;
@@ -70,6 +131,8 @@ export interface GearPerformanceSpec {
   availableSizes: string[];
   /** 防水透气指数（仅雪服适用，如 "28K/20K GORE-TEX"） */
   waterproofRating?: string;
+  /** 精巧结构与工艺标签（如 "燕尾切槽", "BOA 双旋钮", "压胶防水"） */
+  craftDetails?: string[];
   /** 物理手感微调系数（默认 1.0，保持平衡不破坏公平性） */
   gameplayModifiers?: {
     edgeGrip?: number;      // 刻滑抓雪力 0.9 ~ 1.1
