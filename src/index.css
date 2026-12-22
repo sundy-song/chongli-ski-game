@@ -102,3 +102,13 @@ button,
 [role='button'] {
   touch-action: manipulation;
 }
+
+/* Smooth mobile bottom-sheet scrolling & grab gesture isolation */
+.sheet-scroll {
+  -webkit-overflow-scrolling: touch;
+  overscroll-behavior-y: contain;
+  touch-action: pan-y;
+}
+.sheet-grab-area {
+  touch-action: none;
+}

@@ -20,6 +20,7 @@ import { chongliResortsData } from '../../data/catalog';
 import { useGameStore } from '../../store/useGameStore';
 import { thaiwooMountain, type ThaiwooTrailData } from '../../three/thaiwooTerrain';
 import { SKY_THEMES, SKY_THEME_ORDER } from '../../three/alpine/skyThemes';
+import { useMobileSheet } from '../../hooks/useMobileSheet';
 import type { TrailDifficulty, WeatherMode } from '../../types';
 
 const DIFFICULTY_META: Record<
@@ -148,7 +149,15 @@ export const ResortSelector: React.FC = () => {
   const [focusNonce, setFocusNonce] = useState(0);
   const [showLandmarks, setShowLandmarks] = useState(true);
   const [showOtherResortsModal, setShowOtherResortsModal] = useState(false);
-  const [mobileSheetExpanded, setMobileSheetExpanded] = useState(true);
+  const {
+    sheetSize,
+    setSheetSize,
+    expandStep,
+    collapseStep,
+    heightClass: mobileSheetHeightClass,
+    headerTouchHandlers,
+    listTouchHandlers,
+  } = useMobileSheet('half');
 
   const isThaiwoo = selectedResortId === 'thaiwoo';
 
@@ -192,6 +201,59 @@ export const ResortSelector: React.FC = () => {
     const idx = SKY_THEME_ORDER.indexOf(skyTheme);
     setSkyTheme(SKY_THEME_ORDER[(idx + 1) % SKY_THEME_ORDER.length]);
   };
+
+  const liftFilterStrip = (
+    <div className="flex items-center gap-1 overflow-x-auto no-scrollbar">
+      {LIFT_FILTERS.map((lf) => (
+        <button
+          key={lf.id}
+          onClick={() => setLiftFilter(lf.id)}
+          className={`px-2.5 py-1 rounded-full text-[11px] font-medium border shrink-0 transition ${
+            liftFilter === lf.id
+              ? 'border-[#ffd08a]/75 bg-[#ffd08a]/15 text-[#ffd08a]'
+              : 'bg-white/[0.04] text-[#f4f7fb]/65 border-white/10 hover:border-white/30'
+          }`}
+        >
+          {lf.label}
+        </button>
+      ))}
+    </div>
+  );
+
+  const diffFilterStrip = (
+    <div className="flex items-center gap-1 sm:gap-1.5 overflow-x-auto no-scrollbar">
+      <button
+        onClick={() => setDiffFilter('all')}
+        className={`px-2 sm:px-2.5 py-1 rounded-full text-[10px] font-medium border shrink-0 ${
+          diffFilter === 'all'
+            ? 'bg-[#ffd08a] text-[#05080d] border-[#ffd08a]'
+            : 'bg-white/[0.04] text-[#f4f7fb]/65 border-white/10'
+        }`}
+      >
+        <span className="sm:hidden">全部 ({thaiwooMountain.trails.length})</span>
+        <span className="hidden sm:inline">全部难度 ({thaiwooMountain.trails.length})</span>
+      </button>
+      {(['beginner', 'intermediate', 'advanced', 'expert'] as TrailDifficulty[]).map(
+        (d) => {
+          const meta = DIFFICULTY_META[d];
+          const active = diffFilter === d;
+          return (
+            <button
+              key={d}
+              onClick={() => setDiffFilter(active ? 'all' : d)}
+              className={`flex items-center gap-1 px-2 sm:px-2.5 py-1 rounded-full text-[10px] font-medium border shrink-0 transition ${
+                active
+                  ? meta.pill
+                  : 'bg-white/[0.04] text-[#f4f7fb]/65 border-white/10'
+              }`}
+            >
+              <span>{meta.label}</span>
+            </button>
+          );
+        }
+      )}
+    </div>
+  );
 
   if (!isThaiwoo) {
     return (
@@ -490,14 +552,19 @@ export const ResortSelector: React.FC = () => {
 
       {/* ====== LEFT 22-TRAIL PANEL (Dark Obsidian Glass) ====== */}
       <aside
-        className={`lg:order-1 w-full lg:w-[412px] xl:w-[440px] ${
-          mobileSheetExpanded ? 'h-[52dvh]' : 'h-auto'
-        } lg:h-full bg-[#070b13]/95 backdrop-blur-2xl border-t lg:border-t-0 lg:border-r border-white/10 rounded-t-3xl lg:rounded-none shadow-[0_-10px_40px_rgba(0,0,0,0.6)] lg:shadow-none flex flex-col z-20 transition-all duration-300 shrink-0`}
+        className={`lg:order-1 w-full lg:w-[412px] xl:w-[440px] ${mobileSheetHeightClass} lg:h-full bg-[#070b13]/95 backdrop-blur-2xl border-t lg:border-t-0 lg:border-r border-white/10 rounded-t-3xl lg:rounded-none shadow-[0_-10px_40px_rgba(0,0,0,0.6)] lg:shadow-none flex flex-col z-20 transition-[height] duration-200 ease-out shrink-0`}
       >
         {/* Mobile/Tablet Quick Selected Trail Header with tactile grabber */}
         <div
-          onClick={() => setMobileSheetExpanded((v) => !v)}
-          className="lg:hidden px-3.5 pt-2 pb-[max(0.625rem,env(safe-area-inset-bottom))] border-b border-white/10 flex flex-col gap-1.5 shrink-0 cursor-pointer"
+          {...headerTouchHandlers}
+          onClick={() =>
+            setSheetSize((prev) => (prev === 'peek' ? 'half' : prev === 'tall' ? 'half' : 'peek'))
+          }
+          className={`lg:hidden px-3.5 pt-2 sheet-grab-area flex flex-col gap-1.5 shrink-0 cursor-pointer ${
+            sheetSize === 'peek'
+              ? 'pb-[max(0.5rem,env(safe-area-inset-bottom))]'
+              : 'pb-2 border-b border-white/10'
+          }`}
         >
           <div className="flex justify-center">
             <span className="w-9 h-1 rounded-full bg-white/25" />
@@ -511,7 +578,7 @@ export const ResortSelector: React.FC = () => {
                 {activeThaiwooTrail.lift} · 均坡 {activeThaiwooTrail.avgSlopeDeg}°
               </div>
             </div>
-            <div className="flex items-center gap-1.5 shrink-0" onClick={(e) => e.stopPropagation()}>
+            <div className="flex items-center gap-1 shrink-0" onClick={(e) => e.stopPropagation()}>
               <button
                 onClick={() => handleLaunchRun('thaiwoo', activeThaiwooTrail.id)}
                 className="px-3 py-1.5 rounded-full bg-[#ffd08a] text-[#05080d] text-xs font-semibold flex items-center gap-1 shadow-sm"
@@ -519,17 +586,28 @@ export const ResortSelector: React.FC = () => {
                 <Play className="w-3 h-3 fill-current" />
                 开滑
               </button>
-              <button
-                onClick={() => setMobileSheetExpanded((v) => !v)}
-                className="p-1.5 rounded-full bg-white/[0.06] border border-white/15 text-[#f4f7fb]/80"
-                aria-label={mobileSheetExpanded ? '收起雪道列表' : '展开雪道列表'}
-              >
-                {mobileSheetExpanded ? (
-                  <ChevronDown className="w-4 h-4" />
-                ) : (
-                  <ChevronUp className="w-4 h-4" />
-                )}
-              </button>
+              {sheetSize !== 'tall' && (
+                <button
+                  type="button"
+                  onClick={expandStep}
+                  className="p-1.5 rounded-full bg-white/[0.06] border border-white/15 text-[#f4f7fb]/80"
+                  aria-label="放大雪道列表"
+                  title="放大雪道列表"
+                >
+                  <ChevronUp className="w-3.5 h-3.5" />
+                </button>
+              )}
+              {sheetSize !== 'peek' && (
+                <button
+                  type="button"
+                  onClick={collapseStep}
+                  className="p-1.5 rounded-full bg-white/[0.06] border border-white/15 text-[#f4f7fb]/80"
+                  aria-label="收起雪道列表"
+                  title="收起雪道列表"
+                >
+                  <ChevronDown className="w-3.5 h-3.5" />
+                </button>
+              )}
             </div>
           </div>
         </div>
@@ -554,65 +632,30 @@ export const ResortSelector: React.FC = () => {
           </button>
         </div>
 
-        {/* Filters */}
-        {(mobileSheetExpanded || typeof window === 'undefined') && (
-          <>
-            <div className="px-3 sm:px-4 py-2.5 border-b border-white/10 bg-white/[0.02] space-y-2 shrink-0">
-              {/* Lift Tabs */}
-              <div className="flex items-center gap-1 overflow-x-auto no-scrollbar">
-                {LIFT_FILTERS.map((lf) => (
-                  <button
-                    key={lf.id}
-                    onClick={() => setLiftFilter(lf.id)}
-                    className={`px-2.5 py-1 rounded-full text-[11px] font-medium border shrink-0 transition ${
-                      liftFilter === lf.id
-                        ? 'border-[#ffd08a]/75 bg-[#ffd08a]/15 text-[#ffd08a]'
-                        : 'bg-white/[0.04] text-[#f4f7fb]/65 border-white/10 hover:border-white/30'
-                    }`}
-                  >
-                    {lf.label}
-                  </button>
-                ))}
-              </div>
+        {/* Body (always visible on lg:+, hidden on mobile peek) */}
+        <div
+          className={
+            sheetSize === 'peek'
+              ? 'hidden lg:flex lg:flex-1 lg:min-h-0 lg:flex-col'
+              : 'flex-1 min-h-0 flex flex-col'
+          }
+        >
+          {/* Desktop Fixed Filters */}
+          <div className="hidden lg:block px-4 py-2.5 border-b border-white/10 bg-white/[0.02] space-y-2 shrink-0">
+            {liftFilterStrip}
+            {diffFilterStrip}
+          </div>
 
-              {/* Difficulty Pills */}
-              <div className="flex items-center gap-1 sm:gap-1.5 overflow-x-auto no-scrollbar">
-                <button
-                  onClick={() => setDiffFilter('all')}
-                  className={`px-2 sm:px-2.5 py-1 rounded-full text-[10px] font-medium border shrink-0 ${
-                    diffFilter === 'all'
-                      ? 'bg-[#ffd08a] text-[#05080d] border-[#ffd08a]'
-                      : 'bg-white/[0.04] text-[#f4f7fb]/65 border-white/10'
-                  }`}
-                >
-                  <span className="sm:hidden">全部 ({thaiwooMountain.trails.length})</span>
-                  <span className="hidden sm:inline">全部难度 ({thaiwooMountain.trails.length})</span>
-                </button>
-                {(['beginner', 'intermediate', 'advanced', 'expert'] as TrailDifficulty[]).map(
-                  (d) => {
-                    const meta = DIFFICULTY_META[d];
-                    const active = diffFilter === d;
-                    return (
-                      <button
-                        key={d}
-                        onClick={() => setDiffFilter(active ? 'all' : d)}
-                        className={`flex items-center gap-1 px-2 sm:px-2.5 py-1 rounded-full text-[10px] font-medium border shrink-0 transition ${
-                          active
-                            ? meta.pill
-                            : 'bg-white/[0.04] text-[#f4f7fb]/65 border-white/10'
-                        }`}
-                      >
-                        <span>{meta.label}</span>
-                      </button>
-                    );
-                  }
-                )}
-              </div>
+          {/* Trail Cards List (mobile includes filters inside scroll flow) */}
+          <div
+            {...listTouchHandlers}
+            className="flex-1 min-h-0 overflow-y-auto sheet-scroll p-2.5 sm:p-4 pb-[max(0.75rem,env(safe-area-inset-bottom))] space-y-2 sm:space-y-2.5"
+          >
+            <div className="lg:hidden space-y-2 pb-2 mb-1 border-b border-white/10">
+              {liftFilterStrip}
+              {diffFilterStrip}
             </div>
-
-            {/* Trail Cards List */}
-            <div className="flex-1 overflow-y-auto p-2.5 sm:p-4 pb-[max(0.75rem,env(safe-area-inset-bottom))] space-y-2 sm:space-y-2.5">
-              {filteredThaiwooTrails.map((trail) => {
+            {filteredThaiwooTrails.map((trail) => {
                 const meta = DIFFICULTY_META[trail.difficulty];
                 const isSelected = trail.id === activeThaiwooTrail.id;
                 return (
@@ -718,8 +761,7 @@ export const ResortSelector: React.FC = () => {
                 );
               })}
             </div>
-          </>
-        )}
+          </div>
       </aside>
 
       {/* ====== OTHER CHONGLI 7 RESORTS SWITCHER MODAL ====== */}
